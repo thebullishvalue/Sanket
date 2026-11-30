@@ -9,6 +9,29 @@ Entries read `[version] · date — release title`.
 
 ---
 
+## [v12.0.0] · 2026-11-30
+### Two modes, both measured: the Ranked Book and the Signal Screen
+- **Sanket opens on the Ranked Book**, the one rule with a confirmed edge (the 20-name NSE momentum book,
+  +12.6% a year over the equal-weight 500 on 2017–26). The rail leads with the mode; on a phone the rail
+  starts closed, so the month's trades are the first thing on screen.
+- **The Signal Screen** (was Single Date) shows only the two sets that held up — P ▲ pull-back and L ▼
+  lagging — in three tabs: **Signals** (the board, then every event with its set, the trend tape, the
+  column, the move since it fired, the hold and the entry read), **Watchlist** (names armed for either)
+  and **System Data** (the full frame, exports with a Legend sheet, the reference, the Edge Study).
+- **Removed, measured without an edge:** the Historical Range, Correlation Analysis and Pulse Narrative
+  modes; the Grid and Signal Strength tabs; and the whole Pragati layer behind them — conviction × value,
+  the trace and its tapes, the 3 × 3 grid, the stretch ranking, the macro drivers, the intraday ladder,
+  the order-flow columns and the regime engine (`pragati.py`, `samanvaya.py`, `cvgrid.py`, `intraday.py`,
+  `charts.py`). The Weekly timeframe goes too: P and L were measured on daily bars only.
+- **The engine is the ledger alone** (`engine.py`, rewritten): a screen fetches daily OHLC and nothing
+  else, so a run is faster, and the Edge Study measures exactly what the screen fires. The order is an
+  event first on its side, then the trend tape. Engine signature `prg10`, so the study re-measures.
+- **Plainer words on screen:** the status pill says *too few names to confirm here* or *not confirmed
+  here* instead of *no set confirmed*; the book's header says when it trades (*the next session's close*).
+- `sanket.py` went from ~6,500 lines to ~3,000.
+
+---
+
 ## [v11.0.0] · 2026-11-30
 ### Only the signals that work: P ▲ pull-back and L ▼ lagging
 - **Two sets replace three.** Measured on the NSE's 500 most liquid stocks, daily, 2007–2026, against the

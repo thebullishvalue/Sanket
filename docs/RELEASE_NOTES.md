@@ -3,6 +3,13 @@
 What changed in each major release, and why, newest first. Every release, with its full
 entries, is in the [Changelog](../CHANGELOG.md).
 
+**v12.0.0 — two modes, both measured.** Sanket opens on the Ranked Book (the 20-name NSE momentum book,
+the one rule with a confirmed edge) and keeps one other mode, the Signal Screen, reduced to the two
+events that held up (P ▲ pull-back, L ▼ lagging), the names armed for them, and their Edge Study. The
+Historical Range, Correlation and Pulse Narrative modes, the Weekly timeframe, and the whole Pragati layer
+(conviction × value, the trace, the tapes, the grid, the stretch ranking, the macro drivers, the intraday
+ladder, order flow and the regime engine) are removed: Sanket's own audits measured them without an edge.
+
 **v11.0.0 — only the signals that work.** On the NSE's 500 most liquid stocks over twenty years, two events
 held up against the market in both decades: **P ▲**, a pull-back in a strong trend (the trend tape at 1 or more
 while the surprise column crosses below zero; +1.35% and +0.88% over the next 21 sessions), and **L ▼**, v10's

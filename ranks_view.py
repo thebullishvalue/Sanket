@@ -104,7 +104,7 @@ def command_bar(L: dict) -> None:
     bk = E.books()
     meta = [("Book", "20 names"),
             ("Ranked", f"{bk[-1]['sig']:%d %b %Y}" if bk else "—"),
-            ("Held since", f"{bk[-1]['entry']:%d %b %Y}" if bk and bk[-1]["entry"] is not None else "next session"),
+            ("Trades at", f"{bk[-1]['entry']:%d %b %Y} close" if bk and bk[-1]["entry"] is not None else "next session's close"),
             ("NSE data to", f"{L['last_session']:%d %b %Y}")]
     ui.render_top_bar(target="NSE top 500 · ranked book", status_label=f"2017–26 · t {BOOK20['t']:.2f}",
                       status_tone="success", meta_items=meta)

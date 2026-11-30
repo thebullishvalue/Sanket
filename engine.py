@@ -1,162 +1,70 @@
 """
-Sanket Signal Engine — PRAGATI · Conviction × Value.
+Sanket's signal engine — the two sets that held up, on Pragyam's ledger (v12).
 
-The screener's logical stack, rebuilt on pragati.pine v9.3 and on the inference
-Pragyam already carries for it. It replaces the Siddhi zero-crossing engine that
-shipped through v7.x: Siddhi fired whenever conviction crossed its own signal
-line — ~113 times per 1000 bars, its source's weakest tested configuration
-(+0.0015R, t = 0.2, held out). Pragati keeps Siddhi's measurement at its root
-(c = ΔC / TR, participation-weighted) and asks the other half of the question
-on the same bar: progress, and the PRICE it was made at.
+THE STACK
+─────────
+    ledger.py   Pragyam's engine, ported bar for bar from pragyam.pine: the risk forecast, the
+                trend tape, the learned cones and the stretch ladder; and the two signal sets
+                read from them (P ▲, L ▼). It needs a name's daily OHLC and nothing else.
+    engine.py   THIS FILE — settings, the per-symbol event columns, the snapshot row the
+                screen carries, and the cross-sectional order.
+    edge.py     each set's measured expectancy on the universe on screen.
 
-THE STACK, bottom to top
-────────────────────────
-    samanvaya.py   VALUE — rich or cheap against what the macro drivers
-                   explain (Samanvaya's unified z), on the chart and its parent
-    pragati.py     CONVICTION — who controls, how firmly, on the chart and its
-                   ladder; the TRACE (conviction × value) and its HISTOGRAM;
-                   divergence evidence
-    ledger.py      THE SIGNALS — two sets read from Pragyam's engine, both fired at
-                   once: P, a pull-back in a strong trend (▲); L, a name lagging its
-                   peers (▼) — the two that held up when measured (v11)
-    cvgrid.py      THE GRID — the 3 × 3 state the two tapes place a name in,
-                   named as an action with its measured units
-    engine.py      THIS FILE — the Sanket-facing layer: settings, per-symbol
-                   features on an OHLCV frame, the snapshot row, and the
-                   cross-sectional ranking
-    edge.py        the measured expectancy of the signal set on YOUR universe
+v12 removed the Pragati layer (conviction × value, the trace, the grid, the tapes, the macro
+drivers and the intraday ladder): Sanket's own v8 and v9 audits measured those readings with
+almost no timing information, and the stretch ranking built on them at about zero since 2021.
 
-THREE KINDS OF OUTPUT, AND WHAT EACH CLAIMS
-───────────────────────────────────────────
-    EVENTS    two sets, both fired on every screen and shown side by side, both read
-              by ledger.py from Pragyam's engine:
-              P · PULL-BACK  ▲ the trend tape at 1 or more while the surprise column
-                             crosses below zero: a pull-back in a strong trend. NSE top
-                             500, daily: +1.35% / +0.88% over the market in the next 21
-                             sessions, 2007-16 / 2017-26 (t 3.8 / 3.7).
-              L · LAGGING    ▼ v10's set C ▼: the column flips down below the midline, risk
-                             calm and not rising, the ladder and the trend down. −1.21% /
-                             −0.74% against the market (t −4.5 / −3.6), but the names roughly
-                             held their price: lagging, not falling.
-              P is always ▲ and L always ▼. The last event stands as the DECLARATION. No
-              cooldown; no gate on the Pragati stack. L first fires at bar ~752 (risk's
-              rank needs 500 readings). The Edge Study measures each set apart. Retired in
-              v11, measured without an edge: v10's A (proven state), B, and C ▲.
-    READY     every condition of a set in place but the trigger, the column armed on the
-              side its trigger crosses from: READY ▲ P, READY ▼ L.
-    LEDGER    every bar's state and its record on this name: the samples behind
-              it, the believed edge and its z - proven, unproven or learning.
-    STATE     the grid cell — Buy / Accumulate / Hold / Wait / Trim / Exit —
-              where the name stands between events. Every name has one.
+THE TWO SETS (ledger.py has the exact rules)
+────────────
+    P · PULL-BACK  ▲ the trend tape at 1 or more while the surprise column crosses below zero:
+                   a strong stock on a short dip. NSE top 500, daily: +1.35% / +0.88% over the
+                   equal-weight market in the next 21 sessions, 2007-16 / 2017-26 (t 3.8 / 3.7)
+                   (studies/v20_bottoms, studies/v23_signals).
+    L · LAGGING    ▼ the column flips down below the midline, risk calm and not rising, the
+                   ladder and the trend down. −1.21% / −0.74% against the market (t −4.5 / −3.6),
+                   but the names roughly held their price: lagging, not falling.
+    READY          a set's conditions in place but the trigger, the column at or above zero.
 
-RANKING IS BY STRETCH, read as REVERSION — measured, not inherited:
+THE ORDER of a screen: a ▲ / ▼ on this bar first on its side, then every name by its trend
+tape — highest first on the long side, lowest first on the short. The trend tape alone, as a
+ranking, earned +15.1% a year over the NSE top 500 on 2017-26 (studies/v21_system).
 
-    long side                              short side
-    5 + s   ▲ on this bar                   5 + s'  ▼ on this bar
-    s       everything else                 s'      everything else
-
-s = −trace / 200 ∈ (−½, ½): the name stretched furthest DOWN (sellers in control,
-priced cheap) leads the long side; s' = −s, so the most stretched UP leads the
-short side. A ▲ P or ▼ L on this bar stays on top of its side.
-
-Why not the grid's weight (v8.0.0 ranked by it, banded TURN > RESUME > hold >
-open window > grid state): trace_study.py measured it on five NSE universes over
-~15 years and the ranking ran BACKWARDS — long-minus-short −0.022σ before 2021 and
-−0.043σ after, clearly negative in 4 of 8 runs. The grid reads buyers-firm as
-Buy / Add; over 5–40 bars those names LAGGED the cross-section and sellers-firm,
-cheap names led — the stretch reverts, and every ingredient (conviction, value, the
-trace, the push, the grid weight) carried the same negative sign. Designed on the
-pre-2021 era only: stretch +0.058σ, TURN kept on top +0.059σ; RESUME (continuation)
-and the hold / open-window bands, which pin stale names to the top, cost edge
-(+0.056σ, +0.032σ) and no longer order the list. On the sealed 2021–2026 holdout the
-stretch ranking beat the grid's on average (daily −0.007σ vs −0.043σ, weekly
-+0.087σ vs −0.040σ). Stated plainly: once the name's own 20-bar return is removed,
-the trace carries ~0 information — on NSE equities this ranking IS short-term
-reversal, read through the indicator.
-
-The grid and the hold are still computed and shown — they describe a name; they do
-not order the list. (That study measured v8's TURN on top; the ▲▼ are now sets P and L,
-which no study has placed on top of the stretch.)
-
-WHAT IS NOT CLAIMED
-───────────────────
-The source indicator's own evidence section, stated as it states it: regular
-divergence RANKED first (not established); participation weighting earns its
-place; the scaling is calibrated. The chart-only reversal trigger had no edge
-(+0.0003R); hidden divergence none; continuation changed sign off its primaries
-(+0.036R / −0.016R). NOTHING reaches significance once overlapping windows are
-accounted for (best t = 1.9 of 48 cells). The stack itself was measured by the
-v8 and v9 audits (studies/): the readings carry almost no timing information of
-their own. Sets P and L were measured on the NSE's 500 most liquid stocks, daily bars,
-against the equal-weight market (studies/v20_bottoms, v23_signals); elsewhere - other
-markets, weekly bars - they are unmeasured. The number that applies to YOUR screen
-is the one edge.py measures on your symbols — reported, never applied.
-
-Bar convention: signals are committed on the close of the bar that produced
-them (the Pine's barstate.isconfirmed); entry is the next session's open. A
-signal on a session that has not closed yet is provisional until it does.
+Bar convention: an event is committed on the close of the bar that produced it; entry is the
+next session's open. A signal on a session that has not closed yet is provisional until it does.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd
 
-import cvgrid as cg
-import intraday as idm
 import ledger as lg
-import pragati as pg
-import samanvaya as sv
 
-# ── Declared parameters ──────────────────────────────────────────────────────────────────
-# Every indicator input is pragati.pine's own default (pragati.Params). None is fitted here
-# and none is exposed in the UI: the source's 900-configuration search found fitted and
-# out-of-sample edge uncorrelated. Two numbers are Sanket's, and both are disclosed:
-
-# WEEKLY NORMALIZATION — Sanket's number, not the source's. Warm-up costs two
-# normalization windows; at 200 a weekly symbol needs 8.7 years before its histogram is
-# calibrated. 60 weeks is ~14 months of context, the closest wall-clock analogue to what
-# 200 daily bars give the daily screen, and well above the source's minimum of 30.
-PRG_NORM = pg.DEFAULT.norm
-PRG_NORM_WEEKLY = 60
-
-# Hold horizon in bars — how long an event stays "open" in the tables, and the forward
-# window the edge study measures. The Pine's own evidence used a 20-bar bracket; Sanket
-# has always declared 10, and a declared horizon is not re-chosen after the fact.
+# Hold horizon in bars — how long an event stays "open" in the tables, and the forward window the
+# Edge Study measures. Declared in v7 and never re-chosen after the fact.
 HORIZON = 10
 
 # Round-trip cost assumption for the cost gate.
 COST_BPS = 3.0
 
-# Forward horizons the Historical Range harvest attaches as Ret_*b labels.
-HOLD_HORIZONS = [1, 5, 10, 21]
-
-# The largest edge the source family has found on any instrument group (+0.036R, the
-# primary futures on the continuation architecture). Used as a CEILING, not a forecast: a
-# cost above it cannot be survived by any plausible version of the edge (the cost gate),
-# and a test whose minimum detectable effect exceeds it cannot resolve anything (edge.py).
+# The largest edge the source family had shown on any instrument group, as a ceiling: a cost
+# above it cannot be survived (the cost gate), and a test whose minimum detectable effect exceeds
+# it cannot resolve anything (edge.py).
 LARGEST_KNOWN_EFFECT = 0.036
 
 # Cost-gate fallback in bps before a study has measured this universe's own cost charge.
 POOLED_BREAKEVEN_BPS = 7.0
 
-# Instrument class — a DISPLAY LABEL only, naming the kind of universe on screen. The
-# Siddhi-era per-class expectancy priors are gone: the Pragati signal set is unmeasured in
-# its source, so there is no prior to quote.
-INSTRUMENT_CLASSES = [
-    "US index / ETF", "US sector ETF", "India index", "International equity",
-    "Commodity", "FX", "Rates / Credit", "Other / unknown",
-]
+# Bars before a name can signal: the risk forecast's 252-bar warm-up and the trend tape's
+# 252-bar look-back, with a margin. Set L also needs risk's 500-bar rank (bar ~752) and fires
+# from there by itself; a name between the two can fire P and not yet L.
+MIN_BARS = 300
+
 UNIVERSE_CLASS_MAP = {
-    "US Indexes":     "US index / ETF",
-    "India Indexes":  "India index",
-    "Global Indexes": "International equity",
-    "ETF Index":      "India index",
-    "Commodities":    "Commodity",
-    "Currency":       "FX",
-    "Global Macro":   "Rates / Credit",
-    "Crypto":         "Other / unknown",
+    "US Indexes": "US index / ETF", "India Indexes": "India index", "Global Indexes": "International equity",
+    "ETF Index": "India index", "Commodities": "Commodity", "Currency": "FX", "Global Macro": "Rates / Credit",
+    "Crypto": "Other / unknown",
 }
 
 
@@ -165,79 +73,64 @@ def instrument_class(universe: str, selected_index: str | None = None) -> str:
     return UNIVERSE_CLASS_MAP.get(universe, "Other / unknown")
 
 
-def chart_of(timeframe: str) -> str:
-    return "W" if str(timeframe) == "Weekly" else "D"
+# ════════════════════════════════════════════════════════════════════════════════════════
+# THE SETS, IN WORDS
+# ════════════════════════════════════════════════════════════════════════════════════════
+KIND_GLYPH = {"P": "▲", "L": "▼"}                 # P is always ▲, L always ▼
+EVENT_LABEL = {("P", 1): "▲ P · PULL-BACK", ("L", -1): "▼ L · LAGGING"}
+
+
+def event_label(side: int, tag: str) -> str:
+    """'▲ P', '▼ L' — an event named by the set that fired it."""
+    return f"{'▲' if side > 0 else '▼'} {tag}" if tag else ""
+
+
+TRIGGER_PROSE = "P ▲ a pull-back in a strong trend · L ▼ a name lagging its peers"
+SET_TITLE = {"P": "Pull-back · strong trend", "L": "Lagging · calm, all down"}
+SET_LINE = {
+    "P": "trend tape ≥ 1 · column crosses below zero",
+    "L": "column flips down below the midline · risk calm, not rising · ladder and trend down",
+}
+SET_CONDITIONS = {
+    "P": ("trend tape at 1 or more", "the column crosses below zero"),
+    "L": ("the column flips negative", "close below the midline", "risk calm", "risk not rising",
+          "ladder leaning down", "trend down"),
+}
+# What each set has measured, and where (studies/v23_signals): the line a reader needs beside it.
+SET_RECORD = {
+    "P": "NSE top 500, daily: +1.35% / +0.88% over the market in the next 21 sessions (2007-16 / 2017-26)",
+    "L": "NSE top 500, daily: −1.21% / −0.74% against the market (2007-16 / 2017-26) - lagging, not falling",
+}
 
 
 # ════════════════════════════════════════════════════════════════════════════════════════
-# SETTINGS  (one run's configuration)
+# SETTINGS
 # ════════════════════════════════════════════════════════════════════════════════════════
 @dataclass(frozen=True)
 class EngineSettings:
-    """One run's Pragati configuration: the indicator's inputs plus Sanket's own two.
-
-    There is no signal-set choice: both sets fire on every screen, side by side."""
-    timeframe: str
-    params: pg.Params = field(default_factory=pg.Params)
+    """One run's configuration. Nothing in it is fitted, and nothing is a user knob."""
+    timeframe: str = "Daily"
     horizon: int = HORIZON
     cost_bps: float = COST_BPS
     iclass: str = "Other / unknown"
 
     @property
-    def chart(self) -> str:
-        return chart_of(self.timeframe)
-
-    @property
-    def norm(self) -> int:
-        return int(self.params.norm)
-
-    @property
     def params_sig(self) -> tuple:
-        """Everything that changes a per-symbol analysed frame."""
-        p = self.params
-        return (self.chart, p.length, p.smooth, p.norm, p.participation, p.denominator,
-                p.vol_n, float(p.cap), float(p.z1), float(p.z2), float(p.mix), p.signal,
-                float(p.k),
-                p.pl, p.pr, p.gap_min, p.gap_max, p.zone_gate, p.quiet, p.parent_norm,
-                int(self.horizon), sv.DEFAULT_BASKET)
+        """Everything that changes a per-symbol frame."""
+        return ("ledger", int(self.horizon))
 
     @property
     def study_sig(self) -> tuple:
-        """The Edge Study's identity: the same inputs (it measures both sets at once)."""
+        """The Edge Study's identity."""
         return self.params_sig
 
     @property
-    def norm_is_adapted(self) -> bool:
-        """True when the normalization window is Sanket's, not the indicator's."""
-        return int(self.params.norm) != PRG_NORM
-
-    @property
-    def ladder_label(self) -> str:
-        if self.params.ladder != "down":
-            return "D inside · W" if self.chart == "W" else "W · D"
-        return "1h·4h·D inside · W" if self.chart == "W" else "1m…4h inside · D (↺ W·D before intraday history)"
-
-    @property
-    def value_ladder_label(self) -> str:
-        return "M · W" if self.chart == "W" else "W · D"
-
-    @property
     def trigger_label(self) -> str:
-        """How the signal sets read in prose — the one place they are worded together."""
         return TRIGGER_PROSE
 
     @property
-    def trigger_short(self) -> str:
-        return f"P · L · {self.horizon}b"
-
-    @property
     def min_bars(self) -> int:
-        """Bars before the histogram is calibrated — below this a symbol cannot signal."""
-        return pg.warmup_bars(self.params)
-
-    @property
-    def theta(self) -> float:
-        return self.params.theta
+        return MIN_BARS
 
     def cost_ok(self, study=None) -> bool:
         return cost_ok(self.cost_bps, study)
@@ -246,21 +139,10 @@ class EngineSettings:
         return cost_basis(study)
 
 
-def settings_for(universe, selected_index, timeframe, overrides: dict | None = None) -> EngineSettings:
-    """Resolve the active settings for a (universe, timeframe) selection.
-
-    Every indicator input is the Pine's default except the normalization window on
-    Weekly (see PRG_NORM_WEEKLY). ``overrides`` may carry any Params field or
-    horizon / cost_bps — for research, never from the UI.
-    """
+def settings_for(universe, selected_index, timeframe="Daily", overrides: dict | None = None) -> EngineSettings:
+    """The settings for a selection. ``overrides`` may carry horizon / cost_bps — for research."""
     o = dict(overrides or {})
-    o.pop("signal_set", None)            # retired in v10.2: every set fires on every screen
-    pfields = {k: o.pop(k) for k in list(o) if k in pg.Params.__dataclass_fields__}
-    p = pg.Params(norm=PRG_NORM_WEEKLY if str(timeframe) == "Weekly" else PRG_NORM)
-    if pfields:
-        p = replace(p, **pfields)
-    return EngineSettings(timeframe=str(timeframe), params=p,
-                          horizon=int(o.get("horizon", HORIZON)),
+    return EngineSettings(timeframe="Daily", horizon=int(o.get("horizon", HORIZON)),
                           cost_bps=float(o.get("cost_bps", COST_BPS)),
                           iclass=instrument_class(universe, selected_index))
 
@@ -279,11 +161,8 @@ def _measured_cost_charge(study) -> float | None:
 
 
 def cost_ok(cost_bps: float, study=None) -> bool:
-    """Is this round-trip cost survivable here? Compared against LARGEST_KNOWN_EFFECT.
-
-    Never against the MEASURED edge: that would fail the gate on every universe that
-    measures no edge, smuggling the expectancy back in as a hidden multiplier.
-    """
+    """Is this round-trip cost survivable here? Compared against LARGEST_KNOWN_EFFECT, never
+    against the measured edge (that would smuggle the expectancy back in as a hidden multiplier)."""
     try:
         c = float(cost_bps)
     except (TypeError, ValueError):
@@ -295,328 +174,108 @@ def cost_ok(cost_bps: float, study=None) -> bool:
 
 
 def cost_basis(study=None) -> str:
-    if _measured_cost_charge(study) is not None:
-        return "measured"
-    return f"pooled prior (~{POOLED_BREAKEVEN_BPS:.0f}bp)"
-
-
-def cost_in_vol_units(cost_bps: float, sigma_h: float) -> float:
-    try:
-        s = float(sigma_h)
-        return float((float(cost_bps) / 1e4) / s) if s > 0 else float("nan")
-    except (TypeError, ValueError, ZeroDivisionError):
-        return float("nan")
+    return "measured" if _measured_cost_charge(study) is not None else f"pooled prior (~{POOLED_BREAKEVEN_BPS:.0f}bp)"
 
 
 # ════════════════════════════════════════════════════════════════════════════════════════
-# PER-SYMBOL FEATURES  (time-series; one name, every bar)
+# PER SYMBOL  (one name, every bar)
 # ════════════════════════════════════════════════════════════════════════════════════════
-KIND_GLYPH = {"P": "▲", "L": "▼"}                 # P is always ▲, L always ▼
-EVENT_LABEL = {("P", 1): "▲ P · PULL-BACK", ("L", -1): "▼ L · LAGGING"}
-def event_label(side: int, tag: str) -> str:
-    """'▲ P', '▼ L' — an event named by the set that fired it."""
-    return f"{'▲' if side > 0 else '▼'} {tag}" if tag else ""
-
-
-SET_PROSE = {
-    "P": "set P · ▲ the trend tape at 1 or more, the surprise column crossing below zero: a pull-back in a strong trend",
-    "L": "set L · ▼ the column flips down below the midline, risk calm and not rising, the ladder and the trend down",
-}
-TRIGGER_PROSE = "sets P · L side by side — P a pull-back in a strong trend (▲), L a name lagging its peers (▼)"
-# One line per set for the board: what it is, in a trader's words.
-SET_TITLE = {"P": "Pull-back · strong trend", "L": "Lagging · calm, all down"}
-SET_LINE = {
-    "P": "trend tape ≥ 1 · column crosses below zero",
-    "L": "column flips down below the midline · risk calm, not rising · ladder and trend down",
-}
-# What each set needs, in the order the screen lists them.
-SET_CONDITIONS = {
-    "P": ("trend tape at 1 or more (inner tape, solid green)", "the column crosses below zero"),
-    "L": ("the column flips negative", "close below the midline", "risk calm (inner tape)",
-          "risk not rising (outer tape grey)", "ladder leaning down (outer tape red)", "trend down (inner tape red)"),
-}
-# What each set has measured, where it was measured (studies/v23_signals): the line a reader needs beside it.
-SET_RECORD = {
-    "P": "NSE top 500, daily: +1.35% / +0.88% over the market in the next 21 sessions (2007-16 / 2017-26)",
-    "L": "NSE top 500, daily: −1.21% / −0.74% against the market (2007-16 / 2017-26) - lagging, not falling",
-}
-
-
-def _lower(df: pd.DataFrame) -> pd.DataFrame:
-    """Sanket frames are Title-case (yfinance); the ports read lower-case."""
-    out = pd.DataFrame({
-        "open": pd.to_numeric(df["Open"], errors="coerce"),
-        "high": pd.to_numeric(df["High"], errors="coerce"),
-        "low": pd.to_numeric(df["Low"], errors="coerce"),
-        "close": pd.to_numeric(df["Close"], errors="coerce"),
-        "volume": (pd.to_numeric(df["Volume"], errors="coerce") if "Volume" in df.columns
-                   else pd.Series(np.nan, index=df.index)),
-    }, index=pd.DatetimeIndex(df.index))
-    if out.index.tz is not None:
-        out.index = out.index.tz_convert(None)
-    return out
-
-
-def _chart_bars(df: pd.DataFrame) -> pd.DataFrame:
-    lo = _lower(df)
-    # A non-positive close has no log return: the value engine drops it, so the conviction
-    # engine must too or the two run on different bars (CL=F, 20 April 2020).
+def _bars(df: pd.DataFrame) -> pd.DataFrame:
+    """Sanket frames are Title-case (yfinance); the ledger reads lower-case OHLC. A non-positive
+    close has no log return and is dropped."""
+    lo = pd.DataFrame({k.lower(): pd.to_numeric(df[k], errors="coerce") for k in ("Open", "High", "Low", "Close")},
+                      index=pd.DatetimeIndex(df.index))
+    if lo.index.tz is not None:
+        lo.index = lo.index.tz_convert(None)
     return lo[lo["close"].notna() & lo["high"].notna() & lo["low"].notna() & (lo["close"] > 0)]
 
 
-def value_frame(df: pd.DataFrame, drivers: pd.DataFrame | None, symbol: str,
-                settings: EngineSettings) -> pd.DataFrame:
-    """Samanvaya's value engine for one name — the part of the stack the trace setting
-    never touches, so a study comparing trace settings computes it ONCE and passes it to
-    :func:`compute_frame` / :func:`add_pragati_features` as ``value=``."""
-    return sv.compute_value(_chart_bars(df), drivers, symbol, chart=settings.chart)
+def compute_frame(df: pd.DataFrame, settings: EngineSettings) -> pd.DataFrame:
+    """The ledger's columns for one name, on the chart's own index (the Edge Study reads this)."""
+    return lg.compute(_bars(df), settings.horizon)
 
 
-def compute_frame(df: pd.DataFrame, drivers: pd.DataFrame | None, symbol: str,
-                  settings: EngineSettings, daily: pd.DataFrame | None = None,
-                  value: pd.DataFrame | None = None, intraday: dict | None = None) -> pd.DataFrame:
-    """The whole stack for one name, as a frame on the chart's own index.
+def add_features(df: pd.DataFrame, settings: EngineSettings | None = None) -> pd.DataFrame:
+    """Attach the sets' columns to one symbol's OHLC frame. Columns written:
 
-    The conviction ladder reads DOWN (v9.1): ``intraday`` is {frame: bars} from
-    intraday.py; when None it is taken from intraday.py's session cache (fetched on demand).
-
-    ``df`` is the chart's OHLCV (Title-case, ascending). ``drivers`` the macro closes
-    (samanvaya.prepare_drivers for the chart). ``daily`` the daily bars behind a weekly
-    chart, for its Ladder-down conviction rung. Returns pragati's columns, the value
-    engine's, and the grid's, prefixed — see add_pragati_features for the contract.
+      turn_buy / turn_sell          set P's ▲ / set L's ▼ on this bar
+      P_Buy / L_Sell (P_Sell, L_Buy always False)
+      PRG_Buy_Sets / PRG_Sell_Sets  the set that fired each side: 'P' / 'L' or ''
+      PRG_Event                     '▲ P' / '▼ L' on an event bar, else ''
+      PRG_Ready                     +1 set P armed · −1 set L armed · 0 neither
+      PRG_State                     ▲ P / ▼ L · READY ▲ P · READY ▼ L · WARMING UP · WAITING
+      PRG_Decl / PRG_Decl_Age       the last event (+1 / −1) and bars since
+      PRG_Hold_Dir / _Age / _Kind   the latest event while inside the hold horizon
+      LG_Trend / LG_U / LG_Flip / LG_Mid / LG_Above_Mid / LG_Risk_Rank / LG_Calm / LG_Risk_Mom /
+      LG_Rising / LG_Ladder / LG_Lad_Up / LG_Lad_Dn / LG_Sigma    the readings the sets read
     """
-    lo = _chart_bars(df)
-    chart = settings.chart
-    val = sv.compute_value(lo, drivers, symbol, chart=chart) if value is None else value
-    dl = _lower(daily) if daily is not None and len(daily) else None
-    if intraday is None and settings.params.ladder == "down":
-        intraday = idm.frames(symbol, idm.DAILY_FRAMES if chart == "D" else idm.WEEKLY_FRAMES)
-    out = pg.compute(lo, val, settings.params, chart=chart, daily=dl, intraday=intraday)
-    # The grid (v8, 3 × 3): conviction's own histogram runs its rows, so it reads chart
-    # conviction and its calibration gate beside the tapes.
-    p = settings.params
-    ch = pg.chart_conviction(lo, p)
-    cv_ready = np.cumsum(ch["sd_ok"].to_numpy(bool)) > p.norm + p.smooth + p.signal
-    grid = cg.classify(out, ch["osc"], ch["raw_sd"], cv_ready, p)
-    # The ▲▼ are the ledger's (ledger.py): sets P and L on Pragyam's engine, on the
-    # chart's own OHLC. They read nothing from the Pragati stack above.
-    led = lg.compute(lo, settings.horizon).reindex(out.index)
-    extra = val[["rv_z", "breadth_z", "legs_split", "hedge", "drivers", "n_obs", "enough",
-                 "basket_warm", "bars_since_rot"]]
-    return pd.concat([out, grid, led, extra], axis=1)
-
-
-def add_pragati_features(df: pd.DataFrame, drivers: pd.DataFrame | None = None,
-                         symbol: str = "", settings: EngineSettings | None = None,
-                         daily: pd.DataFrame | None = None,
-                         value: pd.DataFrame | None = None) -> pd.DataFrame:
-    """Attach the Pragati stack to one symbol's OHLCV frame. Columns written:
-
-    READINGS
-      PRG_Conv / PRG_Conv_Z      chart conviction, ±100 and in σ — the flow ingredient
-      PRG_Value / PRG_Value_Z    Samanvaya's value, ±100 (+ rich) and in σ
-      PRG_Trace                  conviction × value, ±100 — how far the move is stretched
-      PRG_Hist / PRG_Hist_Z      the trace's push (trace − EMA9), native and in its own σ
-      PRG_Push / PRG_Push_Tier   the push in five levels (−2 … +2) and its drawn tier
-      PRG_CTape / PRG_VTape      the MTF conviction and value tapes (the grid's axes)
-      PRG_Ladder                 the conviction ladder read on this bar: down, or up↺ where no
-                                 intraday history exists yet
-      PRG_Raw / PRG_Raw_Sd       the raw participation-weighted share and its σ
-      PRG_Eff_Pct / PRG_Absorbed effort → result percentile; absorbed = bottom fifth
-      PRG_Hedge / PRG_Drivers    the macro hedge applied and the drivers in use
-      PRG_RV_Z / PRG_Breadth_Z   the value ingredient's two legs
-      PRG_Split / PRG_Quiet / PRG_Settling / PRG_Legs_Split   the gold qualifiers
-      PRG_Stack_OK / PRG_Why     can the signal set judge this bar, and if not why
-    EVIDENCE
-      PRG_Bull_Div / PRG_Bear_Div       a qualified divergence confirmed on this bar
-      PRG_Div_Seen_Bull / _Bear, PRG_Abs_Seen   in the last 20 bars (context only)
-    EVENTS  (ledger.py — two sets: P pull-back ▲ · L lagging ▼)
-      turn_buy / turn_sell       set P's ▲ / set L's ▼ on this bar
-      long_cond / short_cond     the same, per side
-      PRG_Buy_Sets / _Sell_Sets  the set that fired each side on this bar: 'P' / 'L', or ''
-      PRG_Event                  the label of the event on this bar ('▲ P', '▼ L'), else ''
-      PRG_Decl / PRG_Decl_Age    the standing declaration (+1 ▲ / −1 ▼) and its age
-      PRG_Hold_Dir / PRG_Hold_Age / PRG_Hold_Kind   the latest event inside its horizon
-    LEDGER
-      LG_State / LG_State_Name   this bar's state, 0 … 8 (−1 warming) and its name
-      LG_N                       independent samples behind it on this name
-      LG_Edge / LG_Post / LG_Z   its edge against the name's own mean (σ over the horizon),
-                                 the edge after shrinkage, and that in standard errors
-      LG_Proven                  +1 / −1 when |z| ≥ 2, else 0
-      LG_Sigma / LG_Trend        the risk forecast per bar, and the trend in σ
-    THE SETS' READINGS (Pragyam's pane, per bar)
-      LG_U / LG_Flip             the surprise column, and +1 / −1 when it flipped on this bar
-      LG_Mid / LG_Above_Mid      the midline (middle of the landing band), and close above it
-      LG_Risk_Rank / LG_Calm     σ's rank in its last 500 bars, and calm = bottom third
-      LG_Risk_Mom / LG_Rising    ln(σ / σ[h]), and rising = past +10%
-      LG_Ladder / LG_Lad_Up / LG_Lad_Dn   the stretch ladder's lean, and rungs outside
-      P_Buy / L_Sell             set P's ▲ and set L's ▼ on this bar (P_Sell / L_Buy: always False)
-      PRG_Ready                  +1: set P armed (trend ≥ 1, the column at or above zero, so its next
-                                 crossing below zero fires P); −1: set L armed; 0 neither
-    STATE
-      CVG_Cell / CVG_Action / CVG_Why / CVG_Units / CVG_Side / CVG_Held / CVG_Bars /
-      CVG_From / CVG_Chart / CVG_Lead
-      PRG_State                  the bar's standing across both sets, first match wins:
-                                 ▲ P / ▼ L (an event) · READY ▲ P · READY ▼ L · WARMING UP · WAITING
-      Signal_Score               the trace — what the level views sort on
-    """
-    settings = settings or settings_for(None, None, "Daily")
+    settings = settings or EngineSettings()
     df = df.copy()
     df.index = pd.to_datetime(df.index)
     if df.index.tz is not None:
         df.index = df.index.tz_convert(None)
-    f = compute_frame(df, drivers, symbol, settings, daily, value=value).reindex(df.index)
-    T = len(df)
+    f = compute_frame(df, settings).reindex(df.index)
+    n = len(df)
     horizon = int(settings.horizon)
-
     b = lambda c: f[c].fillna(False).astype(bool).to_numpy()     # noqa: E731
     tb, ts = b("turn_buy"), b("turn_sell")
-    long_c, short_c = tb, ts
-
-    df["PRG_Conv"] = f["conv"].where(f["conv_ready"].fillna(False).astype(bool))
-    df["PRG_Conv_Z"] = f["conv_z"]
-    df["PRG_Value"] = f["value"].where(f["value_built"].fillna(False).astype(bool))
-    df["PRG_Value_Z"] = f["value_z"]
-    df["PRG_Trace"] = f["trace"]
-    df["PRG_Hist"] = f["hist"].where(f["hist_ready"].fillna(False).astype(bool))
-    df["PRG_Hist_Z"] = f["hist_z"].where(f["hist_ready"].fillna(False).astype(bool))
-    df["PRG_Thr"] = f["thr"]
-    df["PRG_Push"] = f["push"].fillna(0).astype(int)
-    df["PRG_Push_Tier"] = f["push_tier"]
-    df["PRG_CTape"] = f["c_tape"].where(f["c_ready"].fillna(False).astype(bool))
-    df["PRG_VTape"] = f["v_tape"].where(f["v_ready"].fillna(False).astype(bool))
-    df["PRG_Ladder"] = f["c_ladder"].fillna("")        # down · up↺ (no intraday yet) · '' warming
-    df["PRG_Raw"] = f["raw"]
-    df["PRG_Raw_Sd"] = f["raw_sd"]
-    df["PRG_Eff_Pct"] = f["eff_pct"]
-    df["PRG_Absorbed"] = b("eff_abs")
-    df["PRG_Hedge"] = f["hedge"]
-    df["PRG_Drivers"] = f["drivers"].fillna("")
-    df["PRG_RV_Z"] = f["rv_z"]
-    df["PRG_Breadth_Z"] = f["breadth_z"]
-    df["PRG_Split"] = b("split")
-    df["PRG_Quiet"] = b("quiet")
-    df["PRG_Settling"] = b("settling")
-    df["PRG_Legs_Split"] = b("legs_split")
-    df["PRG_Stack_OK"] = b("stack_ok")
-    df["PRG_Why"] = f["stack_why"].fillna("chart warming")
-    df["PRG_Rec_Err"] = f["rec_err"]
-    df["PRG_Bull_Div"] = b("bull_div")
-    df["PRG_Bear_Div"] = b("bear_div")
-    df["PRG_Div_Seen_Bull"] = b("bull_div_seen")
-    df["PRG_Div_Seen_Bear"] = b("bear_div_seen")
-    df["PRG_Abs_Seen"] = b("abs_seen")
-    for c in ("div_x1", "div_p1", "div_x2", "div_p2"):
-        df["PRG_" + c.title().replace("_", "")] = f[c]
-
+    none = np.zeros(n, dtype=bool)
     df["turn_buy"], df["turn_sell"] = tb, ts
-    df["long_cond"], df["short_cond"] = long_c, short_c
-    buy_tag = lg.tags(P=b("p_buy"))
-    sell_tag = lg.tags(L=b("l_sell"))
+    df["long_cond"], df["short_cond"] = tb, ts
+    df["P_Buy"], df["P_Sell"], df["L_Buy"], df["L_Sell"] = b("p_buy"), none, none, b("l_sell")
+    buy_tag, sell_tag = lg.tags(P=b("p_buy")), lg.tags(L=b("l_sell"))
     df["PRG_Buy_Sets"], df["PRG_Sell_Sets"] = buy_tag, sell_tag
-    ev_lab = np.where(tb, np.array(["▲ " + t for t in buy_tag], dtype=object),
-                      np.where(ts, np.array(["▼ " + t for t in sell_tag], dtype=object), ""))
-    df["PRG_Event"] = ev_lab
-
-    # ── the ledger behind them ──
-    lstate = f["lg_state"].fillna(-1).astype(int).to_numpy()
-    lproven = f["lg_proven"].fillna(0).astype(int).to_numpy()
-    df["LG_State"] = lstate
-    df["LG_State_Name"] = [lg.state_name(s) for s in lstate]
-    df["LG_N"] = f["lg_n"]
-    df["LG_Edge"] = f["lg_edge"]
-    df["LG_Post"] = f["lg_post"]
-    df["LG_Z"] = f["lg_z"]
-    df["LG_Proven"] = lproven
-    df["LG_Sigma"] = f["lg_sigma"]
-    df["LG_Trend"] = f["lg_trend"]
-    df["LG_U"] = f["lg_u"]
+    ev = np.where(tb, np.array(["▲ " + t for t in buy_tag], dtype=object),
+                  np.where(ts, np.array(["▼ " + t for t in sell_tag], dtype=object), ""))
+    df["PRG_Event"] = ev
+    for src, dst in (("lg_sigma", "LG_Sigma"), ("lg_trend", "LG_Trend"), ("lg_u", "LG_U"), ("lg_mid", "LG_Mid"),
+                     ("lg_prk", "LG_Risk_Rank"), ("lg_rmom", "LG_Risk_Mom"), ("lg_ladx", "LG_Ladder"),
+                     ("lg_lad_up", "LG_Lad_Up"), ("lg_lad_dn", "LG_Lad_Dn")):
+        df[dst] = f[src]
     df["LG_Flip"] = f["lg_flip"].fillna(0).astype(int)
-    df["LG_Mid"] = f["lg_mid"]
     df["LG_Above_Mid"] = (pd.to_numeric(df["Close"], errors="coerce") > f["lg_mid"]).where(f["lg_mid"].notna())
-    df["LG_Risk_Rank"] = f["lg_prk"]
-    df["LG_Calm"] = b("lg_calm")
-    df["LG_Risk_Mom"] = f["lg_rmom"]
-    df["LG_Rising"] = b("lg_rising")
-    df["LG_Ladder"] = f["lg_ladx"]
-    df["LG_Lad_Up"] = f["lg_lad_up"]
-    df["LG_Lad_Dn"] = f["lg_lad_dn"]
-    none = np.zeros(T, dtype=bool)
-    df["P_Buy"], df["P_Sell"] = b("p_buy"), none
-    df["L_Buy"], df["L_Sell"] = none, b("l_sell")
+    df["LG_Calm"], df["LG_Rising"] = b("lg_calm"), b("lg_rising")
     rdy = np.where(b("ready_p_buy"), 1, np.where(b("ready_l_sell"), -1, 0))
     df["PRG_Ready"] = rdy
-    lsig = pd.to_numeric(f["lg_sigma"], errors="coerce").to_numpy(dtype=float)
     decl = f["decl"].fillna(0).astype(int).to_numpy()
     since = f["decl_since"].fillna(-1).astype(int).to_numpy()
-    pos = np.arange(T)
+    pos = np.arange(n)
     df["PRG_Decl"] = decl
     df["PRG_Decl_Age"] = np.where(decl != 0, pos - since, np.nan)
-
-    # ── the hold window: the latest event, while it is inside the declared horizon ──
-    fires = long_c | short_c
-    fire_dir = np.where(long_c, 1.0, np.where(short_c, -1.0, np.nan))
-    fire_kind = np.where(fires, ev_lab, None)
+    # the hold window: the latest event, while it is inside the declared horizon
+    fires = tb | ts
     last_fire = pd.Series(np.where(fires, pos.astype(float), np.nan)).ffill().to_numpy()
-    held_dir = pd.Series(fire_dir).ffill().to_numpy()
-    held_kind = pd.Series(fire_kind, dtype=object).ffill().to_numpy()
+    held_dir = pd.Series(np.where(tb, 1.0, np.where(ts, -1.0, np.nan))).ffill().to_numpy()
+    held_kind = pd.Series(np.where(fires, ev, None), dtype=object).ffill().to_numpy()
     age = pos - last_fire
     in_win = np.isfinite(age) & (age <= horizon)
     df["PRG_Hold_Dir"] = np.where(in_win, np.nan_to_num(held_dir), 0.0).astype(int)
     df["PRG_Hold_Age"] = np.where(in_win, age, np.nan)
     df["PRG_Hold_Kind"] = np.where(in_win, held_kind, "")
-
-    # ── the grid ──
-    cell = f["cvg_cell"].fillna(cg.UNREAD).astype(int).to_numpy()
-    df["CVG_Cell"] = cell
-    df["CVG_Action"] = [cg.action(c) for c in cell]
-    df["CVG_Why"] = [cg.reason(c) for c in cell]
-    # graded: the cell's units read at the name's shaded position (Pragyam's map)
-    df["CVG_Units"] = f["cvg_units"].where(f["cvg_cell"].fillna(cg.UNREAD) != cg.UNREAD,
-                                           cg.UNITS[cg.UNREAD]).astype(float).round(3)
-    df["CVG_Side"] = [cg.SIDES[c] for c in cell]
-    df["CVG_Held"] = b("cvg_held")
-    df["CVG_Bars"] = pos - f["cvg_since"].fillna(0).astype(int).to_numpy() + 1
-    df["CVG_From"] = f["cvg_from"].fillna(cg.UNREAD).astype(int)
-    chart_cell = f["cvg_chart"].fillna(cg.UNREAD).astype(int).to_numpy()
-    df["CVG_Chart"] = chart_cell
-    df["CVG_Chart_Action"] = [cg.NAMES[c] for c in chart_cell]
-    df["CVG_Lead"] = f["cvg_lead"].fillna(0).astype(int)
-
-    df["PRG_State"] = np.select(
-        [tb, ts, rdy > 0, rdy < 0, ~np.isfinite(lsig)],
-        [ev_lab, ev_lab, "READY ▲ P", "READY ▼ L", "WARMING UP"], default="WAITING")
-    df["Signal_Score"] = df["PRG_Trace"]
+    sig = pd.to_numeric(f["lg_sigma"], errors="coerce").to_numpy(dtype=float)
+    df["PRG_State"] = np.select([tb, ts, rdy > 0, rdy < 0, ~np.isfinite(sig)],
+                                [ev, ev, "READY ▲ P", "READY ▼ L", "WARMING UP"], default="WAITING")
     return df
 
 
 # ════════════════════════════════════════════════════════════════════════════════════════
-# THE SNAPSHOT ROW  (one symbol, one date — what the screener tables carry)
+# THE SNAPSHOT ROW  (one symbol, one date — what the screen's tables carry)
 # ════════════════════════════════════════════════════════════════════════════════════════
 SNAPSHOT_COLUMNS = (
-    "PRG_Conv", "PRG_Conv_Z", "PRG_Value", "PRG_Value_Z", "PRG_Trace", "PRG_Hist", "PRG_Hist_Z",
-    "PRG_Push", "PRG_Push_Tier", "PRG_CTape", "PRG_VTape", "PRG_Raw", "PRG_Raw_Sd",
-    "PRG_Eff_Pct", "PRG_Absorbed", "PRG_Hedge", "PRG_Drivers", "PRG_RV_Z", "PRG_Breadth_Z",
-    "PRG_Split", "PRG_Quiet", "PRG_Settling", "PRG_Legs_Split", "PRG_Stack_OK", "PRG_Why",
-    "PRG_Div_Seen_Bull", "PRG_Div_Seen_Bear", "PRG_Abs_Seen", "PRG_Event",
-    "turn_buy", "turn_sell", "long_cond", "short_cond",
-    "LG_State", "LG_State_Name", "LG_N", "LG_Edge", "LG_Post", "LG_Z", "LG_Proven", "LG_Sigma", "LG_Trend",
-    "LG_U", "LG_Flip", "LG_Mid", "LG_Above_Mid", "LG_Risk_Rank", "LG_Calm", "LG_Risk_Mom", "LG_Rising",
-    "LG_Ladder", "LG_Lad_Up", "LG_Lad_Dn", "P_Buy", "P_Sell", "L_Buy", "L_Sell", "PRG_Ready",
-    "PRG_Buy_Sets", "PRG_Sell_Sets",
-    "PRG_Decl", "PRG_Decl_Age",
-    "PRG_Hold_Dir", "PRG_Hold_Age", "PRG_Hold_Kind",
-    "CVG_Cell", "CVG_Action", "CVG_Why", "CVG_Units", "CVG_Side", "CVG_Held", "CVG_Bars",
-    "CVG_From", "CVG_Chart", "CVG_Chart_Action", "CVG_Lead", "PRG_State", "Signal_Score",
+    "PRG_Event", "turn_buy", "turn_sell", "long_cond", "short_cond",
+    "P_Buy", "P_Sell", "L_Buy", "L_Sell", "PRG_Buy_Sets", "PRG_Sell_Sets", "PRG_Ready", "PRG_State",
+    "PRG_Decl", "PRG_Decl_Age", "PRG_Hold_Dir", "PRG_Hold_Age", "PRG_Hold_Kind",
+    "LG_Sigma", "LG_Trend", "LG_U", "LG_Flip", "LG_Mid", "LG_Above_Mid", "LG_Risk_Rank", "LG_Calm",
+    "LG_Risk_Mom", "LG_Rising", "LG_Ladder", "LG_Lad_Up", "LG_Lad_Dn",
 )
 
 
 def _clean(v):
-    if isinstance(v, (np.bool_,)):
+    if isinstance(v, np.bool_):
         return bool(v)
-    if isinstance(v, (np.integer,)):
+    if isinstance(v, np.integer):
         return int(v)
-    if isinstance(v, (np.floating,)):
+    if isinstance(v, np.floating):
         return float(v)
     return v
 
@@ -624,185 +283,91 @@ def _clean(v):
 def snapshot(df: pd.DataFrame, idx_pos: int, settings: EngineSettings) -> dict:
     """The engine's fields for one bar, plus the per-age event history the tables bucket.
 
-    ``BUY_Today … BUY_5d`` carry the long event's glyph at that age (▲) or '—'; ``SELL_*`` the
-    short side's. ``Buy_Tags_Hist`` / ``Sell_Tags_Hist`` (the sets that fired), ``Trace_Hist`` /
-    ``Close_Hist`` are [today, 1 back, …, 4 back] so an aged row can report the bar that fired it.
+    ``BUY_Today … BUY_5d`` carry ▲ at the age set P fired (or '—'); ``SELL_*`` set L's ▼.
+    ``Buy_Tags_Hist`` / ``Sell_Tags_Hist`` and ``Close_Hist`` are [today, 1 back, …, 4 back], so an
+    aged row can report the bar that fired it.
     """
     row = df.iloc[idx_pos]
     out = {c: _clean(row.get(c)) for c in SNAPSHOT_COLUMNS if c in df.columns}
-    lo = max(0, idx_pos - 4)
-    win = df.iloc[lo: idx_pos + 1]
-
-    def _glyph(r, side):
-        if side > 0:
-            return "▲" if r["turn_buy"] else "—"
-        return "▼" if r["turn_sell"] else "—"
-
-    longs = [_glyph(r, 1) for _, r in win.iterrows()][::-1]
-    shorts = [_glyph(r, -1) for _, r in win.iterrows()][::-1]
+    win = df.iloc[max(0, idx_pos - 4): idx_pos + 1]
+    longs = ["▲" if v else "—" for v in win["turn_buy"].tolist()][::-1]
+    shorts = ["▼" if v else "—" for v in win["turn_sell"].tolist()][::-1]
     longs += ["—"] * (5 - len(longs))
     shorts += ["—"] * (5 - len(shorts))
     for i, lab in enumerate(("Today", "1d", "2d", "3d")):
-        out[f"BUY_{lab}"] = longs[i]
-        out[f"SELL_{lab}"] = shorts[i]
+        out[f"BUY_{lab}"], out[f"SELL_{lab}"] = longs[i], shorts[i]
     out["BUY_5d"] = next((g for g in longs if g != "—"), "—")
     out["SELL_5d"] = next((g for g in shorts if g != "—"), "—")
 
-    def _hist(col):
-        v = [float(x) if pd.notna(x) else float("nan") for x in win[col].tolist()][::-1]
-        return v + [float("nan")] * (5 - len(v))
-
     def _tags(col):
-        v = [str(x or "") for x in win[col].tolist()][::-1] if col in win.columns else []
+        v = [str(x or "") for x in win[col].tolist()][::-1]
         return v + [""] * (5 - len(v))
 
-    out["Buy_Tags_Hist"] = _tags("PRG_Buy_Sets")
-    out["Sell_Tags_Hist"] = _tags("PRG_Sell_Sets")
-    out["Trace_Hist"] = _hist("PRG_Trace")
-    out["Close_Hist"] = _hist("Close")
-    out["Units_Hist"] = _hist("CVG_Units")
+    out["Buy_Tags_Hist"], out["Sell_Tags_Hist"] = _tags("PRG_Buy_Sets"), _tags("PRG_Sell_Sets")
+    v = [float(x) if pd.notna(x) else float("nan") for x in win["Close"].tolist()][::-1]
+    out["Close_Hist"] = v + [float("nan")] * (5 - len(v))
     out["PRG_Horizon"] = int(settings.horizon)
     return out
 
 
 # ════════════════════════════════════════════════════════════════════════════════════════
-# CROSS-SECTIONAL RANKING  (one date's universe)
+# THE ORDER  (one date's universe)
 # ════════════════════════════════════════════════════════════════════════════════════════
-def grid_weight(units, side: int = 1):
-    """The grid's weight in [0, 1): (units − ¼)/2¾ for the long side, mirrored short."""
-    u = np.asarray(units, dtype=float)
-    g = (u - 0.25) / 2.75 if side > 0 else (3.0 - u) / 2.75
-    return np.clip(g, 0.0, 0.999)
+RANK_CONTRACT = ("Side", "Signal_Kind", "Priority_Long", "Priority_Short", "Priority_Long_pct",
+                 "Priority_Short_pct", "Cost_OK", "Signal_Reason")
 
 
-def priorities(tb, ts, trace, ready) -> tuple:
-    """(long, short) priority on plain arrays of any shape (÷100 of the column).
-
-    ▲ / ▼ on this bar ranks first on its side (5 + s); every other name by its
-    stretch, s = −trace/200 for the long side and +trace/200 for the short side. See
-    the module docstring for the measurement behind this. Shared by
-    :func:`compute_ranking` and trace_study.py, so the study ranks exactly as the screen.
-    """
-    tr = np.asarray(trace, dtype=float)
-    s = np.clip(-tr / 200.0, -0.5, 0.5)
-    pl = np.where(tb, 5.0 + s, s)
-    ps = np.where(ts, 5.0 - s, -s)
-    return np.where(ready, pl, np.nan), np.where(ready, ps, np.nan)
-
-
-RANK_CONTRACT = ("Side", "Signal_Kind", "Priority_Long", "Priority_Short",
-                 "Priority_Long_pct", "Priority_Short_pct", "Trace_Rank_Pct",
-                 "Grid_Weight", "Cost_OK", "Signal_Reason")
-
-
-def compute_ranking(df: pd.DataFrame, settings: EngineSettings | None = None,
-                    study=None) -> pd.DataFrame:
-    """Rank one date's cross-section. Pure and deterministic; see the module docstring.
-
-    ``df`` has one row per symbol carrying the snapshot fields. Adds RANK_CONTRACT and
-    returns the frame sorted by Priority_Long (warming rows last).
-    """
-    settings = settings or settings_for(None, None, "Daily")
+def compute_ranking(df: pd.DataFrame, settings: EngineSettings | None = None, study=None) -> pd.DataFrame:
+    """Order one date's cross-section: an event on this bar first on its side, then by the trend tape
+    (highest first for the long side, lowest first for the short). Adds RANK_CONTRACT."""
+    settings = settings or EngineSettings()
     df = df.copy()
     if len(df) == 0:
         for c in RANK_CONTRACT:
             df[c] = pd.Series(dtype=float)
         return df
-    idx = df.index
-    horizon = float(max(int(settings.horizon), 1))
 
     def _b(c):
-        return (df[c].fillna(False).astype(bool).to_numpy() if c in df.columns
-                else np.zeros(len(df), dtype=bool))
+        return df[c].fillna(False).astype(bool).to_numpy() if c in df.columns else np.zeros(len(df), dtype=bool)
 
     def _f(c, default=np.nan):
-        return (pd.to_numeric(df[c], errors="coerce").to_numpy(dtype=float) if c in df.columns
-                else np.full(len(df), default))
+        return pd.to_numeric(df[c], errors="coerce").to_numpy(dtype=float) if c in df.columns else np.full(len(df), default)
 
     tb, ts = _b("turn_buy"), _b("turn_sell")
-    units = _f("CVG_Units", 1.0)
-    units = np.where(np.isfinite(units), units, 1.0)
-    ready = np.isfinite(_f("PRG_Trace"))
-    h_dir = _f("PRG_Hold_Dir", 0.0)
-    h_age = _f("PRG_Hold_Age")
-
+    tr = _f("LG_Trend")
+    s = np.clip(np.nan_to_num(tr, nan=0.0) / 20.0, -0.5, 0.5)        # the trend tape, squeezed into ±½
+    p_long = pd.Series(np.where(tb, 5.0 + s, s), index=df.index).where(np.isfinite(tr) | tb)
+    p_short = pd.Series(np.where(ts, 5.0 - s, -s), index=df.index).where(np.isfinite(tr) | ts)
     df["Side"] = np.where(tb, "Buy", np.where(ts, "Sell", "—"))
-    btag = df["PRG_Buy_Sets"].fillna("").astype(str).to_numpy() if "PRG_Buy_Sets" in df.columns else np.full(len(df), "")
-    stag = df["PRG_Sell_Sets"].fillna("").astype(str).to_numpy() if "PRG_Sell_Sets" in df.columns else np.full(len(df), "")
+    btag = df.get("PRG_Buy_Sets", pd.Series("", index=df.index)).fillna("").astype(str).to_numpy()
+    stag = df.get("PRG_Sell_Sets", pd.Series("", index=df.index)).fillna("").astype(str).to_numpy()
     df["Signal_Kind"] = np.where(tb, btag, np.where(ts, stag, ""))
-    rdy = _f("PRG_Ready", 0.0)
-    p_long, p_short = priorities(tb, ts, _f("PRG_Trace"), ready)
-    p_long = pd.Series(p_long, index=idx)
-    p_short = pd.Series(p_short, index=idx)
-    df["Priority_Long"] = p_long * 100.0
-    df["Priority_Short"] = p_short * 100.0
+    df["Priority_Long"], df["Priority_Short"] = p_long * 100.0, p_short * 100.0
     df["Priority_Long_pct"] = p_long.rank(pct=True) * 100
     df["Priority_Short_pct"] = p_short.rank(pct=True) * 100
-    tr = pd.Series(_f("PRG_Trace"), index=idx)
-    df["Trace_Rank_Pct"] = (tr.rank(pct=True) * 100).round(2) if len(df) >= 2 else 50.0
-    df["Grid_Weight"] = units / 3.0
-    gate = cost_ok(settings.cost_bps, study)
-    df["Cost_OK"] = gate
-
-    def _note(side_key: str, tag: str) -> str:
-        if study is None:
-            return "expectancy not yet measured on this universe"
-        return "measured here: " + ", ".join(f"{k} {study.verdict(side_key, k)[0]}" for k in tag.split("·") if k)
-    cost_txt = "" if gate else f" · cost gate fails at {settings.cost_bps:g}bp"
-    trace = _f("PRG_Trace")
-    theta = float(settings.params.theta)
-
-    def _stretch(t: float) -> str:
-        # The ranking's own reason: how far the trace is stretched, read as reversion.
-        if t <= -theta:
-            return f"stretched down {t:+.0f} — reversion candidate, leads the long side"
-        if t >= theta:
-            return f"stretched up {t:+.0f} — reversion candidate, leads the short side"
-        return f"trace {t:+.0f}, inside ±{theta:.0f} — little stretch to revert"
-
+    df["Cost_OK"] = cost_ok(settings.cost_bps, study)
+    rdy = _f("PRG_Ready", 0.0)
     reasons = []
-    for i, r in enumerate(df.itertuples(index=False)):
-        rd = r._asdict()
-        grid = f"grid {rd.get('CVG_Action', '—')} · {rd.get('CVG_Why', '')} ({units[i]:g}u)"
-        if not ready[i]:
-            reasons.append(f"warming up — {rd.get('PRG_Why') or 'the histogram is not calibrated yet'}")
-            continue
-        if tb[i] or ts[i]:
-            side_key = "buy" if tb[i] else "sell"
-            tag = btag[i] if tb[i] else stag[i]
-            whys = []
-            if "P" in tag:
-                tt = rd.get("LG_Trend")
-                whys.append("P: a pull-back in a strong trend - the trend tape at "
-                            + (f"{float(tt):.1f}" if tt is not None and np.isfinite(float(tt)) else "1+")
-                            + ", the column just crossed below zero")
-            if "L" in tag:
-                whys.append("L: lagging - the column flipped down below the midline, risk calm and not rising, "
-                            "the ladder and the trend down")
-            reasons.append(f"{event_label(1 if tb[i] else -1, tag)} · {'; '.join(whys)} · {_note(side_key, tag)} · {grid}{cost_txt}")
-            continue
-        if np.isfinite(rdy[i]) and rdy[i] != 0:
-            up = rdy[i] > 0
-            reasons.append(f"{_stretch(trace[i])} · " + ("READY ▲ P — a strong trend, the column still at or above zero; "
-                           "its next crossing below zero fires P" if up else "READY ▼ L — risk calm, the ladder and the trend "
-                           "down; the next flip down below the midline fires L") + f" · {grid}")
-            continue
-        hd = int(h_dir[i]) if np.isfinite(h_dir[i]) else 0
-        if hd != 0 and np.isfinite(h_age[i]):
-            k = rd.get("PRG_Hold_Kind") or "event"
-            reasons.append(f"{_stretch(trace[i])} · {'long' if hd > 0 else 'short'} {k} "
-                           f"{int(h_age[i])} bars ago, inside its {int(horizon)}-bar hold · {grid}")
-            continue
-        reasons.append(f"{_stretch(trace[i])} · {grid}")
+    for i in range(len(df)):
+        t = f"trend tape {tr[i]:+.1f}" if np.isfinite(tr[i]) else "trend tape not read yet"
+        if tb[i]:
+            reasons.append(f"▲ P · a pull-back in a strong trend: {t}, the column just crossed below zero")
+        elif ts[i]:
+            reasons.append(f"▼ L · lagging: the column flipped down below the midline, risk calm and not rising, "
+                           f"the ladder and {t}")
+        elif rdy[i] > 0:
+            reasons.append(f"READY ▲ P · {t}, the column at or above zero - its next crossing below zero fires P")
+        elif rdy[i] < 0:
+            reasons.append(f"READY ▼ L · calm, the ladder and {t} - the next flip down below the midline fires L")
+        else:
+            reasons.append(t)
     df["Signal_Reason"] = reasons
     return df.sort_values("Priority_Long", ascending=False, kind="stable", na_position="last")
 
 
 __all__ = [
-    "COST_BPS", "EVENT_LABEL", "EngineSettings", "HOLD_HORIZONS", "HORIZON", "KIND_GLYPH", "SET_CONDITIONS", "SET_PROSE", "SET_RECORD",
-    "SET_LINE", "SET_TITLE", "TRIGGER_PROSE", "event_label",
-    "LARGEST_KNOWN_EFFECT", "POOLED_BREAKEVEN_BPS", "PRG_NORM", "PRG_NORM_WEEKLY",
-    "RANK_CONTRACT", "SNAPSHOT_COLUMNS", "add_pragati_features", "chart_of", "compute_frame",
-    "compute_ranking", "cost_basis", "cost_in_vol_units", "cost_ok", "grid_weight",
-    "instrument_class", "settings_for", "snapshot",
+    "COST_BPS", "EVENT_LABEL", "EngineSettings", "HORIZON", "KIND_GLYPH", "LARGEST_KNOWN_EFFECT", "MIN_BARS",
+    "POOLED_BREAKEVEN_BPS", "RANK_CONTRACT", "SET_CONDITIONS", "SET_LINE", "SET_RECORD", "SET_TITLE",
+    "SNAPSHOT_COLUMNS", "TRIGGER_PROSE", "add_features", "compute_frame", "compute_ranking", "cost_basis",
+    "cost_ok", "event_label", "instrument_class", "settings_for", "snapshot",
 ]
