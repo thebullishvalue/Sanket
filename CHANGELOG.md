@@ -9,6 +9,22 @@ Entries read `[version] · date — release title`.
 
 ---
 
+## [v10.5.1] · 2026-11-30
+### The book is ready on the day it is traded
+- **A month ends when the calendar says so.** The newest month's last session counted as a month-end only once
+  a session of the next month was in the data, so on the day the book is traded (the first session of the
+  month) the page still showed last month's book and the new one only as "if the month ended today". A month
+  now also ends once a later month has begun, or once its last weekday's close is in: on 30 Nov 2026, after the
+  close, the December book is the book.
+- **A book not yet bought reads as the trade.** The command bar says *held since: next session*; the Book tab
+  shows a *To trade* card (buy, sell, keep) and marks names *Buy* / *Keep*; the Rebalance tab heads its lists
+  *To trade at the next session's close · Buy / Sell* and drops the "if the month ended today" preview, the
+  month having ended; the next rebalance is the following month's end.
+- **How to trade it**, on the Rebalance tab: once a month, the whole book, equal weight, no stops or mid-month
+  trades, and the capital whole shares need (about ₹10 lakh for 97 of 100 names within a quarter of equal weight).
+
+---
+
 ## [v10.5.0] · 2026-11-30
 ### The Ranked Book: a screener with a confirmed edge
 - **A new mode, Ranked Book.** Every month, on its last session: the NSE's 500 most liquid stocks
