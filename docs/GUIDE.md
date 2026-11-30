@@ -28,7 +28,7 @@ The trace says **how far**, the histogram says **which way it is going**, the ta
 |:---|:---|:---|
 | Value — rich or cheap against the macro drivers | `samanvaya.py` | Pragyam's port, vectorised; Weekly added |
 | Conviction, the trace, the histogram, the tapes | `pragati.py` | Pragyam's conviction port, extended |
-| The signals — proven-state triangles | `ledger.py` | Pragyam (`pragyam.pine`), ported bar for bar |
+| The signals — sets P (pull-back) and L (lagging) | `ledger.py` | Pragyam (`pragyam.pine`), ported bar for bar |
 | The 3 × 3 grid | `cvgrid.py` | the v8 Pine's CVG block, graded — bit for bit Pragyam's graded map |
 | Settings, per-symbol features, snapshot, ranking | `engine.py` | Sanket |
 | Measured expectancy | `edge.py` | Sanket, now measuring the new events |
@@ -51,50 +51,51 @@ to 1e-13.
 
 ## The Signals
 
-Three sets, all fired on every screen and shown side by side, all read from **Pragyam's engine** (`ledger.py`,
-ported bar for bar from `pragyam.pine` and checked against its reference on 151 instruments:
-identical states, z-scores, cones, ladder and signals on every bar). Pragati's own signal set — the
-grid's capitulation / distribution, the ◆ RESUME and the watchlist — is not computed.
+Two sets (v11), both fired on every screen and shown side by side, both read from **Pragyam's engine**
+(`ledger.py`, ported bar for bar from `pragyam.pine`). They are the two that held up when measured on
+the NSE's 500 most liquid stocks, daily, 2007–2026, against the equal-weight market (`studies/v20_bottoms`,
+`studies/v23_signals`). Pragati's own signal set — the grid's capitulation / distribution, the ◆ RESUME
+and the watchlist — is not computed.
 
-| Set | ▲ fires on one closed bar when… | ▼ | Per 1,000 bars (151 instruments) |
+| Set | Fires on one closed bar when… | Side | Next 21 sessions vs the market, 2007–16 / 2017–26 |
 |:---|:---|:---|:---|
-| **A · proven** | the name enters a state its own record has proven positive | proven negative | 0.2 |
-| **B · flip** | the surprise column flips positive · the close is above the midline · risk is calm · risk is not rising · the stretch ladder leans up | mirrors | 25 |
-| **C · flip + trend** | set B's ▲, and the trend tape up | set B's ▼, and the trend down | 14 |
+| **P · pull-back** | the trend tape is at 1 or more · the surprise column crosses below zero | ▲ only | +1.35% (t 3.8) / +0.88% (t 3.7) |
+| **L · lagging** | the surprise column flips negative · the close is below the midline · risk is calm · risk is not rising · the stretch ladder leans down · the trend tape is down | ▼ only | −1.21% (t −4.5) / −0.74% (t −3.6) |
 
-Measured against same-day peers on the research set and 572 fresh stocks (`studies/v13_lab`), no
-set picks names that beat their peers over 10 bars by a margin worth trading: B and C sit within
-about ±0.06σ on every dataset, and A is too rare to judge (+0.09 to +0.12 on the research set,
-−0.05 to −0.07 on the fresh stocks). v10.3 briefly reversed C and added a set D on the strength of the old
-drift-free score; v13 showed that score produced the effect, and v10.4 rolled both back.
+**P** is a strong stock on a short dip: the same mark Anumaan draws from v2.8. Its edge is about one
+round trip's cost over a month — context, not a trade on its own. **L** is v10's set C ▼ unchanged; it
+marks a name **lagging** its peers, not one about to fall: the names roughly held their price (+0.1%
+over the month in 2017–26) while the market rose. Both are measured on NSE daily bars only; on other
+markets and on weekly bars they are unmeasured, and the Edge Study's verdict for your universe is the
+number that applies.
+
+**Retired in v11, measured without an edge:** v10's set **A** (entering a state the name's own record
+had proven — too rare to judge: on the NSE top 500 it never fired before 2017, and its 33 signals since
+read t 1.2), set **B** both sides (a column flip in calm risk: no edge in either decade), and set **C ▲**
+(B with the trend up: weaker than P in both decades). Sanket's own v10 and v13 studies had already found
+no set with a tradeable edge against peers.
 
 What each term means, exactly:
 
 | Term | Definition |
 |:---|:---|
-| Surprise column | the 10-bar move over the forecast made 10 bars ago, in σ. It **flips** when it is below zero on one bar and at or above zero on the next (negative mirrors) |
+| Surprise column | the 10-bar move over the forecast made 10 bars ago, in σ. It **crosses below zero** (flips negative) when it is at or above zero on one bar and below zero on the next |
+| Trend tape | the move over 63, 126 and 252 bars in units of risk, averaged. **Strong** (set P) at 1 or more; **down** (set L) below 0 |
 | Midline | the middle of the landing band — the cone drawn 10 bars ago |
 | Risk calm | risk's rank in its last 500 bars in the bottom third (the inner risk tape at its lightest) |
 | Risk not rising | risk up no more than 10% over 10 bars (the outer risk tape grey) |
-| Stretch ladder leans up / down | the mean, over the 5-, 10-, 20- and 40-bar horizons, of each surprise as a fraction of its own band is ≥ 0 / < 0 (the outer trend tape green / red, any shade) |
-| Trend up / down | the move over 63, 126 and 252 bars in units of risk is ≥ 0 / < 0 (the inner trend tape green / red, any shade) |
-| Proven (set A) | nine states (trend × where the close landed against the cone); each scored on the name's own next-10-bar outcomes, shrunk toward no edge, proven past two standard errors |
+| Stretch ladder leans down | the mean, over the 5-, 10-, 20- and 40-bar horizons, of each surprise as a fraction of its own band is < 0 (the outer trend tape red, any shade) |
 
-**READY** (sets B and C): every condition of a side in place except the trigger — the flip and
-the close crossing the midline, which arrive together. The next flip that way fires. The State
-column, the Pulse and the Historical Range show how many names are ready.
+**READY**: every condition of a set in place except the trigger, and the column armed at or above zero,
+so its next crossing below zero fires. READY ▲ P: a strong trend. READY ▼ L: calm, the ladder and the
+trend down. On the NSE top 500 a ready name fired its set on the next bar ~10% (P) and ~24% (L) of the
+time, and within 10 bars ~57% and ~62%; names not ready, ~0–0.3% and ~4–5%. The State column, the
+Watchlist and the Historical Range show how many names are ready.
 
-No set has a cooldown; a tape still warming blocks B and C. The last event stands as the
-declaration. **Warm-up:** set A can prove a state from bar ~563; sets B and C fire from bar ~752,
-when risk's rank has 500 readings. Daily (~1,150 bars) leaves about 1.5 years in which B and C can
-fire; the Weekly fetch was deepened to ~880 bars for them.
-
-**What was measured before shipping.** Set A: on random walks it calls a state proven on 0.4% of
-bars, and pooled across names no state reached |t| = 1.3 outside crypto — a triangle says the
-name's own past has proven its state. Sets B and C: the nearest tested versions (the Indicator
-repo's `research/flips.txt`, which did not include the risk-not-rising condition) measured +0.7
-and +0.9σ × 100 over 10 bars with t below 1, and changed sign between eras. The Edge Study measures
-all three on your universe; read it before leaning on any of them.
+No set has a cooldown; a tape still warming blocks both. The last event stands as the declaration.
+**Warm-up:** set P needs the trend tape (252 bars and the risk warm-up); set L fires from bar ~752, when
+risk's rank has 500 readings. Daily (~1,150 bars) leaves about 1.5 years in which L can fire; the Weekly
+fetch was deepened to ~880 bars for it. The ledger still scores every state (`LG_*`) as context.
 
 **Divergence is off by default.** The Pine's R (regular) and H (hidden) marks remain available.
 Re-measured, R read about zero in every era on daily and weekly bars and H was negative or mixed;
@@ -173,15 +174,15 @@ a name, they do not order the list. Reports: `studies/`.
 
 **Re-checked in v9** without look-ahead (that study removed each name's drift inside the era): the
 cross-sectional rank IC of the stretch agrees with reading it as reversion on NSE before 2020
-(t ≈ +2 to +4) and reads about zero since. The band on top is now the ledger's ▲▼ (v10) — a state
-proven on the name's own record; no study has placed it on top of the stretch.
+(t ≈ +2 to +4) and reads about zero since. The band on top is now set P's ▲ and set L's ▼ (v11);
+no study has placed them on top of the stretch.
 
 ## Edge Study: Expectancy Measured on Your Universe
 
 `edge.py` runs an event study on your symbols through **the exact engine call the screener
-makes** (`engine.compute_frame`), so every warm-up applies to the study by construction. Six
-slices — sets A, B and C, each side alone — measured on the same symbols and dates, so they can be
-compared directly. Every set carries its own verdict wherever it appears; none borrows another's.
+makes** (`engine.compute_frame`), so every warm-up applies to the study by construction. Two
+slices — set P on its ▲ side, set L on its ▼ side — measured on the same symbols and dates, so they
+can be compared directly. Every set carries its own verdict wherever it appears; none borrows another's.
 
 Each step kills one way of fooling yourself (step 2 changed in v9):
 
@@ -197,7 +198,8 @@ Each step kills one way of fooling yourself (step 2 changed in v9):
 
 Verdicts: `CONFIRMED` · `GROSS ONLY` · `DISCOVERY ONLY` · `NO EDGE` · `ANTI-PREDICTS` ·
 `UNDERPOWERED` (the MDE exceeds 0.036, the largest effect this indicator family has shown
-anywhere). **Expect UNDERPOWERED often**, set A above all — it is rare — and the app says "we
+anywhere). **Expect UNDERPOWERED often** on a small universe — the NSE measurement behind P and L
+used 500 names over twenty years — and the app says "we
 could not tell" rather than "there is no edge".
 
 It fetches ~15 years once a day per universe (80-symbol fixed-seed sample above that), streams
@@ -227,17 +229,17 @@ Per symbol, on each run:
 
 | Column | Meaning |
 |:---|:---|
-| `turn_buy` / `turn_sell` | ▲ / ▼ of any set on this bar |
-| `A_Buy` … `C_Sell` | each set's ▲ / ▼ on this bar |
-| `PRG_Buy_Sets` / `PRG_Sell_Sets` | the sets that fired each side on this bar: `A`, `B`, `B·C`, `A·B·C` … |
-| `PRG_Ready` / `PRG_Ready_C` | +1 / −1 when every condition of set B's (set C's) side is in place but the flip |
+| `turn_buy` / `turn_sell` | set P's ▲ / set L's ▼ on this bar |
+| `P_Buy` / `L_Sell` | each set's event on this bar (`P_Sell` / `L_Buy` are always False) |
+| `PRG_Buy_Sets` / `PRG_Sell_Sets` | the set that fired each side on this bar: `P` / `L` |
+| `PRG_Ready` | +1 when set P is armed, −1 when set L is armed, 0 otherwise |
 | `LG_U` / `LG_Flip` / `LG_Mid` / `LG_Above_Mid` | the surprise column, its flip, the midline, and the close against it |
 | `LG_Risk_Rank` / `LG_Calm` / `LG_Risk_Mom` / `LG_Rising` | risk's rank, calm, its 10-bar change, and rising |
 | `LG_Ladder` / `LG_Lad_Up` / `LG_Lad_Dn` | the stretch ladder's lean and the rungs outside |
 | `BUY_*` / `SELL_*` | the long / short event by age — ▲ / ▼, — none |
-| `Side` / `Signal_Kind` / `PRG_Event` | an event on this bar (kind PROVEN) and its label |
-| `PRG_State` | set A: PROVEN ▲ / ▼, IN PROVEN + / −, LEARNING, UNPROVEN, WARMING UP · sets B, C: ▲ B … ▼ C, READY ▲ / ▼, WAITING, WARMING UP |
-| `LG_State_Name` / `LG_N` / `LG_Edge` / `LG_Post` / `LG_Z` / `LG_Proven` | the state, its samples on this name, its edge raw and shrunk, its z, and whether it is proven |
+| `Side` / `Signal_Kind` / `PRG_Event` | an event on this bar, the set that fired it, and its label (`▲ P`, `▼ L`) |
+| `PRG_State` | ▲ P / ▼ L (an event), READY ▲ P, READY ▼ L, WARMING UP, WAITING |
+| `LG_State_Name` / `LG_N` / `LG_Edge` / `LG_Post` / `LG_Z` / `LG_Proven` | the ledger's state, its samples on this name, its edge raw and shrunk, its z, and whether it is proven — context since v11 |
 | `LG_Sigma` / `LG_Trend` | the risk forecast per bar and the trend in σ |
 | `PRG_Decl` / `PRG_Decl_Age` | the standing ▲/▼ declaration |
 | `PRG_Trace` (`Signal`) | the trace, ±100 |

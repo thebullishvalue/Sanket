@@ -6,7 +6,7 @@
 
 Market Signal Screener · Pragati · Conviction × Value
 
-[![Version](https://img.shields.io/badge/version-10.6.0-2B5FD9)](CHANGELOG.md) [![Python](https://img.shields.io/badge/python-3.10%2B-3776AB)](requirements.txt) [![Streamlit](https://img.shields.io/badge/streamlit-1.52.2-FF4B4B)](requirements.txt) [![License](https://img.shields.io/badge/license-proprietary-6B7280)](LICENSE) [![Pragyam Family](https://img.shields.io/badge/pragyam-family-0F1217)](#the-pragyam-family)
+[![Version](https://img.shields.io/badge/version-11.0.0-2B5FD9)](CHANGELOG.md) [![Python](https://img.shields.io/badge/python-3.10%2B-3776AB)](requirements.txt) [![Streamlit](https://img.shields.io/badge/streamlit-1.52.2-FF4B4B)](requirements.txt) [![License](https://img.shields.io/badge/license-proprietary-6B7280)](LICENSE) [![Pragyam Family](https://img.shields.io/badge/pragyam-family-0F1217)](#the-pragyam-family)
 
 </div>
 
@@ -21,11 +21,14 @@ Conviction-Value Grid already reads — and asks of every name the indicator's o
 
 It reports three things, and keeps them apart:
 
-- **Events** (three signal sets, all on screen at once, all read from Pragyam's engine).
-  **A** — entering a state the name's own record has proven (rare). **B** — the surprise column
-  flips, the close past the midline, risk calm and not rising, the stretch ladder agreeing.
-  **C** — B with the trend agreeing. A signal board shows each set's events, its watch and its
-  own measured verdict side by side; each event row lights the sets that fired it.
+- **Events** (two signal sets, both on screen at once, both read from Pragyam's engine; v11 kept
+  only the two that held up when measured on the NSE's 500 most liquid stocks, 2007–2026).
+  **P ▲** — a pull-back in a strong trend: the trend tape at 1 or more while the surprise column
+  crosses below zero (+1.35% / +0.88% over the market in the next 21 sessions, 2007–16 / 2017–26).
+  **L ▼** — a name lagging its peers: the column flips down below the midline, risk calm and not
+  rising, the ladder and the trend down (−1.21% / −0.74% against the market; the names roughly held
+  their price). A signal board shows each set's events, its watch and its own measured verdict side
+  by side ([`studies/v23_signals`](studies/v23_signals/README.md)).
 - **State.** Every name's cell in the **3 × 3 conviction-value grid** (v8), named as an action —
   Buy · Accumulate · Hold · Wait · Trim · Exit — with the measured v8 units, the same units
   Pragyam's book now sizes from. Where the name stands *between* events.
@@ -45,13 +48,13 @@ then confirmed on 2017–2026, sealed until then: **+6.4% a year over the equal-
 a signal on one; it was flat in 2024–26, and on 2007–16 it lost about 29% to the universe in 2009.
 
 > **Read this first.** Sanket is **decision-support**, not a turnkey strategy.
-> 1. **A triangle is proven per name, not across names.** The v9 audit
+> 1. **The events are small and relative.** The v9 audit
 >    ([`studies/pragati_v9_audit.md`](studies/pragati_v9_audit.md); 380 instruments) found the
->    readings — conviction, value, the trace, its histogram, both tapes — carry almost no timing
->    information of their own. The v10 events are Pragyam's ledger: a ▲ says this name's own past
->    has proven the state it just entered. Pooled across 151 instruments, no state reached
->    |t| = 1.3 outside crypto, and the rule fires about once per 5,500 bars. The Edge Study measures
->    whether per-name proofs carry forward on your symbols.
+>    Pragati readings carry almost no timing information of their own; v10's sets A, B and C were
+>    measured without an edge and retired in v11. P's edge is about one round trip's cost over a
+>    month, and L marks a name lagging the market, not falling. Both were measured on NSE daily bars
+>    only; elsewhere they are unmeasured, and the Edge Study's verdict on your symbols is the number
+>    that applies.
 > 2. **The grid is a weight, not a forecast.** Its v8 units were chosen before 2018 and confirmed
 >    after on 380 instruments, and in Pragyam's allocator they beat the seed units in both eras on
 >    Nifty 50 and Dow 30 — but no single t clears 2 there. Sanket shows it as the indicator's own
@@ -61,12 +64,12 @@ a signal on one; it was flat in 2024–26, and on 2007–16 it lost about 29% to
 
 ## What It Does
 
-1. **Single Date Screener** — **Signals** (the signal board — sets A, B and C side by side, each
+1. **Single Date Screener** — **Signals** (the signal board — sets P and L side by side, each
    with its events, its watch and its measured verdict — then every event of the last 5 bars by
-   age, its sets lit, with its grid state, push, tapes and evidence) · **Watchlist** (names one flip
-   from B or B·C, nearest first, and names in a proven state) · **Grid** (the 3 × 3 census, names by
+   age, its set lit, with its grid state, push, tapes and evidence) · **Watchlist** (names armed for
+   P or L, one crossing below zero from firing, nearest first) · **Grid** (the 3 × 3 census, names by
    action) · Signal Strength (the ranking) · System Data (exports, raw frame, Edge Study).
-2. **Historical Range** — the three sets compared on the range (what followed each set's events,
+2. **Historical Range** — the two sets compared on the range (what followed each set's events,
    beside its Edge Study verdict), events per set, breadth, the watch over time, grid breadth
    (build vs cut), the universe-mean tapes, regime context, forward-return labels, Excel export.
 3. **Correlation Analysis** — cross-asset correlation, with confluence = |correlation| × the

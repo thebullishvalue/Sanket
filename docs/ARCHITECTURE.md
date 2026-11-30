@@ -123,29 +123,28 @@ state    3 · trend + where the close landed against the cone drawn 10 bars ago 
 record   y = (ln C[t] − ln O[t−9]) / (σ √10) of the bar 10 back, clipped ±6; per-state means;
          samples independent only ≥ 10 bars apart; needs ≥ 5 of them and > 300 settled overall
 proof    se² = var / n_eff,  B = 0.10² / (0.10² + se²),  z = (mean − grand mean) · √(B / se²)
-set A    ▲ the first bar of a state with z ≥ +2,  ▼ with z ≤ −2
 ladder   four cones (5 / 10 / 20 / 40 bars), each learned as above; lean = mean over them of
          each surprise as a fraction of its own band
 mid      the middle of the 10-bar cone drawn 10 bars ago (the landing band)
-set B    ▲ surprise flips ≥ 0 · close > mid · risk rank < 33.3 · ln(σ/σ[10]) ≤ 0.10 · lean ≥ 0
-         ▼ surprise flips < 0 · close < mid · the same risk tests · lean < 0
-set C    set B, and T ≥ 0 for ▲, T < 0 for ▼
+set P    ▲ only: surprise crosses below 0 (≥ 0 on the bar before, < 0 on this one) · T ≥ 1
+set L    ▼ only: surprise flips < 0 · close < mid · risk rank < 33.3 · ln(σ/σ[10]) ≤ 0.10 · lean < 0 · T < 0
+(retired in v11: v10's set A - entering a state with |z| ≥ 2 - set B both sides, and set C ▲)
 ```
 
-**Three sets, all at once (v10.2).** Every set fires on every screen; there is no selection.
-`turn_buy` / `turn_sell` are any set's triangle, and `PRG_Buy_Sets` / `PRG_Sell_Sets` name the sets
-that fired (`ledger.tags`: `A`, `B`, `B·C`, `A·B·C` …; a C event is always a B one). The Edge Study
-measures each set apart and every screen reads each set's own verdict (`EdgeStudy.verdict(side,
-set)`). Sets B and C first fire at bar ~752 (risk's rank needs 500 readings); the Weekly fetch was
-deepened for them. READY marks a side of B (`PRG_Ready`) or of C (`PRG_Ready_C`) with every condition
-in place but the flip.
+**Two sets, the two that held up (v11).** Both fire on every screen; there is no selection. Each
+fires one side (`ledger.SIDES`): `turn_buy` is set P's ▲ and `turn_sell` set L's ▼, and
+`PRG_Buy_Sets` / `PRG_Sell_Sets` name the set (`ledger.tags(P=…)`). Measured on the NSE's 500 most
+liquid stocks, daily, 2007–2026, against the equal-weight market over the next 21 sessions
+(`studies/v20_bottoms`, `studies/v23_signals`): P +1.35% / +0.88% (t 3.8 / 3.7), L −1.21% / −0.74%
+(t −4.5 / −3.6), the names L marks roughly holding their price. `ledger.compute`'s P and L match that
+study's definition bar for bar (30 stocks checked). The Edge Study measures each set apart and every
+screen reads each set's own verdict (`EdgeStudy.verdict(side, set)`). Set L first fires at bar ~752
+(risk's rank needs 500 readings); the Weekly fetch was deepened for it. READY (`PRG_Ready`) is +1 when
+P is armed (T ≥ 1, the column at or above zero) and −1 when L is armed.
 
-No cooldown, no gate on the Pragati stack; the last event stands as the declaration. On random
-walks the rule calls a state proven on about 0.4% of bars; across 151 instruments it fired about
-once per 5,500 bars. A triangle says the name's own past has proven its state; pooled across
-names no state reached |t| = 1.3 outside crypto (Indicator repo, `research/results.txt`). The
-ledger needs ~563 bars before it can prove anything — Daily's ~1,150 clear it, and the Weekly
-fetch was deepened to ~710 bars for it.
+No cooldown, no gate on the Pragati stack; the last event stands as the declaration. The ledger
+still scores every state (`LG_*`) as context; v10's set A fired on it and was retired in v11 - on the
+NSE top 500 it never fired before 2017, and its 33 signals since read t 1.2.
 
 **Why the old signals went.** v9's ▲ (the grid's capitulation turning) was measured at about
 +0.05σ over 10-20 bars; v8's TURN, the ◆ RESUME and divergence measured no edge or a negative one.
@@ -250,8 +249,8 @@ cost gate is a flag on the row.
 ## The Edge Study
 
 `edge.py` measures the event sets on the symbols on screen, through `engine.compute_frame` — the
-exact call the screener makes — so every warm-up applies to the study by construction. Six slices:
-sets A, B and C, each side alone, measured together whichever set is selected.
+exact call the screener makes — so every warm-up applies to the study by construction. Two slices:
+set P's ▲ and set L's ▼, measured together.
 
 | # | Step | The failure it prevents |
 |:--|:---|:---|

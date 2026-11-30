@@ -3,6 +3,12 @@
 What changed in each major release, and why, newest first. Every release, with its full
 entries, is in the [Changelog](../CHANGELOG.md).
 
+**v11.0.0 — only the signals that work.** On the NSE's 500 most liquid stocks over twenty years, two events
+held up against the market in both decades: **P ▲**, a pull-back in a strong trend (the trend tape at 1 or more
+while the surprise column crosses below zero; +1.35% and +0.88% over the next 21 sessions), and **L ▼**, v10's
+set C ▼, a name lagging its peers (−1.21% and −0.74%; lagging, not falling). Sets A, B and C ▲ — measured without
+an edge — are retired, and every screen reads the two sets (`studies/v23_signals`).
+
 **v10.4.0 — the Edge Study scores against peers; v10.3's set changes rolled back.** The v13 study
 (`studies/v13_lab`) found the Edge Study's drift-free score — each event against the name's *own*
 trailing average return — flatters any rule that fires in a downtrend, and that it alone produced

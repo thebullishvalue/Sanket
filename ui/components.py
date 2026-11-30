@@ -1146,7 +1146,7 @@ def render_set_board(cards: "list[dict]") -> None:
 
     Each card is ``{key, title, line, tone, rate, sides: [(glyph, count, sub, tone)],
     watch: (label, value), edges: [(glyph, verdict, chip_tone, number, tip)]}``. The three
-    sets are never a choice the reader makes; they are three columns of the same answer
+    sets are never a choice the reader makes; they are columns of the same answer
     — what fired, what is about to, and whether this universe has ever paid for it.
     """
     if not cards:

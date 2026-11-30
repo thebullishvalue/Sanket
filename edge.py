@@ -3,8 +3,8 @@ edge.py — measured out-of-sample expectancy for the Pragati signal set, per un
 
 Why this module exists
 ----------------------
-The signal set (``ledger.py``: Pragyam's proven-state triangles, ▲ / ▼) is a fixed,
-pre-declared rule. The question this module answers is separate and empirical: **does
+The signal sets (``ledger.py``: P, a pull-back in a strong trend, ▲; L, a name lagging its
+peers, ▼) are fixed, pre-declared rules. The question this module answers is separate and empirical: **does
 that rule carry an edge on the universe actually on screen, and can we prove it from data
 the app can fetch?** The v9 audit measured the set across 380 instruments (the ▲ about
 +0.05σ over 10-20 bars in every era outside crypto), but a number from other symbols is
@@ -12,17 +12,14 @@ not a number for yours. This measures it, on your symbols.
 
 What is measured
 ----------------
-Six slices - the three signal sets, each side alone - each with the full method below:
+Two slices - each set on the one side it fires - each with the full method below:
 
-    A_buy / A_sell    set A: entering a state proven + / - on the name's own record
-    B_buy / B_sell    set B: the column flips, close past the midline, risk calm and not
-                      rising, the stretch ladder agreeing
-    C_buy / C_sell    set C: set B with the trend tape agreeing
+    P_buy     set P: the trend tape at 1 or more, the surprise column crossing below zero
+    L_sell    set L: the column flips down below the midline, risk calm and not rising, the
+              ladder and the trend down
 
-All three are measured on every run, on the same symbols and dates, and every screen reads each
-set's own verdict.
-Set A is rare by construction (about one triangle per 5,500 bars) and will often read
-UNDERPOWERED; sets B and C fire roughly 140 and 80 times as often.
+Both are measured on every run, on the same symbols and dates, and every screen reads each
+set's own verdict. (v10's sets A, B and C were retired in v11: measured without an edge.)
 
 Method (each step exists to kill a specific way of fooling yourself)
 -------------------------------------------------------------------
@@ -78,6 +75,7 @@ import numpy as np
 import pandas as pd
 
 import engine as eng
+import ledger as lg
 
 # ── Bootstrap / power configuration ──────────────────────────────────────────────────────
 N_BOOTSTRAP = 2000     # percentile CI resamples. Vectorised, so this is milliseconds.
@@ -93,17 +91,13 @@ LARGEST_KNOWN_EFFECT = eng.LARGEST_KNOWN_EFFECT
 MIN_EVENTS = 30
 
 # The slices measured: key -> (side, kind or None for both kinds).
-SLICES = {f"{k}_{side}": (sgn, k) for k in ("A", "B", "C") for side, sgn in (("buy", 1.0), ("sell", -1.0))}
-SLICE_LABEL = {
-    "A_buy": "A · ▲ proven +", "A_sell": "A · ▼ proven −",
-    "B_buy": "B · ▲ flip", "B_sell": "B · ▼ flip",
-    "C_buy": "C · ▲ flip + trend", "C_sell": "C · ▼ flip + trend",
-}
+SLICES = {f"{k}_{side}": (1.0 if side == "buy" else -1.0, k) for k in lg.SETS for side in lg.SIDES[k]}
+SLICE_LABEL = {"P_buy": "P · ▲ pull-back", "L_sell": "L · ▼ lagging"}
 
 
-def slice_key(side: str, sset: str = "A") -> str:
+def slice_key(side: str, sset: str = "P") -> str:
     """'buy' / 'sell' (the screen's two sides) resolved to one set's slice."""
-    return side if side in SLICES else f"{(sset or 'A').upper()[:1]}_{side}"
+    return side if side in SLICES else f"{(sset or 'P').upper()[:1]}_{side}"
 
 
 # ════════════════════════════════════════════════════════════════════════════════════════
@@ -115,7 +109,7 @@ def symbol_events(df: pd.DataFrame, drivers: pd.DataFrame | None, symbol: str,
 
     ``df`` is the chart's OHLCV (Title-case, ascending) — weekly bars on a weekly study,
     with ``daily`` the bars behind them. ``side`` is +1 long / -1 short, ``kind`` is
-    the set ('A' / 'B' / 'C'), ``fwd`` the raw h-bar forward return from the next bar. All three
+    the set ('P' / 'L'), ``fwd`` the raw h-bar forward return from the next bar. Both
     sets are harvested whichever the screen fires.
     Drift removal and vol normalisation happen later, in :func:`measure`, causally.
 
@@ -141,8 +135,8 @@ def symbol_events(df: pd.DataFrame, drivers: pd.DataFrame | None, symbol: str,
     fwd = (exit_ / entry - 1.0).to_numpy()
 
     parts = []
-    for col, side, kind in ((f"{k.lower()}_{s}", sgn, k) for k in ("A", "B", "C")
-                            for s, sgn in (("buy", 1.0), ("sell", -1.0))):
+    for col, side, kind in ((f"{k.lower()}_{s}", 1.0 if s == "buy" else -1.0, k) for k in lg.SETS
+                            for s in lg.SIDES[k]):
         m = f[col].fillna(False).astype(bool).to_numpy() & np.isfinite(fwd)
         if m.any():
             parts.append(pd.DataFrame({"date": pd.to_datetime(f.index[m]), "side": side,
@@ -341,7 +335,7 @@ class EdgeStudy:
     start: str
     end: str
     part_ratio: float
-    fire_rate: float                  # fraction of usable bars that fired set A (kept for old caches)
+    fire_rate: float                  # fraction of usable bars that fired any set (kept for old caches)
     split_date: str
     # Results, keyed by SLICES -> era -> SideResult (as dicts for cache round-tripping)
     results: dict = field(default_factory=dict)
@@ -349,7 +343,7 @@ class EdgeStudy:
     partial: bool = False             # some symbols failed to fetch
     note: str = ""
     fire_rates: dict = field(default_factory=dict)   # set -> fraction of usable bars it fired
-    active: str = "A"                 # the set 'buy' / 'sell' resolve to when no set is named
+    active: str = "P"                 # the set 'buy' / 'sell' resolve to when no set is named
     score_basis: str = "drift"        # 'peer' (v10.4) or 'drift' - what `results` measured
     results_drift: dict = field(default_factory=dict)   # the drift-free reading, kept beside it
 
@@ -367,8 +361,8 @@ class EdgeStudy:
 
     def rate(self, sset: str | None = None) -> float:
         """Fraction of usable bars on which a set fired."""
-        k = (sset or self.active or "A").upper()[:1]
-        return float(self.fire_rates.get(k, self.fire_rate if k == "A" else 0.0))
+        k = (sset or self.active or "P").upper()[:1]
+        return float(self.fire_rates.get(k, 0.0))
 
     def verdict(self, side: str, sset: str | None = None) -> tuple:
         """(label, css_kind, detail) for one set's side, from the measured intervals."""
@@ -592,8 +586,8 @@ def measure(events: pd.DataFrame, baselines: dict, ret_matrix: pd.DataFrame, *,
 
     # Total usable bars across studied symbols -> the fire rate the cost story hinges on.
     total_bars = sum(len(b) for b in baselines.values()) or 1
-    fire_rates = {k: float((ev["kind"] == k).sum() / total_bars) for k in ("A", "B", "C")} if "kind" in ev.columns else {}
-    fire_rate = fire_rates.get("A", float(len(ev) / total_bars))
+    fire_rates = {k: float((ev["kind"] == k).sum() / total_bars) for k in lg.SETS} if "kind" in ev.columns else {}
+    fire_rate = float(len(ev) / total_bars)
 
     eras = {
         "full":      (lo_all, hi_all),
