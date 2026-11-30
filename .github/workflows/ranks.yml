@@ -1,0 +1,28 @@
+# The ranked book's data: append each NSE session to data/ranks after the evening files are out (22:05 IST, Mon-Fri).
+# The app fetches anything newer itself, so a missed run costs a few seconds, not a stale book.
+name: Ranked book data
+
+on:
+  schedule:
+    - cron: "35 16 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "pandas>=2.1" "numpy>=1.24" "pyarrow>=14" "requests>=2.31"
+      - run: python scripts/refresh_ranks.py
+      - name: Commit the bundle if it changed
+        run: |
+          git config user.name "sanket-data"
+          git config user.email "sanket-data@users.noreply.github.com"
+          git add data/ranks
+          git diff --cached --quiet || (git commit -m "Ranked book data: NSE sessions to $(date -u +%Y-%m-%d)" && git push)
