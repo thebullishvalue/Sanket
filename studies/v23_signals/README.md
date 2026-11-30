@@ -37,3 +37,16 @@ times a stock a year, and works without the market condition, so it can be drawn
 (about one round-trip cost over a month) and relative to the market: it is a context mark ("a pull-back in a strong
 trend - historically the better moment"), not a trade signal. The laggard mark is the more consistent of the two and
 would read as "lagging a strong market", not "sell".
+
+## Appendix: Sanket's Single Date sets B and C, measured the same way (`sets.py`)
+
+| | 21d excess 2007–16 | 2017–26 | Raw 21d 2017–26 |
+|---|---|---|---|
+| Set B ▲ (flip up, calm) | −0.01% (t −0.0) | +0.22% (t 1.1) | +1.2% |
+| Set C ▲ (B ▲ + trend up) | +0.48% (t 1.3) | +0.56% (t 2.5) | +1.5% |
+| **Pull-back mark ▲** | **+1.35% (t 3.8)** | **+0.88% (t 3.7)** | +1.9% |
+| Set B ▼ (flip down, calm) | −0.32% (t −1.4) | −0.23% (t −1.7) | +0.8% |
+| Set C ▼ (B ▼ + trend down) | −1.21% (t −4.5) | −0.74% (t −3.6) | +0.1% |
+
+On NSE stocks against the market, the pull-back mark is the strongest long event; set B has no edge either way;
+set C ▼ marks real relative weakness (like the laggard signal) but not falls; set A is the triangle above.
