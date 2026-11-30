@@ -1,13 +1,15 @@
-"""The Ranked Book mode: v15's confirmed rule on today's NSE, in Sanket's design system.
+"""The Ranked Book mode: the NSE top 500 ranked by momentum, and the 20-name book that runs on it.
 
-    Book       the 100 names held, ranked at the last month-end, and how they have done since entry
-    Rebalance  what entered and left at the last month-end, and what would change if the month ended today
-    Universe   the NSE top 500 ranked as of the latest session, searchable
-    Record     the rule's month-by-month record: design (2007–16), confirmation (2017–26), live since
+    Book · 20       this month's sells and buys, the holdings, and the same rule on your own holdings (v16)
+    Top 100         the broad rule behind the book: the top fifth, equal weight, re-formed monthly (v15)
+    Universe · 500  the NSE top 500 ranked as of the latest session, searchable
+    Record          either book, month by month: design (2007–16), the test (2017–26), live since
+
+Names, everywhere: "the NSE top 500" (the universe, by liquidity — not the Nifty 500 index), "the top 500"
+for short; "the book" for the 20 names; "the top 100" for the broad rule.
 """
 from __future__ import annotations
 
-import datetime
 
 import numpy as np
 import pandas as pd
@@ -86,19 +88,7 @@ def _rebalance_hint(now: pd.Timestamp) -> str:
     return end.strftime("%d %b %Y")
 
 
-# ── rail, command bar, notices ────────────────────────────────────────────────
-def rail_readout() -> None:
-    st.markdown('<div class="sidebar-title">The Rule</div>', unsafe_allow_html=True)
-    ui.render_rail_readout([
-        ("Ranks", "momentum 6-1 + residual", ""),
-        ("Universe", "NSE top 500 by liquidity", ""),
-        ("Book", "20 names", ""),
-        ("Sell", "when ranked below 100", ""),
-        ("Buy", "best-ranked not held", ""),
-        ("2017–26", f"{_pct(BOOK20['ann'])} / yr · t {BOOK20['t']:.2f}", "long"),
-    ])
-
-
+# ── command bar, notices ──────────────────────────────────────────────────────
 def command_bar(L: dict) -> None:
     E = L["engine"]
     bk = E.books()
@@ -106,7 +96,7 @@ def command_bar(L: dict) -> None:
             ("Ranked", f"{bk[-1]['sig']:%d %b %Y}" if bk else "—"),
             ("Trades at", f"{bk[-1]['entry']:%d %b %Y} close" if bk and bk[-1]["entry"] is not None else "next session's close"),
             ("NSE data to", f"{L['last_session']:%d %b %Y}")]
-    ui.render_top_bar(target="NSE top 500 · ranked book", status_label=f"2017–26 · t {BOOK20['t']:.2f}",
+    ui.render_top_bar(target="NSE top 500", status_label=f"Tested 2017–26 · {_pct(BOOK20['ann'])} / yr",
                       status_tone="success", meta_items=meta)
 
 
@@ -132,14 +122,14 @@ def render(L: dict) -> None:
     book, entered, left = E.changes()
     prov = E.rank(E.latest)
     names = L["names"]
-    tabs = st.tabs(["Book · 20", f"Top fifth · {len(book)}", f"Universe · {len(prov) if prov is not None else 0}", "Record"])
+    tabs = st.tabs(["Book · 20", f"Top {len(book)}", f"Universe · {len(prov) if prov is not None else 0}", "Record"])
     with tabs[0]:
         _book20_tab(L, E, bk[-1], names)
     with tabs[1]:
         _book_tab(L, E, bk[-1], book, entered, left, names)
         _rebalance_tab(E, bk[-1], book, entered, left, prov, names)
     with tabs[2]:
-        _universe_tab(E, book, prov, names)
+        _universe_tab(E, book, prov, names, set((L.get("book") or {}).get("hold") or {}))
     with tabs[3]:
         _record_tab(L)
 
@@ -154,10 +144,10 @@ def _since_entry(E, entry: pd.Timestamp, ids) -> pd.Series:
 def _book_tab(L, E, last, book, entered, left, names) -> None:
     sig, entry = last["sig"], last["entry"]
     ui.render_section_header(
-        "The book",
-        f"The top fifth of the NSE top 500, ranked on {sig:%d %b %Y} by momentum 6-1 and residual momentum · equal weight · "
-        f"held since {entry:%d %b %Y}" if entry is not None else f"Ranked on {sig:%d %b %Y} · bought at the next session's close",
-        icon="layers", accent="emerald")
+        "The top 100: the rule behind the book",
+        f"The top fifth of the NSE top 500, ranked on {sig:%d %b %Y}, equal weight, re-formed every month — the broad rule "
+        "confirmed on a sealed 2017–26 test. The book holds 20 of these; trade the Book tab.",
+        icon="layers", accent="violet")
     uni = last["rank"]
     since = _since_entry(E, entry, uni["id"])
     b_ret, u_ret = since.reindex(book["id"]).mean(), since.mean()
@@ -165,20 +155,20 @@ def _book_tab(L, E, last, book, entered, left, names) -> None:
     rec12 = rec.sort_values("sig").tail(12)
     r12 = float(np.prod(1 + rec12["net"]) - 1) if len(rec12) else float("nan")
     ui.render_kpi_strip([
-        dict(label="Book", value=f"{len(book)}", subtext=f"{len(entered)} in · {len(left)} out at the last rebalance",
-             tooltip="Equal weight: each name is a hundredth of the book."),
-        (dict(label="Since entry vs the 500", value=_pct(b_ret - u_ret), color_class="success" if b_ret > u_ret else "danger",
-              subtext=f"book {_pct(b_ret)} · universe {_pct(u_ret)} · to {L['last_session']:%d %b}",
-              tooltip="The book's equal-weight return since it was bought, against the equal-weight NSE top 500, before costs.")
+        dict(label="Names", value=f"{len(book)}", subtext="the top fifth of the NSE top 500, equal weight",
+             tooltip="The top fifth of the NSE top 500, equal weight, re-formed every month."),
+        (dict(label="Since the month-end vs the top 500", value=_pct(b_ret - u_ret), color_class="success" if b_ret > u_ret else "danger",
+              subtext=f"top 100 {_pct(b_ret)} · top 500 {_pct(u_ret)} · to {L['last_session']:%d %b}",
+              tooltip="The top 100's equal-weight return since it was formed, against the equal-weight NSE top 500, before costs.")
          if entry is not None else
-         dict(label="To trade", value="next close", color_class="info",
-              subtext=f"buy {len(entered)} · sell {len(left)} · keep {len(book) - len(entered)} · equal weight",
-              tooltip="This month's book is set: the month's last session has closed. Trade it at the close of the next session.")),
+         dict(label="This month-end", value=f"{len(entered)} in · {len(left)} out", color_class="info",
+              subtext="effective at the next session's close",
+              tooltip="The month's last session has closed, so this month's top 100 is set.")),
         dict(label="Next rebalance", value=_rebalance_hint(_now_ist() if entry is not None else sig + pd.offsets.MonthEnd(1)),
              subtext="ranked at the close of the month's last session; traded at the next close",
              tooltip="The book changes once a month. Mid-month moves change the Universe tab's ranks, not the book."),
-        dict(label="Confirmed 2017–26", value=f"{_pct(CONFIRMED['ann'])} / yr", color_class="success",
-             subtext=f"t {CONFIRMED['t']:.2f} · Sharpe {CONFIRMED['sharpe']:.2f} · {CONFIRMED['years']} years up",
+        dict(label="Edge 2017–26", value=f"{_pct(CONFIRMED['ann'])} / yr", color_class="success",
+             subtext=f"over the top 500 · t {CONFIRMED['t']:.2f} · {CONFIRMED['years']} years up",
              tooltip="Over the equal-weight NSE top 500, after 0.80% a round trip, on data the rule's design never saw."),
         dict(label="Last 12 months", value=_pct(r12), color_class="success" if r12 > 0 else "danger",
              subtext="the rule's record, net of costs", tooltip="The last twelve complete monthly books, compounded."),
@@ -186,17 +176,18 @@ def _book_tab(L, E, last, book, entered, left, names) -> None:
     tbl = book.assign(
         company=book["id"].map(names).fillna(""),
         since=book["id"].map(since),
-        status=np.where(book["id"].isin(entered["id"]), "New" if entry is not None else "Buy",
-                        "Held" if entry is not None else "Keep"),
+        status=np.where(book["id"].isin(entered["id"]), "New", "Stays"),
     )
     view = pd.DataFrame({
         "Rank": tbl["rank"].astype(int), "Symbol": tbl["symbol"], "Company": tbl["company"].str.title().str.slice(0, 34),
         "Score": (100 * tbl["pct"]).round(1), "Mom 6-1": tbl["mom61"].map(_pct), "Residual": tbl["resmom"].map(lambda v: _num(v, 2, True)),
-        "Since entry": tbl["since"].map(_pct), "Liquidity": tbl["liq_rank"].astype(int), "Status": tbl["status"],
+        "Since formed": tbl["since"].map(_pct), "Liquidity": tbl["liq_rank"].astype(int), "This month": tbl["status"],
     })
+    if entry is None:                       # formed at the next close: nothing to measure since yet
+        view = view.drop(columns=["Since formed"])
     ui.render_table_panel(view, key="ranks-book", context=f"Ranked {sig:%d %b %Y} · NSE top 500",
                           meta="score = percentile of the composite", label_col="Symbol", show_index=False,
-                          col_precision={"Score": 1}, sign_color_cols={"Mom 6-1", "Residual", "Since entry"}, max_height=720)
+                          col_precision={"Score": 1}, sign_color_cols={"Mom 6-1", "Residual", "Since formed"}, max_height=720)
 
 
 def _rebalance_tab(E, last, book, entered, left, prov, names) -> None:
@@ -208,32 +199,16 @@ def _rebalance_tab(E, last, book, entered, left, prov, names) -> None:
                 v[k] = s
         return v
     pending = last["entry"] is None            # this month's book is set and not yet bought: these are the trades
-    if pending:
-        ui.render_section_header("To trade at the next session's close",
-                                 f"Ranked {last['sig']:%d %b %Y}, the month's last session · sell what left the top fifth, buy what "
-                                 "entered, bring every holding back to equal weight", icon="history", accent="emerald")
-    else:
-        ui.render_section_header("At the last rebalance", f"Ranked {last['sig']:%d %b %Y} against the month before",
-                                 icon="history", accent="cyan")
+    ui.render_section_header("In and out at the latest month-end", f"Ranked {last['sig']:%d %b %Y} against the month before",
+                             icon="history", accent="cyan")
     a, b = st.columns(2)
     with a:
-        ui.render_table_panel(small(entered), key="ranks-in", title=f"{'Buy' if pending else 'Entered'} · {len(entered)}",
-                              context="new to the top fifth",
+        ui.render_table_panel(small(entered), key="ranks-in", title=f"In · {len(entered)}", context="new to the top 100",
                               label_col="Symbol", show_index=False, sign_color_cols={"Mom 6-1"}, max_height=420)
     with b:
-        ui.render_table_panel(small(left), key="ranks-out", title=f"{'Sell' if pending else 'Left'} · {len(left)}",
-                              context="out of the top fifth (rank at that month-end)",
+        ui.render_table_panel(small(left), key="ranks-out", title=f"Out · {len(left)}",
+                              context="out of the top 100 (rank at that month-end)",
                               label_col="Symbol", show_index=False, sign_color_cols={"Mom 6-1"}, max_height=420)
-    ui.render_interpretation_card(
-        "How to trade it",
-        "<b>Once a month.</b> After the close of the month's last session the new book is set (this tab says <i>To trade</i>). "
-        "At the next session's close, sell the names in <i>Sell</i>, buy those in <i>Buy</i>, and bring every holding back to "
-        "equal weight - about 1% each. Then nothing until the next month-end.<br><br>"
-        "<b>The whole book.</b> The edge was measured on all ~100 names together; picking a few from the list was not tested "
-        "and is much noisier. No stops, no mid-month trades on <i>If the month ended today</i>, no leverage.<br><br>"
-        "<b>Capital.</b> Whole shares at the current prices: about ₹10 lakh holds 97 of the 100 within a quarter of equal "
-        "weight; ₹20–30 lakh holds nearly all of them closely. Gains are short-term for tax, and the record is before tax.",
-        color="info")
     if prov is None or pending:              # once the month has ended there is no "if it ended today"
         return
     ui.render_section_header("If the month ended today",
@@ -245,15 +220,15 @@ def _rebalance_tab(E, last, book, entered, left, prov, names) -> None:
     would_out = book[~book["id"].isin(set(top["id"]))].merge(prov[["id", "rank"]].rename(columns={"rank": "now"}), on="id", how="left")
     c, d = st.columns(2)
     with c:
-        ui.render_table_panel(small(would_in), key="ranks-win", title=f"Would enter · {len(would_in)}", context="in today's top fifth",
+        ui.render_table_panel(small(would_in), key="ranks-win", title=f"Would enter · {len(would_in)}", context="in today's top 100",
                               label_col="Symbol", show_index=False, sign_color_cols={"Mom 6-1"}, max_height=420)
     with d:
         v = small(would_out, extra={"Rank today": would_out["now"].astype("Int64")})
-        ui.render_table_panel(v, key="ranks-wout", title=f"Would leave · {len(would_out)}", context="held, out of today's top fifth",
+        ui.render_table_panel(v, key="ranks-wout", title=f"Would leave · {len(would_out)}", context="in the top 100, out of today's",
                               label_col="Symbol", show_index=False, sign_color_cols={"Mom 6-1"}, max_height=420)
 
 
-def _universe_tab(E, book, prov, names) -> None:
+def _universe_tab(E, book, prov, names, in_book: set) -> None:
     if prov is None:
         ui.render_empty_state("Not ranked yet", "The latest session cannot be ranked.")
         return
@@ -265,11 +240,11 @@ def _universe_tab(E, book, prov, names) -> None:
     if q:
         m = v["symbol"].str.contains(q, case=False, regex=False) | v["company"].str.contains(q, case=False, regex=False)
         v = v[m]
-    held = set(book["id"])
     view = pd.DataFrame({
         "Rank": v["rank"].astype("Int64"), "Symbol": v["symbol"], "Company": v["company"].str.title().str.slice(0, 34),
         "Score": (100 * v["pct"]).round(1), "Mom 6-1": v["mom61"].map(_pct), "Residual": v["resmom"].map(lambda x: _num(x, 2, True)),
-        "Liquidity": v["liq_rank"].astype(int), "Top fifth": np.where(v["book"], "●", ""), "Held": np.where(v["id"].isin(held), "●", ""),
+        "Liquidity": v["liq_rank"].astype(int), "Top 100": np.where(v["book"], "●", ""),
+        "In the book": np.where(v["id"].isin(in_book), "●", ""),
     })
     ui.render_table_panel(view, key="ranks-uni", context=f"{len(view)} of {len(prov)} · NSE top 500 by liquidity",
                           label_col="Symbol", show_index=False, col_precision={"Score": 1},
@@ -277,15 +252,15 @@ def _universe_tab(E, book, prov, names) -> None:
 
 
 def _record_tab(L: dict) -> None:
-    pick = st.segmented_control("Book", ["20 names", "Top fifth"], default="20 names", key="ranks_rec_pick",
-                                label_visibility="collapsed") or "20 names"
-    if pick == "20 names" and L.get("book") is not None:
+    pick = st.segmented_control("Book", ["Book · 20", "Top 100"], default="Book · 20", key="ranks_rec_pick",
+                                label_visibility="collapsed") or "Book · 20"
+    if pick == "Book · 20" and L.get("book") is not None:
         _record20(L["book"]["record"])
         return
     rec = L["record"]
     rec = rec[rec["period"].isin(PERIOD_LABEL)].sort_values("sig").reset_index(drop=True)
-    ui.render_section_header("The record",
-                             "Each month's book against the equal-weight NSE top 500, net of 0.80% a round trip · "
+    ui.render_section_header("The record: top 100",
+                             "Each month's top 100 against the equal-weight NSE top 500, net of 0.80% a round trip · "
                              "the rule was fixed on 2007–16 and confirmed on 2017–26, sealed until then",
                              icon="activity", accent="emerald")
     items = []
@@ -348,25 +323,25 @@ def _book20_tab(L: dict, E, last: dict, names: pd.Series) -> None:
     ui.render_section_header(
         "The book: 20 names",
         "Hold 20. Each month, sell only the names ranked worse than 100 and buy the best-ranked names you do not hold with "
-        "the proceeds; leave the rest alone. Chosen on 2007–16, checked on 2017–26 (studies/v16_practical).",
+        "the proceeds; leave the rest alone. Chosen on 2007–16, tested on 2017–26.",
         icon="layers", accent="emerald")
     hold = pd.Series(B["hold"], dtype=float)
     w = hold / hold.sum()
     since = pd.Series(B["since"])
     ui.render_kpi_strip([
-        dict(label="This month" if pending else "Last rebalance",
+        dict(label="This month" if pending else "Latest month-end",
              value=f"sell {len(t['sell'])} · buy {len(t['buy'])}", color_class="info" if pending else "neutral",
              subtext=(f"at the next session's close · keep {len(t['keep'])}" if pending
                       else f"traded {t['entry']:%d %b %Y} · kept {len(t['keep'])}"),
              tooltip="Ranked at the close of the month's last session; traded at the close of the next one."),
         dict(label="Next rebalance", value=_rebalance_hint(_now_ist() if not pending else last["sig"] + pd.offsets.MonthEnd(1)),
              subtext="about 4 sells and 4 buys a month on average", tooltip="The book changes once a month."),
-        dict(label="2017–26 over the 500", value=f"{_pct(BOOK20['ann'])} / yr", color_class="success",
-             subtext=f"t {BOOK20['t']:.2f} · Sharpe {BOOK20['sharpe']:.2f} · {BOOK20['years']} years up",
+        dict(label="Edge 2017–26", value=f"{_pct(BOOK20['ann'])} / yr", color_class="success",
+             subtext=f"over the top 500 · t {BOOK20['t']:.2f} · {BOOK20['years']} years up",
              tooltip="Net of 0.80% a round trip, against the equal-weight NSE top 500. A second look: the rule was chosen on 2007–16."),
-        dict(label="Book a year, 2017–26", value=_pct(BOOK20["book"]), color_class="success",
-             subtext=f"the 500: {_pct(BOOK20['u500'])} a year", tooltip="Price returns, before tax."),
-        dict(label="Worst fall of the book", value=_pct(BOOK20["worst"], 0), color_class="danger",
+        dict(label="Book 2017–26", value=f"{_pct(BOOK20['book'])} / yr", color_class="success",
+             subtext=f"the top 500: {_pct(BOOK20['u500'])} a year", tooltip="The book's own price return a year, before tax."),
+        dict(label="Worst fall", value=_pct(BOOK20["worst"], 0), color_class="danger",
              subtext=f"2017–26 · {_pct(BOOK20['worst_2008'], 0)} in 2008", tooltip="Peak to trough of the book itself. It is long-only stocks: it falls with the market, harder in a crash."),
     ], max_cols=5, key="kpi-book20")
 
@@ -418,7 +393,7 @@ def _book20_tab(L: dict, E, last: dict, names: pd.Series) -> None:
         c, d = st.columns(2)
         with c:
             ui.render_table_panel(lst(m["sell"]), key="b20-my-sell", title=f"Sell · {len(m['sell'])}",
-                                  context="ranked worse than 100, or out of the 500", label_col="Symbol", show_index=False,
+                                  context="ranked worse than 100, or out of the top 500", label_col="Symbol", show_index=False,
                                   sign_color_cols={"Mom 6-1"}, max_height=320)
         with d:
             ui.render_table_panel(lst(m["buy"]), key="b20-my-buy", title=f"Buy · {len(m['buy'])}",
@@ -441,7 +416,7 @@ def _book20_tab(L: dict, E, last: dict, names: pd.Series) -> None:
 
 def _record20(rec: pd.DataFrame) -> None:
     rec = rec[rec["period"].isin(["design", "second look", "live"])].sort_values("sig").reset_index(drop=True)
-    ui.render_section_header("The record: 20 names",
+    ui.render_section_header("The record: the book",
                              "The book month by month, net of 0.80% a round trip, against the equal-weight NSE top 500 · chosen on "
                              "2007–16, checked once on 2017–26", icon="activity", accent="emerald")
     items = []
@@ -453,7 +428,7 @@ def _record20(rec: pd.DataFrame) -> None:
             continue
         book = float(np.prod(1 + g["ret"]) ** (12 / len(g)) - 1)
         items.append(dict(label=PERIOD_LABEL[p], value=f"{_pct(s['ann'])} / yr", color_class="success" if s["ann"] > 0 else "danger",
-                          subtext=f"over the 500 · t {_num(s['t'])} · book {_pct(book)} a year · {s['up']} of {s['years']} years up"))
+                          subtext=f"over the top 500 · t {_num(s['t'])} · the book {_pct(book)} a year · {s['up']} of {s['years']} years up"))
     ui.render_kpi_strip(items, max_cols=3, key="kpi-b20-record")
     fig = go.Figure()
     for p, col in (("design", "slate"), ("second look", "emerald"), ("live", "accent")):
@@ -462,8 +437,8 @@ def _record20(rec: pd.DataFrame) -> None:
             fig.add_vrect(x0=g["entry"].min(), x1=g["exit"].max(), fillcolor=chart_rgba(col, 0.07), line_width=0, layer="below")
     fig.add_trace(go.Scatter(x=rec["exit"], y=np.cumprod(1 + rec["ret"]), mode="lines", name="The book",
                              line=dict(color=chart_color("emerald"), width=2), hovertemplate="%{x|%b %Y} · ×%{y:.2f}<extra>Book</extra>"))
-    fig.add_trace(go.Scatter(x=rec["exit"], y=np.cumprod(1 + rec["bench"]), mode="lines", name="Equal-weight NSE 500",
-                             line=dict(color=chart_color("slate"), width=1.5), hovertemplate="%{x|%b %Y} · ×%{y:.2f}<extra>NSE 500</extra>"))
+    fig.add_trace(go.Scatter(x=rec["exit"], y=np.cumprod(1 + rec["bench"]), mode="lines", name="Equal-weight top 500",
+                             line=dict(color=chart_color("slate"), width=1.5), hovertemplate="%{x|%b %Y} · ×%{y:.2f}<extra>Top 500</extra>"))
     fig.update_layout(title="", height=360, hovermode="x unified")
     apply_chart_theme(fig)
     ticks = [0.25, 0.5, 1, 2, 5, 10, 20, 50, 100]
@@ -473,6 +448,6 @@ def _record20(rec: pd.DataFrame) -> None:
     yr = rec.groupby(rec["sig"].dt.year).agg(book=("ret", lambda s: np.prod(1 + s) - 1), u=("bench", lambda s: np.prod(1 + s) - 1),
                                              ex=("ex", lambda s: np.prod(1 + s) - 1), period=("period", "last")).reset_index()
     view = pd.DataFrame({"Year": yr["sig"].astype(str), "Period": yr["period"].map(PERIOD_LABEL).str.split(" · ").str[0],
-                         "Book": yr["book"].map(_pct), "NSE 500": yr["u"].map(_pct), "Over the 500": yr["ex"].map(_pct)})
+                         "The book": yr["book"].map(_pct), "Top 500": yr["u"].map(_pct), "Over the top 500": yr["ex"].map(_pct)})
     ui.render_table_panel(view.iloc[::-1], key="b20-years", title="By year", context="ranked in that year · price returns, before tax",
-                          label_col="Year", show_index=False, sign_color_cols={"Book", "NSE 500", "Over the 500"}, max_height=560)
+                          label_col="Year", show_index=False, sign_color_cols={"The book", "Top 500", "Over the top 500"}, max_height=560)

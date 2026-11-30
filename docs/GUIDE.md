@@ -2,6 +2,11 @@
 
 Sanket has two modes, chosen at the top of the rail. It opens on the **Ranked Book**.
 
+**Names, used the same way everywhere.** *The NSE top 500*: the universe, the 500 most liquid NSE stocks
+at each month-end (not the Nifty 500 index), *the top 500* for short. *The book*: the 20 names you run.
+*The top 100*: the rule behind it. *P ▲ · Pull-back* and *L ▼ · Lagging*: the two signals. *Edge*: the
+return over the equal-weight top 500 (Ranked Book) or over the same-day peers (Edge Study).
+
 ## The Ranked Book
 
 The book you run. Every month the NSE's 500 most liquid stocks are ranked by momentum 6-1 and
@@ -9,7 +14,7 @@ residual momentum; the book holds 20 of them.
 
 **Each month**, after the close of the month's last session, the page shows the month's trades:
 
-1. **Sell** the holdings ranked worse than 100 (or no longer in the 500).
+1. **Sell** the holdings ranked worse than 100 (or no longer in the top 500).
 2. **Buy** the best-ranked names you do not hold, splitting the sale proceeds equally between them.
 3. **Leave everything else alone** — no re-weighting; winners are allowed to grow.
 
@@ -19,8 +24,8 @@ months. To start, buy the 20 holdings shown in equal amounts.
 | Tab | What it shows |
 |---|---|
 | **Book · 20** | This month's sells and buys, the 20 holdings with their weights and returns since bought, and *your own holdings*: paste what you hold and the same rule says what to sell and buy. The box is kept in the page's address, so a bookmark remembers it |
-| **Top fifth · 100** | The broad book v15 confirmed: the whole top fifth, equal weight, re-formed monthly |
-| **Universe · 500** | Every name in the top 500 with its rank, searchable |
+| **Top 100** | The rule behind the book, for reference: the whole top fifth, equal weight, re-formed monthly, confirmed on a sealed 2017–26 test. What came in and went out at the month-end, and what would change if the month ended today. Not a second book to trade |
+| **Universe · 500** | Every name in the NSE top 500 with its rank, whether it is in the top 100, and whether it is in the book; searchable |
 | **Record** | Either book, every month since 2007: design (2007–16), second look (2017–26), live |
 
 **The record.** Chosen on 2007–16, then +12.6% a year over the equal-weight 500 on 2017–26 after
@@ -55,7 +60,7 @@ verdict on your universe is the evidence.
 
 | Tab | What it shows |
 |---|---|
-| **Signals** | The board — each set's events in the last five sessions, the names ready to fire, and its verdict on this universe — then every event by age: price, % change, the set, the trend tape, the column now, the move since the event, the hold (10 bars) and whether price has already run |
+| **Signals** | The board — each set's events in the last five sessions, the names ready to fire, and its verdict on this universe — then the **Pull-backs** and **Laggards**, each event by age: price, % change, the set, the trend tape, the column now, the move since the event, the hold (10 bars) and whether price has already run |
 | **Watchlist** | The names armed for P (strong trend, column still at or above zero) and for L, nearest the trigger first. On the NSE top 500 a ready name fired on the next bar ~10% (P) and ~24% (L) of the time, and within 10 bars ~57% and ~62% |
 | **System Data** | Excel exports (all names, ▲ events, ▼ events, each with a Legend sheet), the full frame, the run configuration, the signal reference and the Edge Study in full |
 
