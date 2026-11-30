@@ -1,5 +1,5 @@
 """
-edge.py — measured out-of-sample expectancy for the Pragati signal set, per universe.
+edge.py — measured out-of-sample expectancy for the signal sets (P, L), per universe.
 
 Why this module exists
 ----------------------
@@ -55,8 +55,7 @@ Method (each step exists to kill a specific way of fooling yourself)
    this family of indicators has ever shown anywhere, the test is vacuous and says so.
 
 The events come from ``engine.compute_frame`` — the exact call the screener makes — so the
-study can never measure a rule the screener does not fire. The macro drivers behind the
-value ingredient are fetched once for the whole history.
+study can never measure a rule the screener does not fire.
 
 What this module deliberately does NOT do
 -----------------------------------------
@@ -103,20 +102,16 @@ def slice_key(side: str, sset: str = "P") -> str:
 # ════════════════════════════════════════════════════════════════════════════════════════
 # EVENT EXTRACTION  (per symbol; the caller streams symbols so nothing accumulates)
 # ════════════════════════════════════════════════════════════════════════════════════════
-def symbol_events(df: pd.DataFrame, drivers: pd.DataFrame | None, symbol: str,
-                  settings: "eng.EngineSettings", daily: pd.DataFrame | None = None) -> pd.DataFrame:
-    """Extract the Pragati events for one symbol as a compact (date, side, kind, fwd) table.
+def symbol_events(df: pd.DataFrame, settings: "eng.EngineSettings") -> pd.DataFrame:
+    """Extract the sets' events for one symbol as a compact (date, side, kind, fwd) table.
 
-    ``df`` is the chart's OHLCV (Title-case, ascending) — weekly bars on a weekly study,
-    with ``daily`` the bars behind them. ``side`` is +1 long / -1 short, ``kind`` is
+    ``df`` is the daily OHLCV (Title-case, ascending). ``side`` is +1 long / -1 short, ``kind`` is
     the set ('P' / 'L'), ``fwd`` the raw h-bar forward return from the next bar. Both
     sets are harvested whichever the screen fires.
     Drift removal and vol normalisation happen later, in :func:`measure`, causally.
 
     THE EVENTS COME FROM THE ENGINE ITSELF (``engine.compute_frame``), so every guard
-    the screener applies - the ledger's own warm-up and record - applies to the study by
-    construction. Still lean: no volume profile, no regime
-    engine, no order flow.
+    the screener applies - the ledger's own warm-up - applies to the study by construction.
     """
     empty = pd.DataFrame({"date": pd.Series(dtype="datetime64[ns]"),
                           "side": pd.Series(dtype=float), "kind": pd.Series(dtype=object),
@@ -124,7 +119,7 @@ def symbol_events(df: pd.DataFrame, drivers: pd.DataFrame | None, symbol: str,
     horizon = int(settings.horizon)
     if df is None or len(df) < settings.min_bars + horizon + 3:
         return empty
-    f = eng.compute_frame(df, drivers, symbol, settings, daily)
+    f = eng.compute_frame(df, settings)
     close = pd.to_numeric(df["Close"], errors="coerce").reindex(f.index)
 
     # EXEC-B: the signal bar closes, we enter on the NEXT bar and hold `horizon` bars.
