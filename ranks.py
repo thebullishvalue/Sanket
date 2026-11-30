@@ -274,5 +274,82 @@ def live(fetch: bool = True, today: "pd.Timestamp | None" = None, data: Path = D
         lr = lr[lr["sig"] > rec["sig"].max()]
         lr["period"] = "live"
         rec = pd.concat([rec, lr], ignore_index=True)
+    book = None
+    if (data / "book20_state.parquet").exists():
+        b20 = roll_book(E, pd.read_parquet(data / "book20_state.parquet"))
+        r20 = pd.read_parquet(data / "book20_record.parquet")
+        if len(b20["record"]):
+            r20 = pd.concat([r20, b20["record"][b20["record"]["sig"] > r20["sig"].max()]], ignore_index=True)
+        b20["record"] = r20
+        book = b20
     return dict(engine=E, record=rec, names=names, bundle_last=last, fetched=fetched, fetch_error=error,
-                last_session=E.P.dates[-1])
+                last_session=E.P.dates[-1], book=book)
+
+
+# ── the practical book (studies/v16_practical): 20 names, sold only when ranked worse than 100 ─────────────────────
+BOOK_N, BOOK_K = 20, 100
+
+
+def _book_trades(rank: pd.Series, held: "list[str]", n: int = BOOK_N, k: int = BOOK_K) -> tuple[list, list, list]:
+    """(sell, keep, buy) for a book holding `held`, against one month's ranks (id -> rank, best 1)."""
+    sell = [i for i in held if not (rank.get(i, np.inf) <= k)]
+    keep = [i for i in held if i not in sell]
+    buy = [i for i in rank.sort_values().index if i not in keep][: max(0, n - len(keep))]
+    return sell, keep, buy
+
+
+def roll_book(E: "Engine", state: pd.DataFrame, n: int = BOOK_N, k: int = BOOK_K) -> dict:
+    """Carry the study's 20-name book forward through every month-end the engine has ranked since it.
+
+    state: id, value, since, last_sig, as_of - the book after the study's last complete month, valued at the close of
+    the session the next book was traded on. Returns the holdings now (value, since), the latest month's trades, and
+    one record row for each month completed since (the book's return and the equal-weight 500's)."""
+    last_sig = pd.Timestamp(state["last_sig"].iloc[0])
+    hold = dict(zip(state["id"], state["value"].astype(float)))
+    since = dict(zip(state["id"], pd.to_datetime(state["since"])))
+    bk = [b for b in E.books() if b["sig"] > last_sig]
+    if bk and (bk[0]["sig"].to_period("M") - last_sig.to_period("M")).n > 1:
+        raise ValueError(f"the book's state ({last_sig:%b %Y}) is older than the data can rank ({bk[0]['sig']:%b %Y}): "
+                         "run scripts/refresh_ranks.py, which carries the state forward")
+    rows, trades, done = [], None, None
+    for j, b in enumerate(bk):
+        rk = b["rank"].dropna(subset=["score"])
+        rank = rk.set_index("id")["rank"]
+        v0 = sum(hold.values())
+        sell, keep, buy = _book_trades(rank, list(hold), n, k)
+        cash = sum(hold[i] for i in sell) * (1 - COST_ROUND_TRIP / 2)
+        cash *= (1 - COST_ROUND_TRIP / 2) if buy else 1.0
+        new = {i: cash / len(buy) for i in buy} if buy else {}
+        hold = {**{i: hold[i] for i in keep}, **new}
+        since = {**{i: since[i] for i in keep}, **{i: b["sig"] for i in buy}}
+        trades = dict(sig=b["sig"], entry=b["entry"], sell=sell, buy=buy, keep=keep)
+        if b["entry"] is None:
+            break                                            # set, not yet traded
+        e1 = b["i"] + 1
+        nxt = bk[j + 1]["i"] + 1 if j + 1 < len(bk) and bk[j + 1]["i"] + 1 < len(E.P.dates) else None
+        e2 = nxt if nxt is not None else E.latest
+        ids = list(hold)
+        g = np.exp(E.C[e2, E.P.ids.get_indexer(ids)] - E.C[e1, E.P.ids.get_indexer(ids)])
+        hold = {i: v * gi for (i, v), gi in zip(hold.items(), g)}
+        if nxt is not None:
+            bench = E.hold_returns(e1, pd.Index(rk["id"]), e1, e2).mean()
+            rows.append(dict(sig=b["sig"], entry=E.P.dates[e1], exit=E.P.dates[e2], ret=sum(hold.values()) / v0 - 1,
+                             bench=bench, buys=len(buy), sells=len(sell), n=len(hold)))
+            # the state after this complete month, as the study left its own: valued at the next book's trade close
+            done = pd.DataFrame({"id": list(hold), "value": list(hold.values()), "since": [since[i] for i in hold]})
+            done["last_sig"], done["as_of"] = b["sig"], E.P.dates[e2]
+    rec = pd.DataFrame(rows)
+    if len(rec):
+        rec["ex"], rec["period"] = rec["ret"] - rec["bench"], "live"
+    return dict(hold=hold, since=since, trades=trades, record=rec, state=done,
+                pending=bool(bk) and bk[-1]["entry"] is None)
+
+
+def my_trades(E: "Engine", rank_df: pd.DataFrame, symbols: "list[str]", n: int = BOOK_N, k: int = BOOK_K) -> dict:
+    """The month's trades for a book you hold yourself: symbols in, (sell, keep, buy, unknown) out."""
+    sym2id = {s.upper(): i for i, s in E.P.names.items()}
+    ids = [sym2id[s] for s in symbols if s in sym2id]
+    unknown = [s for s in symbols if s not in sym2id]
+    rank = rank_df.dropna(subset=["score"]).set_index("id")["rank"]
+    sell, keep, buy = _book_trades(rank, ids, n, k)
+    return dict(sell=sell, keep=keep, buy=buy, unknown=unknown)

@@ -6,7 +6,7 @@
 
 Market Signal Screener · Pragati · Conviction × Value
 
-[![Version](https://img.shields.io/badge/version-10.5.1-2B5FD9)](CHANGELOG.md) [![Python](https://img.shields.io/badge/python-3.10%2B-3776AB)](requirements.txt) [![Streamlit](https://img.shields.io/badge/streamlit-1.52.2-FF4B4B)](requirements.txt) [![License](https://img.shields.io/badge/license-proprietary-6B7280)](LICENSE) [![Pragyam Family](https://img.shields.io/badge/pragyam-family-0F1217)](#the-pragyam-family)
+[![Version](https://img.shields.io/badge/version-10.6.0-2B5FD9)](CHANGELOG.md) [![Python](https://img.shields.io/badge/python-3.10%2B-3776AB)](requirements.txt) [![Streamlit](https://img.shields.io/badge/streamlit-1.52.2-FF4B4B)](requirements.txt) [![License](https://img.shields.io/badge/license-proprietary-6B7280)](LICENSE) [![Pragyam Family](https://img.shields.io/badge/pragyam-family-0F1217)](#the-pragyam-family)
 
 </div>
 
@@ -32,7 +32,11 @@ It reports three things, and keeps them apart:
 - **Evidence.** The out-of-sample expectancy of the event set **on the symbols you put on
   screen**, measured every day by the built-in Edge Study, with the interval and the power stated.
 
-And, apart from all three, **the Ranked Book** (v10.5): the one rule in Sanket with a confirmed edge.
+And, apart from all three, **the Ranked Book** (v10.5; the 20-name book in v10.6): the one rule in Sanket with a
+measured edge. **The book you run** holds 20 NSE stocks: each month it sells only the names ranked worse than 100
+and buys the best-ranked names not held, about 4 of each ([`studies/v16_practical`](studies/v16_practical/README.md):
+chosen on 2007–16, then +12.6% a year over the equal-weight 500 on 2017–26 after costs, t = 2.46; its worst fall was
+32%, and 73% in 2008). It is built on the broad rule below.
 Every month it ranks the NSE's 500 most liquid stocks by **momentum 6-1 and residual momentum**
 and holds the top fifth. Built from scratch in [`studies/v15_ranks`](studies/v15_ranks/README.md):
 every NSE stock on every session since 2006 (delistings included), its rules fixed on 2007–2016,
@@ -69,10 +73,11 @@ a signal on one; it was flat in 2024–26, and on 2007–16 it lost about 29% to
    normalised Pragati priority.
 4. **Pulse Narrative** — every name's state, both sides, the signal board, plus the Watchlist,
    Grid and Strength tabs.
-5. **Ranked Book** — **Book** (the ~100 names held, ranked at the last month-end, how they have done
-   since entry) · **Rebalance** (what entered and left at the month-end, and what would change if the
-   month ended today) · **Universe** (the NSE top 500 ranked as of the latest session, searchable) ·
-   **Record** (every month since 2007: design, confirmation, live). NSE's own end-of-day files, not
+5. **Ranked Book** — **Book · 20** (this month's sells and buys, the 20 holdings with their weights and
+   returns since bought, and *your own holdings*: paste what you hold and the same rule says what to sell
+   and buy) · **Top fifth** (the broad ~100-name book v15 confirmed, and its rebalance) · **Universe** (the
+   NSE top 500 ranked as of the latest session, searchable) · **Record** (either book, every month since
+   2007: design, confirmation or second look, live). NSE's own end-of-day files, not
    yfinance: a bundle in `data/ranks`, appended nightly by `.github/workflows/ranks.yml`, and any
    session published since fetched when the page opens.
 
