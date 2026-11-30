@@ -1,44 +1,41 @@
 """
-ledger.py — Sanket's signals: three sets, all read from Pragyam's engine.
+ledger.py — Sanket's signals: two sets, the two that held up when measured, read from Pragyam's engine.
 
-THE THREE SETS (all three fire on every screen, side by side; the Edge Study measures each)
------------------------------------------------------------------------------------------
-    A · PROVEN      ▲ the first closed bar of a state this name's own record has proven
-                    POSITIVE; ▼ proven NEGATIVE. Pragyam's triangles - the ledger below.
-    B · FLIP        ▲ on one closed bar, all of:
-                      · the surprise column flips positive - below zero on the bar before,
-                        at or above zero on this one
-                      · the close is above the midline (the middle of the landing band)
+THE TWO SETS (v11; both fire on every screen, side by side; the Edge Study measures each)
+------------------------------------------------------------------------------------------
+    P · PULL-BACK   ▲ only. On one closed bar, both of:
+                      · the trend tape T is 1 or more - the 3-, 6- and 12-month move well above
+                        its risk (a strong uptrend)
+                      · the surprise column crosses below zero - at or above zero on the bar
+                        before, below zero on this one (the last h bars fell short of the forecast)
+                    The mark anumaan.pine draws from v2.8. Measured on the NSE's 500 most liquid
+                    stocks, daily bars, against the equal-weight market over the next 21 sessions:
+                    +1.35% (2007-16, t 3.8) and +0.88% (2017-26, t 3.7)
+                    (studies/v20_bottoms, studies/v23_signals).
+    L · LAGGING     ▼ only. On one closed bar, all of:
+                      · the surprise column flips negative - at or above zero on the bar before,
+                        below zero on this one
+                      · the close is below the midline (the middle of the landing band)
                       · risk is CALM - the inner risk tape in its lightest third (σ's rank in
                         its last 500 bars below 33.3)
                       · risk is NOT RISING - the outer risk tape grey: σ has not risen more
                         than 10% over the last horizon
-                      · the stretch ladder (the outer trend tape) leans up - green, any shade
-                    ▼ mirrors: flips negative, close below the midline, risk calm and not
-                    rising, the ladder leaning down.
-    C · FLIP+TREND  B, and the trend tape (the inner trend tape) on the same side - green
-                    (T ≥ 0) for ▲, red (T < 0) for ▼, any shade.
-A tape with no reading yet blocks B and C. No set has a cooldown.
+                      · the stretch ladder (the outer trend tape) leans down, and the trend tape
+                        is red (T < 0)
+                    v10's set C ▼, unchanged. Same measurement: −1.21% (2007-16, t −4.5) and −0.74%
+                    (2017-26, t −3.6) against the market - but the names roughly held their price
+                    (+0.1% in 2017-26): it marks a name LAGGING its peers, not one about to fall.
+Retired in v11, measured without an edge (studies/v10_sets, v13_lab, v23_signals): v10's set A
+(entering a proven state: too rare to judge), set B both sides, and set C ▲. The ledger itself still
+scores every state - LG_* below - as context.
+A tape with no reading yet blocks both sets. No set has a cooldown.
 
-READY (B and C): every condition of a side in place except the trigger - the flip and the
-close crossing the midline, which arrive together - AND the column armed: still below zero for
-▲ (at or above for ▼), so its next crossing IS the flip. Measured on 151 instruments, daily: a
-ready ▲ fires on the next bar about 20% of the time and within 10 bars about half, against 0.3%
-and 9% for names on no list (studies/v10_watch/; hourly agrees).
+READY: every condition of a set in place except the trigger, and the column ARMED - on the side of
+zero its trigger crosses from. P: the trend tape at 1 or more and the column at or above zero, so its
+next crossing below zero fires P. L: v10's set C ▼ ready - calm, not rising, the ladder and the trend
+down, and the column at or above zero.
 
-NEAR (B): armed, risk calm and not rising, but the stretch ladder still on the wrong side by at most
-0.2. The ladder averages the column with three other horizons, so the flip itself often tips it over:
-of the B events that were not READY the bar before, 81-87% were short only the ladder. Near names
-fire on the next bar about 9-12% of the time; READY and NEAR together held ~80% of B events the bar
-before they fired. C's
-ready is B's with the trend agreeing, so a name ready for C is ready for B as well.
-
-An EVENT is any set's triangle; a bar can carry several (a C triangle is always a B one).
-
-How often, and what to expect: A fires about once per 5,500 bars (151 instruments); B and C
-fire far more often. The Indicator repo's flip study tested the nearest versions of B and C
-(research/flips.txt): +0.7 and +0.9 σ × 100 over 10 bars, t below 1. The Edge Study measures all
-three on your symbols - read it before leaning on any of them.
+An EVENT is either set's triangle: P is always ▲, L always ▼.
 
 THE ENGINE, carried from pragyam.pine (research/pragyam.py in the Indicator repo)
 ---------------------------------------------------------------------------------
@@ -71,16 +68,16 @@ TAU = 0.10            # the believable edge, σ over the horizon
 STATE_NAMES = tuple(f"trend {t} · {c}" for t in ("down", "flat", "up")
                     for c in ("closed below the band", "inside the band", "closed above the band"))
 
-SETS = ("A", "B", "C")
-SET_NAMES = {"A": "A · proven state", "B": "B · flip, calm, ladder", "C": "C · flip, calm, ladder + trend"}
+SETS = ("P", "L")
+SET_NAMES = {"P": "P · pull-back in a strong trend", "L": "L · lagging: flip down, calm, ladder and trend down"}
+SIDES = {"P": ("buy",), "L": ("sell",)}   # each set fires one side: P ▲, L ▼
+STRONG = 1.0         # the trend tape at or above this is a strong uptrend (set P)
 RISE = 0.10           # risk momentum past this is "rising" (the outer risk tape turns gold)
-NEAR = 0.20           # 'near': the ladder this close to agreeing - the flip itself often tips it
 COLUMNS = ("lg_sigma", "lg_trend", "lg_state", "lg_n", "lg_mean", "lg_grand", "lg_edge",
            "lg_post", "lg_z", "lg_proven",
            "lg_u", "lg_band_up", "lg_band_dn", "lg_mid", "lg_prk", "lg_calm", "lg_rmom", "lg_rising",
            "lg_ladx", "lg_lad_up", "lg_lad_dn", "lg_flip",
-           "a_buy", "a_sell", "b_buy", "b_sell", "c_buy", "c_sell",
-           "ready_b_buy", "ready_b_sell", "ready_c_buy", "ready_c_sell", "near_b_buy", "near_b_sell",
+           "p_buy", "l_sell", "ready_p_buy", "ready_l_sell",
            "turn_buy", "turn_sell", "decl", "decl_since")
 
 
@@ -94,7 +91,7 @@ def _lag(x: np.ndarray, j: int) -> np.ndarray:
 
 
 def compute(lo: pd.DataFrame, horizon: int = 10, tau: float = TAU) -> pd.DataFrame:
-    """The engine, the ledger and the three signal sets for one name.
+    """The engine, the ledger and the two signal sets for one name.
 
     ``lo``: lower-case OHLC on the chart's own bars (engine._chart_bars). Returns ``COLUMNS``
     on the same index:
@@ -109,10 +106,9 @@ def compute(lo: pd.DataFrame, horizon: int = 10, tau: float = TAU) -> pd.DataFra
       lg_rmom / lg_rising     ln(σ / σ[h]); rising = past +10% (the outer risk tape gold)
       lg_ladx / lg_lad_up / lg_lad_dn   the stretch ladder's lean, and rungs outside above / below
       lg_flip                 +1 the column flipped positive on this bar, −1 negative, 0 none
-      a_* / b_* / c_*         each set's ▲ (buy) and ▼ (sell)
-      ready_b_* / ready_c_*   set B's / set C's conditions in place bar the trigger, the column armed
-      near_b_*                armed and calm, the ladder within NEAR of agreeing
-      turn_buy / turn_sell    any set's ▲ / ▼ on this bar
+      p_buy / l_sell          set P's ▲ and set L's ▼
+      ready_p_buy / ready_l_sell   each set's conditions in place bar the trigger, the column armed
+      turn_buy / turn_sell    set P's ▲ / set L's ▼ on this bar
       decl / decl_since       the last triangle of any set (+1 / −1, 0 none) and its bar
     """
     H = int(horizon)
@@ -203,12 +199,10 @@ def compute(lo: pd.DataFrame, horizon: int = 10, tau: float = TAU) -> pd.DataFra
                 dd = mean[s] - gm
                 edge[t], post[t], zpost[t] = dd, B * dd, dd * np.sqrt(B / se2)
 
-    # ── set A: entering a proven state ──
+    # ── the ledger's verdict on this bar's state (context since v11; no longer a set) ──
     proven = np.where(np.nan_to_num(zpost, nan=0.0) >= 2, 1, np.where(np.nan_to_num(zpost, nan=0.0) <= -2, -1, 0))
-    enter = (st >= 0) & (st != np.r_[-1, st[:-1]])
-    a_buy, a_sell = enter & (proven == 1), enter & (proven == -1)
 
-    # ── the readings sets B and C read ──
+    # ── the readings the sets read ──
     allok = OK.all(axis=0)
     ladx = np.where(allok, np.nanmean(np.where(allok, X, 0.0), axis=0), np.nan)
     lad_up = np.where(allok, MU.sum(axis=0), np.nan)
@@ -224,25 +218,17 @@ def compute(lo: pd.DataFrame, horizon: int = 10, tau: float = TAU) -> pd.DataFra
         rising = rmom > RISE
         quiet = calm & np.isfinite(rmom) & ~rising                 # inner tape calm, outer tape grey
         lad_ok, t_ok = np.isfinite(ladx), np.isfinite(T)
-        set_b_buy = quiet & lad_ok & (ladx >= 0)                    # the slow conditions, per side
-        set_b_sell = quiet & lad_ok & (ladx < 0)
-        b_buy = (flip == 1) & (c > mid) & set_b_buy
-        b_sell = (flip == -1) & (c < mid) & set_b_sell
-        c_buy = b_buy & t_ok & (T >= 0)
-        c_sell = b_sell & t_ok & (T < 0)
-        # READY = the slow conditions AND the column ARMED - still on the far side of zero, so its
-        # next crossing is the flip. Without the second half, 85% of 'ready' bars had a column
-        # already past zero: 0% fired on the next bar (studies/v10_watch/watch_check.py).
-        ready_b_buy = set_b_buy & (u < 0)
-        ready_b_sell = set_b_sell & (u >= 0)
-        ready_c_buy, ready_c_sell = ready_b_buy & t_ok & (T >= 0), ready_b_sell & t_ok & (T < 0)
-        # NEAR = armed, risk calm and not rising, the ladder on the wrong side by at most NEAR. The
-        # ladder averages the column with three other horizons, so the flip itself often tips it:
-        # 81-87% of the B events that were not READY the bar before were short only the ladder.
-        near_b_buy = quiet & lad_ok & (ladx < 0) & (ladx >= -NEAR) & (u < 0)
-        near_b_sell = quiet & lad_ok & (ladx >= 0) & (ladx <= NEAR) & (u >= 0)
+        # set P: a pull-back in a strong trend - the column crosses below zero with T at 1 or more
+        strong = t_ok & (T >= STRONG)
+        p_buy = (flip == -1) & strong
+        ready_p_buy = strong & (u >= 0)                              # armed: its next crossing below zero fires P
+        # set L: v10's set C ▼ - the column flips down below the midline, risk calm and not rising,
+        # the ladder and the trend down
+        slow_l = quiet & lad_ok & (ladx < 0) & t_ok & (T < 0)
+        l_sell = (flip == -1) & (c < mid) & slow_l
+        ready_l_sell = slow_l & (u >= 0)
 
-    buy, sell = a_buy | b_buy | c_buy, a_sell | b_sell | c_sell
+    buy, sell = p_buy, l_sell
     decl = np.zeros(n, dtype=int)
     since = np.full(n, -1, dtype=int)
     d_now, d_bar = 0, -1
@@ -258,20 +244,20 @@ def compute(lo: pd.DataFrame, horizon: int = 10, tau: float = TAU) -> pd.DataFra
         "lg_u": u, "lg_band_up": QU[1], "lg_band_dn": QD[1], "lg_mid": mid, "lg_prk": prk,
         "lg_calm": calm, "lg_rmom": rmom, "lg_rising": rising,
         "lg_ladx": ladx, "lg_lad_up": lad_up, "lg_lad_dn": lad_dn, "lg_flip": flip,
-        "a_buy": a_buy, "a_sell": a_sell, "b_buy": b_buy, "b_sell": b_sell, "c_buy": c_buy, "c_sell": c_sell,
-        "ready_b_buy": ready_b_buy, "ready_b_sell": ready_b_sell,
-        "ready_c_buy": ready_c_buy, "ready_c_sell": ready_c_sell,
-        "near_b_buy": near_b_buy, "near_b_sell": near_b_sell,
+        "p_buy": p_buy, "l_sell": l_sell, "ready_p_buy": ready_p_buy, "ready_l_sell": ready_l_sell,
         "turn_buy": buy, "turn_sell": sell, "decl": decl, "decl_since": since,
     }, index=idx)[list(COLUMNS)]
 
 
-def tags(a, b, c) -> np.ndarray:
-    """Which sets fired, per bar, as one label: 'A', 'B', 'B·C', 'A·B·C' … or ''."""
-    a, b, c = (np.asarray(x, dtype=bool) for x in (a, b, c))
-    out = np.full(a.shape, "", dtype=object)
-    for k, m in (("A", a), ("B", b), ("C", c)):
-        out = np.where(m, np.where(out == "", k, out + "·" + k), out)
+def tags(**fired) -> np.ndarray:
+    """Which sets fired, per bar, as one label ('P', 'L' or ''): ``tags(P=p_buy)``. Sets are named by
+    keyword so a label can never be attributed to the wrong set."""
+    arrs = {k: np.asarray(v, dtype=bool) for k, v in fired.items()}
+    shape = next(iter(arrs.values())).shape
+    out = np.full(shape, "", dtype=object)
+    for k in SETS:
+        if k in arrs:
+            out = np.where(arrs[k], np.where(out == "", k, out + "·" + k), out)
     return out
 
 
@@ -290,4 +276,4 @@ def ready_bars(horizon: int = 10) -> int:
     return WARM + int(horizon) + 30 * int(horizon) + 1
 
 
-__all__ = ["COLUMNS", "NEAR", "RISE", "SETS", "SET_NAMES", "STATE_NAMES", "TAU", "compute", "ready_bars", "state_name", "tags"]
+__all__ = ["COLUMNS", "RISE", "SETS", "SET_NAMES", "SIDES", "STATE_NAMES", "STRONG", "TAU", "compute", "ready_bars", "state_name", "tags"]

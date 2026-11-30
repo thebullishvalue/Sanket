@@ -9,6 +9,29 @@ Entries read `[version] · date — release title`.
 
 ---
 
+## [v11.0.0] · 2026-11-30
+### Only the signals that work: P ▲ pull-back and L ▼ lagging
+- **Two sets replace three.** Measured on the NSE's 500 most liquid stocks, daily, 2007–2026, against the
+  equal-weight market over the next 21 sessions (`studies/v20_bottoms`, `studies/v23_signals`), only two events
+  held up in both decades:
+  - **P ▲ · pull-back in a strong trend** (new): the trend tape at 1 or more while the surprise column crosses
+    below zero. +1.35% (2007–16, t 3.8) and +0.88% (2017–26, t 3.7). About one round trip's cost over a month:
+    context, not a trade. The same mark Anumaan draws from v2.8.
+  - **L ▼ · lagging** (v10's set C ▼, unchanged): the column flips down below the midline, risk calm and not
+    rising, the ladder and the trend down. −1.21% (t −4.5) and −0.74% (t −3.6) against the market, but the names
+    roughly held their price: it marks a name lagging its peers, not one about to fall.
+- **Retired, measured without an edge:** set A (entering a proven state — on the NSE top 500 it never fired before
+  2017; 33 signals since, t 1.2), set B on both sides (no edge in either decade) and set C ▲ (weaker than P in
+  both). Sanket's own v10 and v13 studies had already found no tradeable edge in A, B or C against peers.
+- **Every screen follows.** The signal board has two cards, each with its measured record; the event tables
+  light P or L; the Watchlist lists names armed for P (a strong trend, the column at or above zero: ~10% fire on
+  the next bar, ~57% within 10) and for L (~24%, ~62%); the State column reads ▲ P / ▼ L / READY / WAITING; the
+  Historical Range, the Edge Study (two slices), the exports and the Signal Reference read P and L.
+- **The Edge Study re-measures.** The engine signature is `prg9`, so no measurement of the old sets is served as
+  one of the new.
+
+---
+
 ## [v10.6.0] · 2026-11-30
 ### A book a person can run: 20 names, about 4 trades a month
 - **The Ranked Book's first tab is a 20-name book.** Holding the whole top fifth (~100 names, ~25 swaps a
