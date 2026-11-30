@@ -118,7 +118,7 @@ data/ranks/         the Ranked Book's bundle (760 sessions, refreshed nightly) a
 scripts/            refresh_ranks.py: append NSE sessions to the bundle (run by .github/workflows/ranks.yml)
 ui/                 theme.py · theme.css · components.py (the family design system)
 docs/               the guide, the architecture and its evidence, the release notes
-studies/            the audits and labs behind every design decision (v9_lab … v19_anumaan_timing)
+studies/            the audits and labs behind every design decision (v9_lab … v20_bottoms)
 ```
 
 The **regime engine** (HMM + GARCH + CUSUM) and the **order-flow layer** (inferred delta, CVD,

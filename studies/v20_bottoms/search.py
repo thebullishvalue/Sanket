@@ -256,7 +256,7 @@ if __name__ == "__main__":
         L.extend(["", f"Signals: {out[(21, 'design')]['n']:,} (2007–16), {out[(21, 'second')]['n']:,} (2017–26) · hit rate (21) "
                       f"{out[(21, 'design')]['hit']:.0%} / {out[(21, 'second')]['hit']:.0%} · a swing bottom within 5 sessions: "
                       f"{out[(21, 'design')]['near']:.0%} / {out[(21, 'second')]['near']:.0%} (any day: {BASE_NEAR['design']:.0%} / {BASE_NEAR['second']:.0%})",
-                  "", f"**Marks bottoms in real time: {'YES' if marks else 'NO'}** · **tradeable: {'YES' if trade else 'NO'}** "
+                  "", f"**Real-time edge (the protocol's \"marks bottoms\" bar): {'YES' if marks else 'NO'}** · **tradeable: {'YES' if trade else 'NO'}** "
                       f"(PROTOCOL.md: 2017–26 t ≥ 2.0, both halves positive; tradeable if the mean beats a 0.80% round trip with t ≥ 2.0 net)", ""])
         return marks, trade
 
@@ -336,8 +336,9 @@ if __name__ == "__main__":
     PA.append("")
     i = L.index("## Part C · the winners, judged on 2017–26")
     L = L[:i] + PA + L[i:]
-    L += ["", "## Verdict", "", f"* W1: **{'marks bottoms' if v1[0] else 'does not mark bottoms'}**, **{'tradeable' if v1[1] else 'not tradeable'}**",
-          f"* W2: **{'marks bottoms' if v2[0] else 'does not mark bottoms'}**, **{'tradeable' if v2[1] else 'not tradeable'}**"]
+    L += ["", "## Verdict", "", f"* W1: **{'real-time edge' if v1[0] else 'no real-time edge'}**, **{'tradeable' if v1[1] else 'not tradeable'}**",
+          f"* W2: **{'real-time edge' if v2[0] else 'no real-time edge'}**, **{'tradeable' if v2[1] else 'not tradeable'}**",
+          "* Whether a winner is a bottom at all: its 'a swing bottom within 5 sessions' share against any day's (above)."]
     open(os.path.join(OUT, "results.md"), "w").write("\n".join(L) + "\n")
     print("\n".join(L[-3:]))
     print(f"done [{time.time() - t0:.0f}s]")
