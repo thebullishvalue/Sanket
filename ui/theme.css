@@ -2859,6 +2859,31 @@
     background-color: var(--accent) !important; border-color: var(--accent) !important;
 }
 
+/* The text area takes the text input's well. BaseWeb paints it from the static
+   native theme, so on Paper the Ranked Book's own-holdings box was a near-black
+   field on a white page. */
+.stTextArea textarea {
+    background: var(--bg) !important;
+    border: 1px solid var(--line-strong) !important;
+    border-radius: var(--r-md) !important;
+    font-family: var(--mono) !important; font-size: var(--fs-xs) !important;
+    color: var(--ink) !important;
+    transition: border-color var(--fast) var(--ease) !important;
+}
+.stTextArea [data-baseweb="textarea"], .stTextArea [data-baseweb="base-input"] {
+    background: transparent !important; border-color: transparent !important;
+}
+.stTextArea textarea:hover { border-color: var(--ink-quaternary) !important; }
+.stTextArea textarea:focus { border-color: var(--accent) !important; }
+.stTextArea textarea::placeholder { color: var(--ink-quaternary) !important; opacity: 1; }
+
+/* The signal screen has three tabs, so its Run Outputs are three cards: 3-up where
+   the family's four go 4-up or 2-up (2-up left the third alone on a row), 1-up on a phone. */
+.outcome-grid:has(> .outcome:nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 640px) {
+    .outcome-grid:has(> .outcome:nth-child(3):last-child) { grid-template-columns: minmax(0, 1fr); }
+}
+
 /* ─────────────────────────────────────────────────────────────────────────
    FIDELITY — measured defects, fixed at the rule that caused them
    Found by a scan of every page, tab and expander at 1440 / 1024 / 834 /
@@ -3259,7 +3284,7 @@ input, textarea { caret-color: var(--ink) !important; }
 .system-panel .panel-specs .lookback-row .val { text-align: right; }
 @media (max-width: 1024px) { .system-grid { grid-template-columns: minmax(0, 1fr); } }
 .outcome-grid {
-    display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: var(--grid-gap); align-items: stretch;
 }
 @media (max-width: 1200px) { .outcome-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

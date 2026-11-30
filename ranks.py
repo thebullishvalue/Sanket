@@ -260,8 +260,16 @@ def trim(panel: pd.DataFrame, base: pd.DataFrame, keep: int = KEEP_SESSIONS) -> 
     return panel[~drop].reset_index(drop=True), b.reset_index()
 
 
-def live(fetch: bool = True, today: "pd.Timestamp | None" = None, data: Path = DATA) -> dict:
-    """The engine on the bundle plus every session NSE has published since, and the record to date."""
+def live(fetch: bool = True, today: "pd.Timestamp | None" = None, data: Path = DATA, progress=None) -> dict:
+    """The engine on the bundle plus every session NSE has published since, and the record to date.
+
+    `progress(pct, label, sub)`, if given, hears each phase: the record, the NSE sessions one by one,
+    the ranking, the book."""
+    def say(pct, label, sub=""):
+        if progress:
+            progress(pct, label, sub)
+
+    say(4, "Loading the record", "the bundled NSE top 500 panel and the study's record")
     panel, base, record = load_bundle(data)
     last = panel["date"].max()
     fetched, error = 0, None
@@ -269,12 +277,15 @@ def live(fetch: bool = True, today: "pd.Timestamp | None" = None, data: Path = D
         import nse_eq
         try:
             today = (today or pd.Timestamp.now(tz="Asia/Kolkata").tz_localize(None)).normalize()
-            new = nse_eq.sessions_after(last.date(), today.date())
+            say(10, "Fetching NSE sessions", f"every session after {last:%d %b %Y}")
+            new = nse_eq.sessions_after(last.date(), today.date(), progress=lambda k, n, d: say(
+                10 + int(40 * k / n), "Fetching NSE sessions", f"{d:%d %b %Y} · {k} of {n} weekdays"))
             if len(new):
                 fetched = int(new["date"].nunique())
                 panel, base = extend(panel, base, new)
         except Exception as exc:          # the bundle alone still ranks
             error = f"{type(exc).__name__}: {exc}"
+    say(55, "Ranking the top 500", f"{panel['date'].nunique():,} sessions · {base['id'].nunique():,} names")
     rows = panel.merge(base[["id", "symbol"]], on="id", how="left")
     E = Engine(Panel.from_long(rows, base), today=today or pd.Timestamp.now(tz="Asia/Kolkata").tz_localize(None))
     names = base.set_index("id")["name"] if "name" in base else pd.Series(dtype=str)
@@ -285,6 +296,7 @@ def live(fetch: bool = True, today: "pd.Timestamp | None" = None, data: Path = D
         lr["period"] = "live"
         rec = pd.concat([rec, lr], ignore_index=True)
     book = None
+    say(80, "Carrying the book forward", "the 20-name book through every month-end since the study")
     if (data / "book20_state.parquet").exists():
         b20 = roll_book(E, pd.read_parquet(data / "book20_state.parquet"))
         r20 = pd.read_parquet(data / "book20_record.parquet")
