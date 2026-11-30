@@ -9,6 +9,26 @@ Entries read `[version] · date — release title`.
 
 ---
 
+## [v10.6.0] · 2026-11-30
+### A book a person can run: 20 names, about 4 trades a month
+- **The Ranked Book's first tab is a 20-name book.** Holding the whole top fifth (~100 names, ~25 swaps a
+  month) is not a book most people can run. The new book holds 20; each month it sells only the names ranked
+  worse than 100 and buys the best-ranked names not held with the proceeds, leaving the rest alone (winners
+  are not trimmed). About 4 sells and 4 buys a month; a name is held about five months.
+- **Tested before shipped** (`studies/v16_practical`, protocol committed first): twelve variants (10–30 names,
+  three hold bands) chosen on 2007–2016 by the t of their net excess; the chosen one then checked once on
+  2017–2026: **+12.6% a year over the equal-weight NSE 500 after 0.80% round-trip costs, t = 2.46**, positive in
+  both halves (only +3.8% in 2022–26), the book +27.2% a year against +13.4%. Its own worst fall: 32% in
+  2017–26, 73% in 2008. A second look, not a pristine holdout: 2017–26 is where the broad book passed.
+- **The live book is the study's book, carried on.** The study's holdings after its last complete month ship
+  in `data/ranks/book20_state.parquet`; `ranks.roll_book` applies the rule at every month-end since. Tonight
+  (ranked 30 Nov 2026): sell 3, buy 3, keep 17.
+- **Your own holdings.** Paste the symbols you hold: the same rule says which to sell and what to buy to get
+  back to 20. Kept in the page's address, so a bookmark remembers them.
+- The broad top-fifth book stays, as its own tab; the Record tab switches between the two.
+
+---
+
 ## [v10.5.1] · 2026-11-30
 ### The book is ready on the day it is traded
 - **A month ends when the calendar says so.** The newest month's last session counted as a month-end only once

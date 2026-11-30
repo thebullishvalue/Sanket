@@ -40,8 +40,8 @@ def growth(ids, e1, e2):
     return pd.Series(np.exp(E.C[e2, j] - E.C[e1, j]), index=list(ids))
 
 
-def simulate(N, K):
-    hold, rows = {}, []                 # id -> value
+def simulate(N, K, state=None):
+    hold, rows, since = {}, [], {}      # id -> value; id -> the signal it was bought on
     for sig, e1, e2, rk in months:
         rk = rk.dropna(subset=["score"])
         rank = rk.set_index("id")["rank"]
@@ -60,6 +60,7 @@ def simulate(N, K):
             tot = sum(keep.values())
             keep = {i: v + cash * v / tot for i, v in keep.items()}
         hold = {**keep, **new}
+        since = {**{i: since[i] for i in keep}, **{i: sig for i in new}}
         g = growth(hold.keys(), e1, e2)
         hold = {i: v * g[i] for i, v in hold.items()}
         v1 = sum(hold.values())
@@ -68,7 +69,8 @@ def simulate(N, K):
                          sells=len(sold) if len(rows) else 0, n=len(hold), held=list(hold)))
     df = pd.DataFrame(rows)
     df["ex"] = df["ret"] - df["bench"]
-    # normalise the book's value to the start of each month so returns compound cleanly
+    if state is not None:
+        state.update(hold=hold, since=since)
     return df
 
 
@@ -117,7 +119,8 @@ def table(res, title):
     return "\n".join(L)
 
 
-runs = {v: simulate(*v) for v in VARIANTS}
+STATE = {}
+runs = {v: simulate(*v, state=STATE if v == (20, 100) else None) for v in VARIANTS}
 design = {v: summary(df[df["exit"] <= CUT]) for v, df in runs.items()}
 txt = table(design, "v16 · design, books entered 2007 – 2016")
 # the protocol's choice, from the design table only
@@ -144,3 +147,14 @@ print(txt2)
 open(os.path.join(OUT, "second.md"), "w").write(txt2 + "\n")
 out = runs[chosen].drop(columns=["held"]).assign(period=lambda d: np.where(d["entry"] > CUT, "second look", np.where(d["exit"] <= CUT, "design", "boundary")))
 out.to_parquet(os.path.join(OUT, "chosen_months.parquet"), index=False)
+
+# the chosen book, carried to the app: its holdings after the last month the data completes, and its record
+if chosen == (20, 100):
+    last = runs[chosen].iloc[-1]
+    st_ = pd.DataFrame({"id": list(STATE["hold"]), "value": list(STATE["hold"].values()),
+                        "since": [STATE["since"][i] for i in STATE["hold"]]})
+    st_["last_sig"], st_["as_of"] = last["sig"], last["exit"]
+    data = os.path.join(ROOT, "data", "ranks")
+    st_.to_parquet(os.path.join(data, "book20_state.parquet"), index=False)
+    out.to_parquet(os.path.join(data, "book20_record.parquet"), index=False)
+    print(f"app state: {len(st_)} names after the book ranked {last['sig']:%d %b %Y}, valued to {last['exit']:%d %b %Y}")

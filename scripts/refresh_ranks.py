@@ -25,3 +25,16 @@ if len(new):
     base.to_parquet(RK.DATA / "base.parquet", index=False)
     print(f"bundle now {panel['date'].min():%d %b %Y} – {panel['date'].max():%d %b %Y} · {panel['id'].nunique():,} stocks · "
           f"{len(panel):,} rows")
+
+# the 20-name book: carry its state to the last complete month and add those months to its record, so the live
+# roll stays short however far the bundle slides
+L = RK.live(fetch=False)
+B = L["book"]
+if B is not None and B.get("state") is not None:
+    rec = pd.read_parquet(RK.DATA / "book20_record.parquet")
+    add = B["record"][B["record"]["sig"] > rec["sig"].max()] if "period" in B["record"] else B["record"].iloc[0:0]
+    add = add[add["period"] == "live"] if len(add) else add
+    B["state"].to_parquet(RK.DATA / "book20_state.parquet", index=False)
+    if len(add):
+        pd.concat([rec, add], ignore_index=True).to_parquet(RK.DATA / "book20_record.parquet", index=False)
+    print(f"20-name book: state after {B['state']['last_sig'].iloc[0]:%b %Y} · {len(add)} month(s) added to its record")
