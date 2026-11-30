@@ -55,14 +55,20 @@ class Panel:
 class Engine:
     """Everything the screen needs from one panel."""
 
-    def __init__(self, P: Panel, from_listing: bool = False, today: "pd.Timestamp | None" = None):
+    def __init__(self, P: Panel, from_listing: bool = False, today: "pd.Timestamp | None" = None,
+                 universe: "dict | None" = None):
         """from_listing: the panel starts where the data does (the study's 2006 panel). A later-starting panel (the
         app's bundle) ranks only month-ends whose whole 252-session window reads a market built from complete
         126-session liquidity medians: before that its universe, and so its residual momentum, can differ.
         today: the date it is (IST). The panel's newest month counts as ended - its last session a month-end - once a
         later month has begun, or once that session is the month's last weekday (its close is published, nothing can
-        follow it in that month). Without it, a month ends only when a session of the next month is in the panel."""
+        follow it in that month). Without it, a month ends only when a session of the next month is in the panel.
+        universe: {month-end date: set of ids} - rank only within it (e.g. the F&O stocks on that day); a session
+        between month-ends uses the latest set. None: the U500 by liquidity, as the study."""
         self.P = P
+        self.universe = None
+        if universe:
+            self.universe = pd.Series(universe).sort_index()
         r = P.r
         self.C = np.cumsum(np.log1p(np.nan_to_num(r, nan=0.0)), axis=0)          # a missing day is flat
         self.nh = P.nh0[None, :] + np.cumsum(~np.isnan(r), axis=0)
@@ -89,6 +95,10 @@ class Engine:
 
     def _members(self, i: int) -> np.ndarray:
         ok = (self.nh[i] >= HIST_MIN) & (self.P.cl[i] >= PRICE_MIN) & np.isfinite(self.medv[i])
+        if self.universe is not None:
+            k = self.universe.index.searchsorted(self.P.dates[i], side="right") - 1
+            allowed = self.universe.iloc[k] if k >= 0 else set()
+            ok &= self.P.ids.isin(list(allowed))
         idx = np.where(ok)[0]
         return idx[np.argsort(-self.medv[i, idx])][:U500]
 
