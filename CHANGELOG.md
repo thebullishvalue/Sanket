@@ -9,6 +9,34 @@ Entries read `[version] · date — release title`.
 
 ---
 
+## [v10.5.0] · 2026-11-30
+### The Ranked Book: a screener with a confirmed edge
+- **A new mode, Ranked Book.** Every month, on its last session: the NSE's 500 most liquid stocks
+  (at least 252 sessions of history, a close of at least ₹20, ranked by median traded value over
+  126 sessions), each ranked by the average of its **momentum 6-1** rank and its **residual
+  momentum** rank (its daily returns net of beta × the equal-weight 500, 252 to 21 sessions ago,
+  over their spread); the book is the **top fifth**, equal weight, bought at the next session's
+  close and held to the next month-end's. Four tabs: **Book** (the names held, since entry against
+  the 500), **Rebalance** (what entered and left, and what would change if the month ended today),
+  **Universe** (all 500 ranked today, searchable), **Record** (every month since 2007).
+- **Why this rule.** Built from scratch in `studies/v15_ranks`, after v10–v14 found that no event
+  Sanket fires, nor VAAYDO's option positioning, picks names that beat their peers by enough to act
+  on. Every NSE stock on every session since 2006 from NSE's own archive (survivorship-free); ten
+  documented characteristics and the protocol fixed before the data was in; the rule chosen on
+  2007–2016 (+5.8% a year, t = 1.37) and confirmed on 2017–2026, sealed until then: **+6.4% a year
+  over the equal-weight 500 after 0.80% round-trip costs, t = 2.75**, the one test of twelve to
+  pass. Flat in 2024–26; a ~29% loss to the universe in 2009's crash rebound.
+- **Its data is NSE's, not yfinance's.** `data/ranks` ships 760 sessions of every stock that could
+  enter the 500, with each one's count of returns before them so the history rule stays exact; a
+  nightly workflow appends each session; the page fetches any session NSE published since.
+  `ranks.py` on the 2006–2026 panel reproduces the study (design +5.84%, t = 1.37; confirmation
+  +6.40%, t = 2.76), and on the bundle holds the identical book for every month it shows.
+- **The rail follows the mode.** In the Ranked Book the timeframe and universe pickers step aside
+  (the rule reads the NSE 500 on daily closes) and come back as they were left; the run button
+  refreshes the book; the rail states the rule and its record in place of the Edge Study.
+
+---
+
 ## [v10.4.12] · 2026-11-30
 ### A table's header on its panel
 - **A table's header sits on its panel's header band.** The table iframe began with 2px of top padding, a

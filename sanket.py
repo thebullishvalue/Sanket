@@ -44,6 +44,7 @@ import intraday as idm
 import samanvaya as sv
 import cvgrid as cg
 import charts
+import ranks_view as RV
 import warnings
 import logging
 import time
@@ -91,7 +92,7 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
-VERSION = "v10.4.12"
+VERSION = "v10.5.0"
 
 # ── Engine identity ───────────────────────────────────────────────────────────
 # Named for what it measures: progress (प्रगति), and the price it was made at. Defined here
@@ -2801,17 +2802,28 @@ def render_sidebar() -> SidebarState:
         # means caution and nothing else.
         ui.render_nav_brand("SANKET", "संकेत · Conviction × Value")
 
-        # Analysis Depth
-        st.markdown('<div class="sidebar-title">Analysis Depth</div>', unsafe_allow_html=True)
-        timeframe = st.selectbox("Timeframe", TIMEFRAME_OPTIONS, key="sb_timeframe", label_visibility="collapsed")
+        # The ranked book always reads the NSE top 500 on daily closes: the timeframe and universe pickers would be
+        # controls that change nothing, so they step aside, and come back as they were left.
+        _ranked = st.session_state.get("sb_mode") == RV.MODE
+        if _ranked:
+            timeframe = st.session_state.get("_keep_tf", TIMEFRAME_OPTIONS[0])
+            universe = st.session_state.get("_keep_uni", UNIVERSE_OPTIONS[0])
+        else:
+            # Analysis Depth
+            st.markdown('<div class="sidebar-title">Analysis Depth</div>', unsafe_allow_html=True)
+            timeframe = st.selectbox("Timeframe", TIMEFRAME_OPTIONS, key="sb_timeframe", label_visibility="collapsed",
+                                     index=TIMEFRAME_OPTIONS.index(st.session_state.get("_keep_tf", TIMEFRAME_OPTIONS[0])))
 
-
-        # Universe Selection
-        st.markdown('<div class="sidebar-title">Universe Selection</div>', unsafe_allow_html=True)
-        universe = st.selectbox("Universe", UNIVERSE_OPTIONS, key="sb_universe", label_visibility="collapsed")
+            # Universe Selection
+            st.markdown('<div class="sidebar-title">Universe Selection</div>', unsafe_allow_html=True)
+            universe = st.selectbox("Universe", UNIVERSE_OPTIONS, key="sb_universe", label_visibility="collapsed",
+                                    index=UNIVERSE_OPTIONS.index(st.session_state.get("_keep_uni", UNIVERSE_OPTIONS[0])))
+            st.session_state["_keep_tf"], st.session_state["_keep_uni"] = timeframe, universe
         selected_index = None
 
-        if universe == "India Indexes":
+        if _ranked:
+            selected_index = None
+        elif universe == "India Indexes":
             selected_index = st.selectbox("Index", INDEX_LIST, index=INDEX_LIST.index("Benchmark Indexes"), key="sb_india_index", label_visibility="collapsed")
         elif universe == "Global Indexes":
             selected_index = "Global Benchmark Indexes"
@@ -2833,12 +2845,16 @@ def render_sidebar() -> SidebarState:
         st.markdown('<div class="sidebar-title">Analysis Mode</div>', unsafe_allow_html=True)
         analysis_mode = st.selectbox(
             "Mode",
-            ["Single Date", "Historical Range", "Correlation Analysis", "Pulse Narrative"],
+            ["Single Date", "Historical Range", "Correlation Analysis", "Pulse Narrative", RV.MODE],
             key="sb_mode",
             label_visibility="collapsed",
         )
 
-        if analysis_mode in ["Single Date", "Pulse Narrative"]:
+        if analysis_mode == RV.MODE:
+            analysis_date = _today_ist()
+            start_date_hist, end_date_hist = None, None
+            corr_target_ticker, corr_lookback, corr_method = None, 90, "Pearson"
+        elif analysis_mode in ["Single Date", "Pulse Narrative"]:
             st.markdown('<div class="sidebar-title">Analysis Date</div>', unsafe_allow_html=True)
             analysis_date = st.date_input("Date", _today_ist(), max_value=_today_ist(), key="sb_analysis_date", label_visibility="collapsed")
             start_date_hist, end_date_hist = None, None
@@ -2915,6 +2931,7 @@ def render_sidebar() -> SidebarState:
             "Pulse Narrative":            "RUN PULSE",
             "Historical Range":           "RUN HARVEST",
             "Correlation Analysis":       "RUN CORRELATION",
+            RV.MODE:                      "REFRESH BOOK",
         }
         run_clicked = st.button(
             _RUN_LABELS.get(analysis_mode, "RUN ANALYSIS"),
@@ -2933,7 +2950,11 @@ def render_sidebar() -> SidebarState:
         # reader set three inches above, the class is a display label nothing
         # computes from, and the version is in the footer. A rail that repeats
         # the command bar is a second caption for the same facts.
-        sid = _render_engine_status_sidebar(universe, selected_index, timeframe)
+        if analysis_mode == RV.MODE:
+            RV.rail_readout()
+            sid = _engine_settings(universe, selected_index, timeframe)
+        else:
+            sid = _render_engine_status_sidebar(universe, selected_index, timeframe)
 
         # Appearance is the LAST control in the rail. See _render_appearance_control.
         _render_appearance_control()
@@ -6129,6 +6150,22 @@ def main():
     # That's THREE script executions per click, with two visible flashes between them.
     # New pattern: run analysis directly in this script run, then continue to the
     # body render below — ONE execution, ONE render frame, no inter-rerun flicker.
+    # ── The ranked book: its own data and record; no edge study, no landing page ──
+    if mode == RV.MODE:
+        if run_clicked:
+            console.header("Sanket · Ranked book", VERSION)
+        with st.spinner("Ranking the NSE top 500…"):
+            _L = RV.load(force=bool(run_clicked))
+        if run_clicked:
+            console.item("Book", f"{_L['engine'].books()[-1]['sig']:%d %b %Y} · NSE data to {_L['last_session']:%d %b %Y}")
+            console.end_run(None)
+        st.session_state["active_universe"], st.session_state["active_timeframe"] = "NSE top 500", "Daily"
+        RV.command_bar(_L)
+        ui.render_notice_rail(RV.notices(_L))
+        RV.render(_L)
+        render_footer()
+        return
+
     if run_clicked:
         # Reset any stale display state from a prior run
         st.session_state["timeseries_done"] = False
