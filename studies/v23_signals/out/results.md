@@ -36,3 +36,15 @@ Signals on U500 stock-days, 2007–26 (as PROTOCOL.md). Excess: over the equal-w
 * v19 long trigger vs the triangle up: **does not beat it** where comparable (the triangle has fewer than 30 signals in 2007–16: not comparable there); the triangle's own 2017–26 t is 1.2 on 33 signals · raw 21-session return with its side in both decades
 * Laggard in a strong market (v20) vs the triangle down: **beats it** where comparable (the triangle has fewer than 30 signals in 2007–16: not comparable there); the triangle's own 2017–26 t is -1.8 on 115 signals · raw 21-session return NOT with its side in both decades
 * v19 short trigger, both tapes red vs the triangle down: **does not beat it** where comparable (the triangle has fewer than 30 signals in 2007–16: not comparable there); the triangle's own 2017–26 t is -1.8 on 115 signals · raw 21-session return NOT with its side in both decades
+
+## Appendix · Sanket's Single Date sets B and C, the same way
+
+Sets as `engine.SET_CONDITIONS` defines them (calm = the risk tape's bottom third; not rising = risk momentum not rising; ladder leaning = ladX's sign; trend = T's sign). Set A is the triangle above.
+
+| Signal | Side | Signals 07–16 | Excess 21d 07–16 | Signals 17–26 | Excess 21d 17–26 | Raw 21d 17–26 |
+|---|---|---|---|---|---|---|
+| Set B ▲ (flip up, calm) | long | 11,325 | -0.01% (t -0.0) | 10,725 | +0.22% (t 1.1) | +1.23% |
+| Set C ▲ (B ▲ + trend up) | long | 7,437 | +0.48% (t 1.3) | 7,308 | +0.56% (t 2.5) | +1.45% |
+| Pull-back mark ▲ (trend ≥ 1, u crosses below 0) | long | 16,479 | +1.35% (t 3.8) | 17,905 | +0.88% (t 3.7) | +1.92% |
+| Set B ▼ (flip down, calm) | short | 16,298 | -0.32% (t -1.4) | 18,735 | -0.23% (t -1.7) | +0.76% |
+| Set C ▼ (B ▼ + trend down) | short | 6,857 | -1.21% (t -4.5) | 8,259 | -0.74% (t -3.6) | +0.05% |
