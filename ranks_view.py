@@ -164,10 +164,14 @@ def _book_tab(L, E, last, book, entered, left, names) -> None:
     ui.render_kpi_strip([
         dict(label="Book", value=f"{len(book)}", subtext=f"{len(entered)} in · {len(left)} out at the last rebalance",
              tooltip="Equal weight: each name is a hundredth of the book."),
-        dict(label="Since entry vs the 500", value=_pct(b_ret - u_ret), color_class="success" if b_ret > u_ret else "danger",
-             subtext=f"book {_pct(b_ret)} · universe {_pct(u_ret)} · to {L['last_session']:%d %b}",
-             tooltip="The book's equal-weight return since it was bought, against the equal-weight NSE top 500, before costs."),
-        dict(label="Next rebalance", value=_rebalance_hint(_now_ist()),
+        (dict(label="Since entry vs the 500", value=_pct(b_ret - u_ret), color_class="success" if b_ret > u_ret else "danger",
+              subtext=f"book {_pct(b_ret)} · universe {_pct(u_ret)} · to {L['last_session']:%d %b}",
+              tooltip="The book's equal-weight return since it was bought, against the equal-weight NSE top 500, before costs.")
+         if entry is not None else
+         dict(label="To trade", value="next close", color_class="info",
+              subtext=f"buy {len(entered)} · sell {len(left)} · keep {len(book) - len(entered)} · equal weight",
+              tooltip="This month's book is set: the month's last session has closed. Trade it at the close of the next session.")),
+        dict(label="Next rebalance", value=_rebalance_hint(_now_ist() if entry is not None else sig + pd.offsets.MonthEnd(1)),
              subtext="ranked at the close of the month's last session; traded at the next close",
              tooltip="The book changes once a month. Mid-month moves change the Universe tab's ranks, not the book."),
         dict(label="Confirmed 2017–26", value=f"{_pct(CONFIRMED['ann'])} / yr", color_class="success",
@@ -179,7 +183,8 @@ def _book_tab(L, E, last, book, entered, left, names) -> None:
     tbl = book.assign(
         company=book["id"].map(names).fillna(""),
         since=book["id"].map(since),
-        status=np.where(book["id"].isin(entered["id"]), "New", "Held"),
+        status=np.where(book["id"].isin(entered["id"]), "New" if entry is not None else "Buy",
+                        "Held" if entry is not None else "Keep"),
     )
     view = pd.DataFrame({
         "Rank": tbl["rank"].astype(int), "Symbol": tbl["symbol"], "Company": tbl["company"].str.title().str.slice(0, 34),
@@ -199,16 +204,34 @@ def _rebalance_tab(E, last, book, entered, left, prov, names) -> None:
             for k, s in extra.items():
                 v[k] = s
         return v
-    ui.render_section_header("At the last rebalance", f"Ranked {last['sig']:%d %b %Y} against the month before",
-                             icon="history", accent="cyan")
+    pending = last["entry"] is None            # this month's book is set and not yet bought: these are the trades
+    if pending:
+        ui.render_section_header("To trade at the next session's close",
+                                 f"Ranked {last['sig']:%d %b %Y}, the month's last session · sell what left the top fifth, buy what "
+                                 "entered, bring every holding back to equal weight", icon="history", accent="emerald")
+    else:
+        ui.render_section_header("At the last rebalance", f"Ranked {last['sig']:%d %b %Y} against the month before",
+                                 icon="history", accent="cyan")
     a, b = st.columns(2)
     with a:
-        ui.render_table_panel(small(entered), key="ranks-in", title=f"Entered · {len(entered)}", context="new to the top fifth",
+        ui.render_table_panel(small(entered), key="ranks-in", title=f"{'Buy' if pending else 'Entered'} · {len(entered)}",
+                              context="new to the top fifth",
                               label_col="Symbol", show_index=False, sign_color_cols={"Mom 6-1"}, max_height=420)
     with b:
-        ui.render_table_panel(small(left), key="ranks-out", title=f"Left · {len(left)}", context="out of the top fifth (rank at that month-end)",
+        ui.render_table_panel(small(left), key="ranks-out", title=f"{'Sell' if pending else 'Left'} · {len(left)}",
+                              context="out of the top fifth (rank at that month-end)",
                               label_col="Symbol", show_index=False, sign_color_cols={"Mom 6-1"}, max_height=420)
-    if prov is None:
+    ui.render_interpretation_card(
+        "How to trade it",
+        "<b>Once a month.</b> After the close of the month's last session the new book is set (this tab says <i>To trade</i>). "
+        "At the next session's close, sell the names in <i>Sell</i>, buy those in <i>Buy</i>, and bring every holding back to "
+        "equal weight - about 1% each. Then nothing until the next month-end.<br><br>"
+        "<b>The whole book.</b> The edge was measured on all ~100 names together; picking a few from the list was not tested "
+        "and is much noisier. No stops, no mid-month trades on <i>If the month ended today</i>, no leverage.<br><br>"
+        "<b>Capital.</b> Whole shares at the current prices: about ₹10 lakh holds 97 of the 100 within a quarter of equal "
+        "weight; ₹20–30 lakh holds nearly all of them closely. Gains are short-term for tax, and the record is before tax.",
+        color="info")
+    if prov is None or pending:              # once the month has ended there is no "if it ended today"
         return
     ui.render_section_header("If the month ended today",
                              f"Provisional, as of {E.P.dates[E.latest]:%d %b %Y}: the book changes only at the month's last session",

@@ -55,10 +55,13 @@ class Panel:
 class Engine:
     """Everything the screen needs from one panel."""
 
-    def __init__(self, P: Panel, from_listing: bool = False):
+    def __init__(self, P: Panel, from_listing: bool = False, today: "pd.Timestamp | None" = None):
         """from_listing: the panel starts where the data does (the study's 2006 panel). A later-starting panel (the
         app's bundle) ranks only month-ends whose whole 252-session window reads a market built from complete
-        126-session liquidity medians: before that its universe, and so its residual momentum, can differ."""
+        126-session liquidity medians: before that its universe, and so its residual momentum, can differ.
+        today: the date it is (IST). The panel's newest month counts as ended - its last session a month-end - once a
+        later month has begun, or once that session is the month's last weekday (its close is published, nothing can
+        follow it in that month). Without it, a month ends only when a session of the next month is in the panel."""
         self.P = P
         r = P.r
         self.C = np.cumsum(np.log1p(np.nan_to_num(r, nan=0.0)), axis=0)          # a missing day is flat
@@ -66,8 +69,15 @@ class Engine:
         self.medv = pd.DataFrame(P.v).rolling(MEDV_WIN, min_periods=MEDV_MIN).median().to_numpy(np.float64)
         d = P.dates
         last = pd.Series(np.arange(len(d)), index=d).groupby([d.year, d.month]).max().to_numpy()
-        # a month's last session is final once a session of the next month exists
+        # a month's last session is final once a session of the next month exists, or (given today) once the month is over
         self.month_ends = last[:-1] if len(last) else last
+        if len(last) and today is not None:
+            ld = d[last[-1]]
+            final_wd = ld + pd.offsets.MonthEnd(0)
+            while final_wd.weekday() >= 5:
+                final_wd -= pd.Timedelta(days=1)
+            if pd.Timestamp(today).to_period("M") > ld.to_period("M") or ld.normalize() >= final_wd.normalize():
+                self.month_ends = last
         self.latest = len(d) - 1
         self.members = {i: self._members(i) for i in sorted(set(self.month_ends) | {self.latest})}
         self.mkt = self._market()
@@ -256,7 +266,7 @@ def live(fetch: bool = True, today: "pd.Timestamp | None" = None, data: Path = D
         except Exception as exc:          # the bundle alone still ranks
             error = f"{type(exc).__name__}: {exc}"
     rows = panel.merge(base[["id", "symbol"]], on="id", how="left")
-    E = Engine(Panel.from_long(rows, base))
+    E = Engine(Panel.from_long(rows, base), today=today or pd.Timestamp.now(tz="Asia/Kolkata").tz_localize(None))
     names = base.set_index("id")["name"] if "name" in base else pd.Series(dtype=str)
     rec = record.copy()
     lr = E.live_record()
