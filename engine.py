@@ -86,10 +86,10 @@ def event_label(side: int, tag: str) -> str:
 
 
 TRIGGER_PROSE = "P ▲ a pull-back in a strong trend · L ▼ a name lagging its peers"
-SET_TITLE = {"P": "Pull-back · strong trend", "L": "Lagging · calm, all down"}
+SET_TITLE = {"P": "Pull-back", "L": "Lagging"}
 SET_LINE = {
-    "P": "trend tape ≥ 1 · column crosses below zero",
-    "L": "column flips down below the midline · risk calm, not rising · ladder and trend down",
+    "P": "a strong stock on a short dip: trend tape ≥ 1, the column crosses below zero",
+    "L": "behind its peers: the column flips down below the midline, risk calm, the ladder and trend down",
 }
 SET_CONDITIONS = {
     "P": ("trend tape at 1 or more", "the column crosses below zero"),

@@ -28,6 +28,18 @@ Entries read `[version] · date — release title`.
   event first on its side, then the trend tape. Engine signature `prg10`, so the study re-measures.
 - **Plainer words on screen:** the status pill says *too few names to confirm here* or *not confirmed
   here* instead of *no set confirmed*; the book's header says when it trades (*the next session's close*).
+- **One name for each thing, everywhere** (an audit of every label): *the NSE top 500* / *the top 500*
+  (never "the 500", "NSE 500" — easily read as the Nifty 500 index — or "U500"); *the book* for the 20
+  names; *the top 100* for the broad rule (the tab was *Top fifth · 100*); *P ▲ · Pull-back* and
+  *L ▼ · Lagging* (the event tabs are *Pull-backs* and *Laggards*, the watch groups *Ready for P / L*).
+- **The Top 100 tab is the rule behind the book, for reference** — its trade instructions and Buy/Sell
+  labels are gone (it reads *In / Out* and *New / Stays*), so there is one book to trade. The Universe tab
+  marks each name's place in the top 100 and **in the book** (it used to mark the top 100 as "Held").
+- **Cleaner chrome:** the rail's *The Rule* panel is gone (the rule is on the page it governs); Streamlit's
+  *Deploy* button is hidden; the event table's set is one badge (▲ P / ▼ L) instead of two slots of which
+  one could never light; the book's figures read *Edge 2017–26* and *Book 2017–26*, so the cards line up;
+  the reference cards read across (P, L, then the Edge Study and what was retired); on a phone the
+  command bar's figures sit in a clean two-column grid.
 - `sanket.py` went from ~6,500 lines to ~3,000.
 
 ---

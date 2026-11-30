@@ -24,7 +24,7 @@ alone. Chosen on 2007–16, then **+12.6% a year over the equal-weight 500 on 20
 round-trip costs (t = 2.46)**; the book's worst fall was 32% in 2017–26 and 73% in 2008
 ([`studies/v16_practical`](studies/v16_practical/README.md)). Tabs: **Book · 20** (this month's sells and
 buys, the holdings, and *your own holdings*: paste what you hold and the same rule says what to trade) ·
-**Top fifth · 100** (the broad book v15 confirmed) · **Universe · 500** · **Record** (every month since
+**Top 100** (the broad rule behind the book, confirmed by v15) · **Universe · 500** (with each name's place in the top 100 and in the book) · **Record** (every month since
 2007). NSE's own end-of-day files, appended nightly by `.github/workflows/ranks.yml`.
 
 **2. Signal Screen.** A universe on one date through Pragyam's engine (`ledger.py`). Two events, the two
@@ -68,7 +68,7 @@ until the date rolls.
 ```
 sanket.py           Streamlit entry point: the rail, the two modes, the signal screen's pages
 ranks.py            the Ranked Book's rule, live: universe, ranks, books, record, the bundle
-ranks_view.py       the Ranked Book mode: Book · Top fifth · Universe · Record
+ranks_view.py       the Ranked Book mode: Book · 20 · Top 100 · Universe · 500 · Record
 nse_eq.py           NSE's end-of-day equity file for one session (UDiFF): the book's live data
 ledger.py           Pragyam's engine (risk, trend, cones, stretch ladder) and the two sets, P and L
 engine.py           settings, the per-symbol event columns, the snapshot row, the order, the cost gate

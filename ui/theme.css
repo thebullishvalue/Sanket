@@ -2651,6 +2651,11 @@
     .command-bar .cb-quote { padding-left: 0; border-left: none; }
     .command-bar .cb-right { width: 100%; justify-content: space-between; }
     .command-bar .cb-meta { text-align: left; }
+    /* The meta pairs wrap into a two-column grid on a phone: a hairline between columns reads as a
+       stray rule once a pair lands at the start of a row, so it goes, and the status chip takes a row. */
+    .command-bar .cb-right { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3) var(--s4); }
+    .command-bar .cb-meta + .cb-meta { padding-left: 0; border-left: none; }
+    .command-bar .cb-right > :not(.cb-meta) { grid-column: 1 / -1; justify-self: start; }
     .notice { grid-template-columns: 1fr; gap: var(--s1); }
     /* The window control keeps full width and scrolls rather than
        compressing its segments past a tappable size. */

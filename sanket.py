@@ -1849,19 +1849,19 @@ def render_footer():
 
 #: The signal screen's landing: the two sets and the record each rests on, then what a run shows.
 _ENGINES = (
-    ("Set P ▲", "Pull-back in a strong trend",
+    ("P ▲ · Pull-back", "a strong stock on a short dip",
      "The trend tape — the 3-, 6- and 12-month move in units of the name's own risk — is at 1 or more, "
      "and the surprise column crosses below zero: a strong stock on a short dip.",
      (("2007–16", "+1.35% vs market, 21 sessions"),
       ("2017–26", "+0.88% · t 3.7"),
       ("Read as", "context, ~1 round trip's cost"))),
-    ("Set L ▼", "Lagging, calm, all down",
+    ("L ▼ · Lagging", "behind its peers",
      "The surprise column flips down below the midline while risk is calm and not rising and the "
      "stretch ladder and the trend both point down.",
      (("2007–16", "−1.21% vs market"),
       ("2017–26", "−0.74% · t −3.6"),
       ("Read as", "lagging peers, not falling"))),
-    ("Edge Study", "Tested on your universe",
+    ("Edge Study", "tested on your universe",
      "Every run re-tests both sets on the universe on screen over about fifteen years, against the "
      "same-day average of the other names, and shows the verdict beside the signal.",
      (("Measured on", "NSE top 500, daily"),
@@ -1873,7 +1873,7 @@ _OUTPUTS = (
     ("Signals", "What fired in the last five sessions, each set's record on this universe, and every "
                 "event by age."),
     ("Watchlist", "The names one crossing below zero from firing P or L, nearest first."),
-    ("System Data", "The full frame with exports, the definitions, and the Edge Study in full."),
+    ("System Data", "Every name with its readings, the exports, the definitions, and the Edge Study in full."),
 )
 
 
@@ -1918,7 +1918,6 @@ def render_sidebar() -> SidebarState:
         universe, selected_index, analysis_date = None, None, _today_ist()
         if mode == RV.MODE:
             run_clicked = st.button("REFRESH BOOK", type="primary", width='stretch')
-            RV.rail_readout()
         else:
             st.markdown('<div class="sidebar-title">Universe</div>', unsafe_allow_html=True)
             universe = st.selectbox("Universe", UNIVERSE_OPTIONS, key="sb_universe", label_visibility="collapsed")
@@ -2185,27 +2184,16 @@ def _event_tip(side: int, tag: str, study=None) -> str:
 
 
 def _sets_cell(tag: str, side: int, study=None, *, glyph: bool = True) -> str:
-    """The set an event fired, as two fixed slots P · L — lit or dim.
-
-    Fixed slots, not a word: the eye reads a column of them as a pattern, so a run of
-    P rows stands out without being read.
-    """
-    on = {t for t in str(tag or "").split("·") if t}
+    """The set an event fired, as one badge — ▲ P or ▼ L — with its meaning and tested record on hover."""
+    on = [t for t in str(tag or "").split("·") if t]
     if not on or side == 0:
         return f'<td class="numeric" style="color:{_dim()}; font-size:{ui.FS["xs"]};">—</td>'
     col = _long_c() if side > 0 else _short_c()
-    slots = []
-    for k in lg.SETS:
-        if k in on:
-            sty = f"color:{col}; border:1px solid {col}; font-weight:700;"
-        else:
-            sty = f"color:{_dim()}; border:1px solid transparent; opacity:0.55;"
-        slots.append(f'<span style="display:inline-block; min-width:1.3em; text-align:center; padding:0 2px; '
-                     f'margin-left:2px; border-radius:3px; {sty}">{k}</span>')
-    g = (f'<span style="color:{col}; font-weight:700; margin-right:3px;">{"▲" if side > 0 else "▼"}</span>'
-         if glyph else "")
+    label = f'{"▲" if side > 0 else "▼"} {" · ".join(on)}' if glyph else " · ".join(on)
+    badge = (f'<span style="display:inline-block; padding:0 5px; border:1px solid {col}; border-radius:3px; '
+             f'color:{col}; font-weight:700;">{html.escape(label)}</span>')
     return (f'<td class="numeric" style="white-space:nowrap; font-size:{ui.FS["2xs"]};" '
-            f'title="{html.escape(_event_tip(side, ",".join(sorted(on)).replace(",", "·"), study))}">{g}{"".join(slots)}</td>')
+            f'title="{html.escape(_event_tip(side, "·".join(on), study))}">{badge}</td>')
 
 
 def _event_cell(label, study=None) -> str:
@@ -2615,8 +2603,8 @@ def _build_watch_table_html(df: pd.DataFrame, side: str = 'buy', study=None) -> 
 #: (v11; studies/v23_signals): the share firing its set on the next bar and within 10 bars. Names
 #: not ready: ~0.0-0.3% on the next bar, ~4-5% within 10.
 _WATCH_GROUPS = (
-    ("ready ▲ P", "the trend tape at 1 or more, the column at or above zero", "~10% next bar · ~57% in 10"),
-    ("ready ▼ L", "risk calm and not rising, the ladder and the trend down, the column at or above zero",
+    ("Ready · P ▲ pull-back", "the trend tape at 1 or more, the column at or above zero", "~10% next bar · ~57% in 10"),
+    ("Ready · L ▼ lagging", "risk calm and not rising, the ladder and the trend down, the column at or above zero",
      "~24% next bar · ~62% in 10"),
 )
 
@@ -2642,28 +2630,26 @@ def _watch_frame(results_df: pd.DataFrame, side: str) -> pd.DataFrame:
 
 
 _SIGNAL_TYPE_REFERENCE = [
-    ("Set P · pull-back in a strong trend", "emerald",
-     "▲ fires when the trend tape — the 3-, 6- and 12-month move in units of risk — is at 1 or more "
-     "and the surprise column (the 10-bar move against its forecast) crosses below zero: a strong "
-     "stock on a short dip. On the NSE's 500 most liquid stocks, daily, it beat the equal-weight market "
-     "by +1.35% (2007-16) and +0.88% (2017-26) over the next 21 sessions, t 3.8 and 3.7: about one "
-     "round trip's cost — context, not a trade. ▲ only. The same mark Anumaan draws from v2.8."),
-    ("Set L · lagging", "cyan",
-     "▼ fires when the surprise column flips negative with the close below the midline, risk calm "
-     "(the bottom third of its 500-bar range) and not rising, and the stretch ladder and the trend "
-     "tape both down — v10's set C ▼. Same stocks: −1.21% (2007-16) and −0.74% (2017-26) against the "
-     "market, t −4.5 and −3.6, but the names roughly held their price: a name lagging its peers, not "
-     "one about to fall. ▼ only."),
+    ("P ▲ · Pull-back", "emerald",
+     "Fires when the trend tape — the 3-, 6- and 12-month move in units of the name's own risk — is at 1 or "
+     "more and the surprise column (the 10-bar move against its forecast) crosses below zero: a strong "
+     "stock on a short dip. On the NSE top 500, daily, it beat the equal-weight market by +1.35% (2007–16) "
+     "and +0.88% (2017–26) over the next 21 sessions, t 3.8 and 3.7 — about one round trip's cost, so "
+     "context, not a trade. The same mark Anumaan draws from v2.8."),
+    ("L ▼ · Lagging", "rose",
+     "Fires when the surprise column flips negative with the close below the midline, risk calm (the "
+     "bottom third of its 500-bar range) and not rising, and the stretch ladder and the trend tape both "
+     "down. Same stocks: −1.21% (2007–16) and −0.74% (2017–26) against the market, t −4.5 and −3.6 — but "
+     "the names roughly held their price: a name lagging its peers, not one about to fall."),
+    ("Edge Study · tested on your universe", "amber",
+     "Every run tests both sets on the universe on screen: about 15 years of events, each measured "
+     "against the same-day average of the other names, scaled by its volatility, intervals from a block "
+     "bootstrap over dates, judged on the final 40% held out. Nothing is tuned to your data, and a weak "
+     "verdict is reported, never applied: the sets still fire."),
     ("Retired in v11 · no edge", "violet",
-     "v10's set A (entering a state the name's own record had proven: too rare to judge — on the NSE "
-     "top 500 it never fired before 2017), set B both sides (a column flip in calm risk: no edge in "
-     "either decade) and set C ▲ (B with the trend up: weaker than P in both decades). Measured in "
-     "studies/v10_sets, v13_lab and v23_signals."),
-    ("Edge Study · tested on your symbols", "amber",
-     "Every run tests each set on the universe on screen: about 15 years of events, each measured "
-     "against the same-day average of the other names, scaled by its volatility, intervals from a "
-     "block bootstrap over dates, judged on the final 40% held out. Parameters are fixed — nothing "
-     "is tuned to your data. A weak verdict is reported, never applied: signals still fire."),
+     "v10's set A (entering a state the name's own record had proven: too rare to judge — on the NSE top "
+     "500 it never fired before 2017), set B on both sides (a column flip in calm risk: no edge in either "
+     "decade) and set C ▲ (B with the trend up: weaker than P in both decades)."),
 ]
 
 
@@ -2674,7 +2660,7 @@ def _render_system_data_tab(results_df, analysis_date, universe=None, selected_i
         sid = _active_engine_settings()
     ui.render_section_header(
         "System Data",
-        "Exports, the full frame, definitions and the Edge Study",
+        "Exports, every name, the definitions and the Edge Study",
         icon="database", accent="cyan",
     )
 
@@ -2698,29 +2684,29 @@ def _render_system_data_tab(results_df, analysis_date, universe=None, selected_i
         )
     with dl2:
         st.download_button(
-            "▲ Long Events (Excel)",
+            "▲ Pull-backs (Excel)",
             data=to_excel(buy_df),
             file_name=build_download_filename("long", universe=universe,
                                               selected_index=selected_index,
                                               dates=analysis_date, ext="xlsx"),
             mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             width='stretch', key="sysdata_dl_buy", disabled=len(buy_df) == 0,
-            help=f"{len(buy_df)} symbols firing ▲ on this bar.",
+            help=f"{len(buy_df)} symbols firing P ▲ on this bar.",
         )
     with dl3:
         st.download_button(
-            "▼ Short Events (Excel)",
+            "▼ Laggards (Excel)",
             data=to_excel(sell_df),
             file_name=build_download_filename("short", universe=universe,
                                               selected_index=selected_index,
                                               dates=analysis_date, ext="xlsx"),
             mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             width='stretch', key="sysdata_dl_sell", disabled=len(sell_df) == 0,
-            help=f"{len(sell_df)} symbols firing ▼ on this bar.",
+            help=f"{len(sell_df)} symbols firing L ▼ on this bar.",
         )
 
     # ── The full frame ────────────────────────────────────────────────────
-    ui.render_section_header("The Full Frame", f"{len(results_df)} symbols · events first, then by the trend tape",
+    ui.render_section_header("Every Name", f"{len(results_df)} symbols · events first, then by the trend tape",
                              icon="list", accent="emerald")
     cols = ["DisplayName", "Price", "PctChange", "Side", "Signal_Kind", "PRG_State", "LG_Trend", "LG_U",
             "LG_Ladder", "LG_Risk_Rank", "PRG_Hold_Age", "Signal_Reason"]
@@ -2765,7 +2751,7 @@ def _render_system_data_tab(results_df, analysis_date, universe=None, selected_i
     # ── Signal Reference ──────────────────────────────────────────────────
     ui.render_section_header(
         "Signal Reference",
-        "The two sets, what was retired, and how they are tested",
+        "The two sets, how they are tested, and what was retired",
         icon="info", accent="amber",
     )
     ref_cols = st.columns(2)
@@ -2818,7 +2804,7 @@ def _render_signals_tab(results_df, study, timeframe, n_analyzed, n_universe, da
             "set L stays quiet while risk is elevated. The Watchlist shows who is closest to firing.")
     else:
         _age_order = _age_labels(timeframe, latest)
-        buy_tab, sell_tab = st.tabs([f"▲ Long events · {len(buys_df)}", f"▼ Short events · {len(sells_df)}"])
+        buy_tab, sell_tab = st.tabs([f"▲ Pull-backs · {len(buys_df)}", f"▼ Laggards · {len(sells_df)}"])
 
         def _render_age_table(df_, side_key):
             _, _stats, _trend, _tcol = _bucket_signals_by_age(df_, side=side_key, timeframe=timeframe, latest=latest)
@@ -2828,16 +2814,16 @@ def _render_signals_tab(results_df, study, timeframe, n_analyzed, n_universe, da
             st.components.v1.html(_html, height=ui.table_iframe_height(_r, extra_rows=_g * 2, max_height=760),
                                   scrolling=True)
 
-        _how = (f"Each name once, at its newest event. The lit letter is the set that fired it — hover "
-                f"for its tested record. Entry is the next open; the hold is {sid.horizon} bars.")
+        _how = (f"Each name once, at its newest event; hover the set for its tested record. Entry is the next open; "
+                f"the hold is {sid.horizon} bars.")
         for tab, df_, key_ in ((buy_tab, buys_df, 'buy'), (sell_tab, sells_df, 'sell')):
             with tab:
                 st.markdown(f'<div style="font-family:var(--data); font-size:var(--fs-xs); '
                             f'color:var(--ink-tertiary); padding:0.2rem 0 0.5rem 0;">{html.escape(_how)}</div>',
                             unsafe_allow_html=True)
                 if df_.empty:
-                    ui.render_empty_state("No events", f"No {'long' if key_ == 'buy' else 'short'} "
-                                                       f"events in the last 5 {span}.")
+                    ui.render_empty_state("No events", f"No {'pull-backs' if key_ == 'buy' else 'laggards'} "
+                                                       f"in the last 5 {span}.")
                 else:
                     _render_age_table(df_, key_)
 
@@ -2857,7 +2843,7 @@ def _render_watch_tab(results_df, study, timeframe, key: str = "watch") -> None:
     ui.render_kpi_strip(kpis, max_cols=2, key=f"{key}-strip")
     ui.render_note("Each card shows how often names in that group fired their set on the NSE top 500 — on the "
                    "next bar, and within 10 (names not ready: ~0.0-0.3% and ~4-5%). A watch is a heads-up, not an entry.")
-    for w, side_key, label in ((wl, 'buy', "▲ Long watch"), (ws, 'sell', "▼ Short watch")):
+    for w, side_key, label in ((wl, 'buy', "▲ Ready for P"), (ws, 'sell', "▼ Ready for L")):
         _p = _side_palette(side_key)
         st.markdown(f'<p style="font-family:var(--data); font-size:var(--fs-2xs); font-weight:600; '
                     f'text-transform:uppercase; letter-spacing:0.1em; color:{_p["accent_light"]}; '

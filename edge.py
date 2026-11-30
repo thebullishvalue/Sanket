@@ -91,7 +91,7 @@ MIN_EVENTS = 30
 
 # The slices measured: key -> (side, kind or None for both kinds).
 SLICES = {f"{k}_{side}": (1.0 if side == "buy" else -1.0, k) for k in lg.SETS for side in lg.SIDES[k]}
-SLICE_LABEL = {"P_buy": "P · ▲ pull-back", "L_sell": "L · ▼ lagging"}
+SLICE_LABEL = {"P_buy": "P ▲ · Pull-back", "L_sell": "L ▼ · Lagging"}
 
 
 def slice_key(side: str, sset: str = "P") -> str:
