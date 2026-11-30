@@ -6,7 +6,7 @@
 
 Market Signal Screener · Pragati · Conviction × Value
 
-[![Version](https://img.shields.io/badge/version-10.4.12-2B5FD9)](CHANGELOG.md) [![Python](https://img.shields.io/badge/python-3.10%2B-3776AB)](requirements.txt) [![Streamlit](https://img.shields.io/badge/streamlit-1.52.2-FF4B4B)](requirements.txt) [![License](https://img.shields.io/badge/license-proprietary-6B7280)](LICENSE) [![Pragyam Family](https://img.shields.io/badge/pragyam-family-0F1217)](#the-pragyam-family)
+[![Version](https://img.shields.io/badge/version-10.5.0-2B5FD9)](CHANGELOG.md) [![Python](https://img.shields.io/badge/python-3.10%2B-3776AB)](requirements.txt) [![Streamlit](https://img.shields.io/badge/streamlit-1.52.2-FF4B4B)](requirements.txt) [![License](https://img.shields.io/badge/license-proprietary-6B7280)](LICENSE) [![Pragyam Family](https://img.shields.io/badge/pragyam-family-0F1217)](#the-pragyam-family)
 
 </div>
 
@@ -31,6 +31,14 @@ It reports three things, and keeps them apart:
   Pragyam's book now sizes from. Where the name stands *between* events.
 - **Evidence.** The out-of-sample expectancy of the event set **on the symbols you put on
   screen**, measured every day by the built-in Edge Study, with the interval and the power stated.
+
+And, apart from all three, **the Ranked Book** (v10.5): the one rule in Sanket with a confirmed edge.
+Every month it ranks the NSE's 500 most liquid stocks by **momentum 6-1 and residual momentum**
+and holds the top fifth. Built from scratch in [`studies/v15_ranks`](studies/v15_ranks/README.md):
+every NSE stock on every session since 2006 (delistings included), its rules fixed on 2007–2016,
+then confirmed on 2017–2026, sealed until then: **+6.4% a year over the equal-weight top 500 after
+0.80% round-trip costs (t = 2.75, Sharpe 0.86, 9 of 11 years up)**. It is a book of ~100 names, not
+a signal on one; it was flat in 2024–26, and on 2007–16 it lost about 29% to the universe in 2009.
 
 > **Read this first.** Sanket is **decision-support**, not a turnkey strategy.
 > 1. **A triangle is proven per name, not across names.** The v9 audit
@@ -61,6 +69,12 @@ It reports three things, and keeps them apart:
    normalised Pragati priority.
 4. **Pulse Narrative** — every name's state, both sides, the signal board, plus the Watchlist,
    Grid and Strength tabs.
+5. **Ranked Book** — **Book** (the ~100 names held, ranked at the last month-end, how they have done
+   since entry) · **Rebalance** (what entered and left at the month-end, and what would change if the
+   month ended today) · **Universe** (the NSE top 500 ranked as of the latest session, searchable) ·
+   **Record** (every month since 2007: design, confirmation, live). NSE's own end-of-day files, not
+   yfinance: a bundle in `data/ranks`, appended nightly by `.github/workflows/ranks.yml`, and any
+   session published since fetched when the page opens.
 
 ## Quick Start
 
@@ -92,6 +106,11 @@ intraday.py         the conviction ladder's lower frames from yfinance (1m … 4
 charts.py           chart builders: the conviction-value map, tone history, correlation heatmap
 edge.py             measured expectancy: event study, scored against peers, block bootstrap, power
 logger.py           the family console: structured terminal logging
+ranks.py            the Ranked Book's rule (studies/v15_ranks), live: universe, ranks, books, record, data
+ranks_view.py       the Ranked Book mode: Book · Rebalance · Universe · Record
+nse_eq.py           NSE's end-of-day equity file for one session (UDiFF): the Ranked Book's live data
+data/ranks/         the Ranked Book's bundle (760 sessions, refreshed nightly) and its record since 2007
+scripts/            refresh_ranks.py: append NSE sessions to the bundle (run by .github/workflows/ranks.yml)
 ui/                 theme.py · theme.css · components.py (the family design system)
 docs/               the guide, the architecture and its evidence, the release notes
 studies/            the audits and labs behind every design decision (v9_lab … v15_ranks)
