@@ -619,6 +619,15 @@ RUN_PHASES = (
 )
 _N_PHASES = len(RUN_PHASES)
 
+#: The Ranked Book's own pipeline, read the same way (by label): the record and the sessions
+#: since it, the ranking, the 20-name book carried forward, then ready.
+BOOK_PHASES = (
+    (1, "Data Acquisition", ("loading the record", "fetching nse sessions")),
+    (2, "Ranking",          ("ranking the top 500",)),
+    (3, "The Book",         ("carrying the book forward",)),
+    (4, "Final Assembly",   ("book ready",)),
+)
+
 
 def _phase_of(label: str, pct: int) -> "tuple[int, int, str]":
     """Which phase a progress label belongs to, as ``(n, total, name)``.
@@ -627,9 +636,10 @@ def _phase_of(label: str, pct: int) -> "tuple[int, int, str]":
     new call site degrades to a plausible phase rather than an exception.
     """
     key = str(label).strip().lower()
-    for n, name, labels in RUN_PHASES:
-        if key in labels:
-            return n, _N_PHASES, name
+    for table in (RUN_PHASES, BOOK_PHASES):
+        for n, name, labels in table:
+            if key in labels:
+                return n, len(table), name
     if pct >= 98:
         return _N_PHASES, _N_PHASES, RUN_PHASES[-1][1]
     idx = min(int(pct) // (100 // _N_PHASES), _N_PHASES - 1)

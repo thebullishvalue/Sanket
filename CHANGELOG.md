@@ -9,6 +9,31 @@ Entries read `[version] · date — release title`.
 
 ---
 
+## [v12.0.1] · 2026-11-30
+### The family's fidelity, on the new two-mode Sanket
+- **A tab stays open.** Searching the Universe, switching the Record between the book and the top 100,
+  or pasting your holdings reopened the page on its first tab. Two causes: `st.tabs` keeps no state on
+  the server, and an entrance-animation style that appeared only from the second run shifted every
+  element below it, so the tab bars were rebuilt. The slot is now written on every run, and each
+  in-tab control names its tab for the rerun it starts. The exports download without a rerun.
+- **The Ranked Book loads on the progress card**, not a spinner: Phase 1 of 4 Data Acquisition (the
+  record, then each NSE session since the bundle), Ranking, The Book. The build is a console run like
+  the screen's (inputs, timed phases, the data and the month ranked), on the first open of the hour as
+  well as on **Refresh book**; every other open is served the hour's book at once.
+- **The signal screen's landing has the family's three segments**: Engines, **Inputs & Scope**
+  (universes, the history each run reads, the Edge Study's ~15 years) and Run Outputs, three cards
+  laid out three across.
+- **Signed numbers carry the typographic minus** in the signal and watchlist tables and their tooltips,
+  the set board, and System Data's frame and Edge Study tables (−1.21%, not -1.21%). The shared table's
+  cell formatter writes it for raw numbers and for signed figures inside text; dates and tickers keep
+  their hyphens.
+- **The Record charts' hovers** carry the month once, in the header, and each line its value with its
+  unit (*The book · ×5.57*, *Cumulative excess · −4.7%*); they had repeated the date on every line.
+- **The holdings box is a token well on Paper**; it was the native near-black field on a white page.
+- The shared fidelity block is the family's again (it had drifted on the Run Outputs grid).
+
+---
+
 ## [v12.0.0] · 2026-11-30
 ### Two modes, both measured: the Ranked Book and the Signal Screen
 - **Sanket opens on the Ranked Book**, the one rule with a confirmed edge (the 20-name NSE momentum book,

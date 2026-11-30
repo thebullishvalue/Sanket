@@ -73,7 +73,7 @@ st.set_page_config(
     initial_sidebar_state="auto",
 )
 
-VERSION = "v12.0.0"
+VERSION = "v12.0.1"
 
 
 # Bumped whenever the engine's OUTPUT changes for inputs that are otherwise identical.
@@ -467,7 +467,7 @@ def _set_board_cards(results_df, study, *, when: str = "today", events: bool = T
         edges = []
         for sd in lg.SIDES[k]:
             lbl, kind, detail, r = _set_verdict(study, k, sd)
-            num = (f"{r.edge:+.3f}σ · {r.hit:.0f}% hit" if r is not None else "—")
+            num = (f"{r.edge:+.3f}σ · {r.hit:.0f}% hit".replace("-", "−") if r is not None else "—")
             if r is not None and r.n_events < edge.MIN_EVENTS:
                 num = f"{r.n_events} event{'s' if r.n_events != 1 else ''} · too few"
             edges.append((_SIDE_GLYPH[sd], lbl, kind, num, detail))
@@ -1847,7 +1847,8 @@ def render_footer():
     """, unsafe_allow_html=True)
 
 
-#: The signal screen's landing: the two sets and the record each rests on, then what a run shows.
+#: The signal screen's landing, in the family's three segments: Engines (the two sets and the record
+#: each rests on), Inputs & Scope, Run Outputs. Plain words first; a method's name only where it helps.
 _ENGINES = (
     ("P ▲ · Pull-back", "a strong stock on a short dip",
      "The trend tape — the 3-, 6- and 12-month move in units of the name's own risk — is at 1 or more, "
@@ -1878,7 +1879,7 @@ _OUTPUTS = (
 
 
 def render_landing_page():
-    """Cold start of the signal screen: what it shows, what it rests on, then Run."""
+    """Cold start of the signal screen: the claim, then Engines, Inputs & Scope and Run Outputs (Arthagati's three)."""
     st.markdown(
         """<div class="lede">
   <div class="lede-claim">Two events, the two that held up: a strong stock pulling back, and a name
@@ -1887,9 +1888,23 @@ def render_landing_page():
 </div>""",
         unsafe_allow_html=True,
     )
-    ui.render_section_header("The signals", "Two rules, each with the record behind it", icon="zap")
+    ui.render_section_header("Engines", "Two rules, each with the record behind it, and the study that "
+                             "re-tests both on the universe on screen.", icon="cpu")
     ui.render_system_grid(_ENGINES)
-    ui.render_section_header("What a run shows", "Three tabs, in reading order", icon="target")
+    ui.render_section_header("Inputs & Scope", "What the screen can be pointed at, the history each run reads, "
+                             "and the history the study tests on.", icon="database")
+    ui.render_kpi_strip([
+        {"label": "Universes", "value": str(len(UNIVERSE_OPTIONS)),
+         "subtext": f"{len(INDEX_LIST)} NSE index lists, US and global indexes, NSE ETFs, commodities, "
+                    "currencies, crypto and global macro"},
+        {"label": "History Per Run", "value": "~4.5y",
+         "subtext": "About 1,150 daily bars; P needs 300 before it can fire and L about 750, and every "
+                    "reading uses only the bars before it"},
+        {"label": "Edge Study", "value": f"~{_STUDY_YEARS}y",
+         "subtext": "Both sets re-tested on the universe on screen, against the same day's other names"},
+    ], max_cols=3, key="landing-coverage")
+    ui.render_section_header("Run Outputs", "Three views land on screen when a run finishes, one per tab.",
+                             icon="target")
     ui.render_outcome_grid(_OUTPUTS)
 
 
@@ -2344,9 +2359,20 @@ def _sect_row(ncols: int, color: str, label: str, meta: str = "") -> str:
             f'{m}</td></tr>')
 
 
+_SIGNED = re.compile(r"(?<![\w.])-(?=\d)")
+
+
+def _minus(markup: str) -> str:
+    """Signed numbers in a table's text and tooltips take the typographic minus (U+2212), as in
+    every family table; tags, styles and dates are left alone (a hyphen after a digit stays)."""
+    markup = re.sub(r">([^<]+)<", lambda m: ">" + _SIGNED.sub("\u2212", m.group(1)) + "<", markup)
+    return re.sub(r'title="([^"]*)"', lambda m: 'title="' + _SIGNED.sub("\u2212", m.group(1)) + '"', markup)
+
+
 def _html_doc(head_cells: str, rows: list, max_h: int, cols=None) -> str:
     """The iframe document every bespoke table uses — one shell, one set of tokens."""
     group, css = _cols_markup(cols) if cols else ("", "")
+    head_cells, body = _minus(head_cells), _minus("".join(rows))
     return f"""
     <!DOCTYPE html>
     <html>
@@ -2358,7 +2384,7 @@ def _html_doc(head_cells: str, rows: list, max_h: int, cols=None) -> str:
         <table{' class="cols"' if cols else ''}>
             {group}
             <thead><tr>{head_cells}</tr></thead>
-            <tbody>{"".join(rows)}</tbody>
+            <tbody>{body}</tbody>
         </table>
     </div>
     </body>
@@ -2678,7 +2704,7 @@ def _render_system_data_tab(results_df, analysis_date, universe=None, selected_i
                                               selected_index=selected_index,
                                               dates=analysis_date, ext="xlsx"),
             mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-            width='stretch', key="sysdata_dl_full",
+            width='stretch', key="sysdata_dl_full", on_click="ignore",
             help=(f"All {len(results_df)} symbols with every computed column, and a Legend "
                   "sheet defining each one."),
         )
@@ -2690,7 +2716,7 @@ def _render_system_data_tab(results_df, analysis_date, universe=None, selected_i
                                               selected_index=selected_index,
                                               dates=analysis_date, ext="xlsx"),
             mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-            width='stretch', key="sysdata_dl_buy", disabled=len(buy_df) == 0,
+            width='stretch', key="sysdata_dl_buy", on_click="ignore", disabled=len(buy_df) == 0,
             help=f"{len(buy_df)} symbols firing P ▲ on this bar.",
         )
     with dl3:
@@ -2701,7 +2727,7 @@ def _render_system_data_tab(results_df, analysis_date, universe=None, selected_i
                                               selected_index=selected_index,
                                               dates=analysis_date, ext="xlsx"),
             mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-            width='stretch', key="sysdata_dl_sell", disabled=len(sell_df) == 0,
+            width='stretch', key="sysdata_dl_sell", on_click="ignore", disabled=len(sell_df) == 0,
             help=f"{len(sell_df)} symbols firing L ▼ on this bar.",
         )
 
@@ -2856,9 +2882,12 @@ def main():
     """The app: the rail, then the mode's page. The Ranked Book loads itself; the signal screen runs on
     the rail's button (the Edge Study first, then the screen) and re-renders from session state."""
     is_first_render = not st.session_state.get("_first_render_done")
-    if not is_first_render:      # entrance animations play once, not on every rerun
-        st.markdown("<style>.metric-card, .system-card, .system-spec { animation: none !important; }</style>",
-                    unsafe_allow_html=True)
+    # Entrance animations play once, not on every rerun. The slot is written on every run, the first
+    # one too, so the page keeps one shape: an element that appeared only from the second run would
+    # shift everything below it, and the tab bars would rebuild on their first tab.
+    st.markdown("<style></style>" if is_first_render else
+                "<style>.metric-card, .system-card, .system-spec { animation: none !important; }</style>",
+                unsafe_allow_html=True)
     st.session_state["_first_render_done"] = True
     capture_library_output()
     console.banner("Sanket", VERSION, "Ranked book · signals", {"Signals": eng.TRIGGER_PROSE})
@@ -2869,13 +2898,28 @@ def main():
 
     # ── The Ranked Book: its own data and record; it loads on open ──
     if mode == RV.MODE:
-        if sbs.run_clicked:
+        # Served from the hour's build when there is one; otherwise built here, on the family's
+        # progress card, and traced in the console like any run (a first open is a run too).
+        _L = RV.cached(force=bool(sbs.run_clicked))
+        if _L is None:
             console.header("Sanket · Ranked book", VERSION)
-        with st.spinner("Ranking the NSE top 500…"):
-            _L = RV.load(force=bool(sbs.run_clicked))
-        if sbs.run_clicked:
-            console.item("Book", f"{_L['engine'].books()[-1]['sig']:%d %b %Y} · NSE data to {_L['last_session']:%d %b %Y}")
-            console.end_run(None)
+            console.main_header("Run inputs", {"Universe": "NSE top 500", "Book": "20 names, monthly",
+                                               "Trigger": "Refresh book" if sbs.run_clicked else "opened"})
+            _slot = st.empty()
+            try:
+                _L = RV.compute(progress=lambda pct, label, sub="": progress_bar(_slot, pct, label, sub))
+            except Exception:
+                _slot.empty()
+                console.end_run("FAILED")     # the run closes in the terminal; the page shows the error
+                raise
+            _bk = _L["engine"].books()
+            console.item("NSE data", f"bundle to {_L['bundle_last']:%d %b %Y} · {_L['fetched']} session(s) "
+                                     f"fetched · latest {_L['last_session']:%d %b %Y}")
+            console.item("Book", f"ranked {_bk[-1]['sig']:%d %b %Y}" if _bk else "no month ranked yet")
+            if _L.get("fetch_error"):
+                console.warning(f"NSE unreachable: {_L['fetch_error']}")
+            console.end_run(None)          # a fetch failure is a counted warning; the bundle still ranks
+            _slot.empty()
         st.session_state["active_universe"], st.session_state["active_timeframe"] = "NSE top 500", "Daily"
         RV.command_bar(_L)
         ui.render_notice_rail(RV.notices(_L))

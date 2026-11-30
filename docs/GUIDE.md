@@ -33,6 +33,11 @@ months. To start, buy the 20 holdings shown in equal amounts.
 73% in 2008, and it was only slightly ahead of the market in 2022–26. Size it as a part of your equity,
 for years. No stops: v18 tested 76 exit rules and none improved it.
 
+**Loading.** The book is built once an hour and shared by every reader: the record, then any NSE
+sessions published since the bundle, the ranking, then the 20 names carried forward. The first open
+in an hour (or **Refresh book**) shows that build on the progress card, phase by phase, and writes it
+to the terminal as a run; every other open is served the hour's book at once.
+
 ## The Signal Screen
 
 A universe on one date: pick it in the rail and **Run screen**. Each name's daily bars go through
@@ -117,6 +122,19 @@ disagree about which appearance is active.
 
 **Streamlit is pinned exactly at 1.52.2.** It is a UI contract, not a dependency with a floor —
 see the note in `requirements.txt`.
+
+**What the family settled, and Sanket follows.**
+
+| Behaviour | How |
+|:---|:---|
+| One stylesheet block | The fidelity block at the end of `theme.css` is byte-identical in every member; Sanket's own rules sit above it |
+| Landing | Every cold start reads the same three segments: **Engines**, **Inputs & Scope**, **Run Outputs** |
+| Progress | One card, phased and monotonic, for every build (the Edge Study and the screen; the Ranked Book's data, ranking and book); no spinners |
+| Console | One run block per build: inputs, timed phases, the result, warnings counted |
+| Tabs | A control inside a tab (the Universe search, the Record's switch, your holdings) reruns the page on that tab; downloads do not rerun at all |
+| Numbers | Signed figures carry the typographic minus (−1.23%, not -1.23%), in tables, cards and hovers |
+| Hovers | A unified hover's header carries the date once; each line carries its value and unit |
+| Inputs | Every field, the holdings box included, is a token well on Paper and Slate alike |
 
 ### The type contract
 

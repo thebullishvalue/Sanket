@@ -10,6 +10,7 @@ for short; "the book" for the 20 names; "the top 100" for the broad rule.
 """
 from __future__ import annotations
 
+import threading
 
 import numpy as np
 import pandas as pd
@@ -31,16 +32,52 @@ def _now_ist() -> pd.Timestamp:
     return pd.Timestamp.now(tz="Asia/Kolkata").tz_localize(None)
 
 
-@st.cache_resource(ttl=3600, show_spinner=False)
-def _load(key: str) -> dict:
-    return RK.live(fetch=True)
+# The live book, shared by every session and rebuilt at most hourly (NSE publishes once a day).
+# A plain process-wide dict rather than st.cache_resource: the build draws a progress card, and a
+# cached function that draws into a slot made outside it cannot be replayed on the next hit.
+_BOOK: dict = {}
+_BOOK_LOCK = threading.Lock()
 
 
-def load(force: bool = False) -> dict:
-    """The live book, recomputed at most hourly (NSE publishes once a day)."""
-    if force:
-        _load.clear()
-    return _load(_now_ist().strftime("%Y-%m-%d %H"))
+def _hour() -> str:
+    return _now_ist().strftime("%Y-%m-%d %H")
+
+
+def cached(force: bool = False) -> "dict | None":
+    """This hour's book if it is built (and not being refreshed), else None."""
+    with _BOOK_LOCK:
+        if force:
+            _BOOK.clear()
+        return _BOOK.get(_hour())
+
+
+def compute(progress=None) -> dict:
+    """Build the live book now, with a phase-by-phase console trace; `progress(pct, label, sub)` draws the card."""
+    from logger import console
+    from ui.theme import _phase_of
+    cur = {"phase": None}
+
+    def step(pct, label, sub=""):
+        if progress:
+            progress(pct, label, sub)
+        n, total, phase = _phase_of(label, pct)
+        if phase != cur["phase"]:
+            if cur["phase"]:
+                console.end_phase(cur["phase"])
+            console.start_phase(phase, n, total)
+            cur["phase"] = phase
+        if label != "Fetching NSE sessions" or " of " not in sub:     # one line per phase, not per weekday
+            console.detail(f"{label} · {sub}" if sub else label)
+
+    L = RK.live(fetch=True, progress=step)
+    if cur["phase"]:
+        console.end_phase(cur["phase"])
+    if progress:
+        progress(100, "Book ready", f"ranked {L['engine'].books()[-1]['sig']:%d %b %Y}" if L["engine"].books() else "")
+    with _BOOK_LOCK:
+        _BOOK.clear()
+        _BOOK[_hour()] = L
+    return L
 
 
 # ── formatting ────────────────────────────────────────────────────────────────
@@ -113,6 +150,14 @@ def notices(L: dict) -> list:
 
 
 # ── the mode ──────────────────────────────────────────────────────────────────
+_TAB_KEY = "_ranks_tab"
+
+
+def _stay(i: int):
+    """on_change for a control in tab ``i``: the rerun it starts reopens tab ``i``."""
+    return lambda: st.session_state.__setitem__(_TAB_KEY, i)
+
+
 def render(L: dict) -> None:
     E = L["engine"]
     bk = E.books()
@@ -122,7 +167,12 @@ def render(L: dict) -> None:
     book, entered, left = E.changes()
     prov = E.rank(E.latest)
     names = L["names"]
-    tabs = st.tabs(["Book · 20", f"Top {len(book)}", f"Universe · {len(prov) if prov is not None else 0}", "Record"])
+    labels = ["Book · 20", f"Top {len(book)}", f"Universe · {len(prov) if prov is not None else 0}", "Record"]
+    # st.tabs keeps no state on the server, so a rerun that rebuilds the tab bar
+    # opens the first tab. A control inside a tab names its tab on change, and
+    # that one rerun opens there instead.
+    want = st.session_state.pop(_TAB_KEY, None)
+    tabs = st.tabs(labels, default=labels[want] if isinstance(want, int) and 0 <= want < len(labels) else None)
     with tabs[0]:
         _book20_tab(L, E, bk[-1], names)
     with tabs[1]:
@@ -235,7 +285,8 @@ def _universe_tab(E, book, prov, names, in_book: set) -> None:
     ui.render_section_header("The NSE top 500 today",
                              f"Every member ranked as of {E.P.dates[E.latest]:%d %b %Y} · provisional until the month's last session",
                              icon="list", accent="violet")
-    q = st.text_input("Find", key="ranks_find", placeholder="Symbol or company", label_visibility="collapsed")
+    q = st.text_input("Find", key="ranks_find", placeholder="Symbol or company", label_visibility="collapsed",
+                      on_change=_stay(2))
     v = prov.assign(company=prov["id"].map(names).fillna(""))
     if q:
         m = v["symbol"].str.contains(q, case=False, regex=False) | v["company"].str.contains(q, case=False, regex=False)
@@ -253,7 +304,7 @@ def _universe_tab(E, book, prov, names, in_book: set) -> None:
 
 def _record_tab(L: dict) -> None:
     pick = st.segmented_control("Book", ["Book · 20", "Top 100"], default="Book · 20", key="ranks_rec_pick",
-                                label_visibility="collapsed") or "Book · 20"
+                                label_visibility="collapsed", on_change=_stay(3)) or "Book · 20"
     if pick == "Book · 20" and L.get("book") is not None:
         _record20(L["book"]["record"])
         return
@@ -281,11 +332,15 @@ def _record_tab(L: dict) -> None:
         g = rec[rec["period"] == p]
         if len(g):
             fig.add_vrect(x0=g["entry"].min(), x1=g["exit"].max(), fillcolor=chart_rgba(col, 0.07), line_width=0, layer="below")
+    # Hover values are finished strings (unit, typographic minus) in customdata: the theme keeps a
+    # customdata template, and the unified header already carries the month.
     fig.add_trace(go.Scatter(x=rec["exit"], y=100 * cum, mode="lines", name="Cumulative excess",
                              line=dict(color=chart_color("emerald"), width=2),
-                             hovertemplate="%{x|%b %Y} · %{y:.1f}%<extra></extra>"))
+                             customdata=[_num(v, 1, True) + "%" if np.isfinite(v) else "—" for v in 100 * cum],
+                             hovertemplate="Cumulative excess · %{customdata}<extra></extra>"))
     fig.add_hline(y=0, line=dict(color=chart_rgba("slate", 0.6), width=1, dash="dot"))
     fig.update_layout(title="", height=340, hovermode="x unified", showlegend=False, yaxis=dict(ticksuffix="%"))
+    fig.update_xaxes(hoverformat="%b %Y")       # the unified header carries the month; the line, the value
     apply_chart_theme(fig)
     fig.update_layout(showlegend=False)         # one line, named by its panel; the theme turns legends on
     ui.render_chart_panel(fig, key="ranks-record", context="cumulative net excess over the equal-weight NSE top 500",
@@ -384,7 +439,7 @@ def _book20_tab(L: dict, E, last: dict, names: pd.Series) -> None:
                              "says what to sell and buy this month", icon="briefcase", accent="cyan")
     qp = st.query_params.get("hold", "")
     txt = st.text_area("Symbols", value=qp, key="ranks_my_hold", placeholder="e.g. SSWL, CUPID, WELCORP …",
-                       label_visibility="collapsed", height=80)
+                       label_visibility="collapsed", height=80, on_change=_stay(0))
     syms = [x.strip().upper() for x in txt.replace("\n", ",").replace(" ", ",").split(",") if x.strip()]
     if ",".join(syms) != qp:
         st.query_params["hold"] = ",".join(syms)
@@ -435,11 +490,13 @@ def _record20(rec: pd.DataFrame) -> None:
         g = rec[rec["period"] == p]
         if len(g):
             fig.add_vrect(x0=g["entry"].min(), x1=g["exit"].max(), fillcolor=chart_rgba(col, 0.07), line_width=0, layer="below")
-    fig.add_trace(go.Scatter(x=rec["exit"], y=np.cumprod(1 + rec["ret"]), mode="lines", name="The book",
-                             line=dict(color=chart_color("emerald"), width=2), hovertemplate="%{x|%b %Y} · ×%{y:.2f}<extra>Book</extra>"))
-    fig.add_trace(go.Scatter(x=rec["exit"], y=np.cumprod(1 + rec["bench"]), mode="lines", name="Equal-weight top 500",
-                             line=dict(color=chart_color("slate"), width=1.5), hovertemplate="%{x|%b %Y} · ×%{y:.2f}<extra>Top 500</extra>"))
+    for col, name, short, color, w in (("ret", "The book", "The book", "emerald", 2),
+                                       ("bench", "Equal-weight top 500", "Top 500", "slate", 1.5)):
+        g = np.cumprod(1 + rec[col].to_numpy(float))
+        fig.add_trace(go.Scatter(x=rec["exit"], y=g, mode="lines", name=name, line=dict(color=chart_color(color), width=w),
+                                 customdata=[f"×{v:.2f}" for v in g], hovertemplate=short + " · %{customdata}<extra></extra>"))
     fig.update_layout(title="", height=360, hovermode="x unified")
+    fig.update_xaxes(hoverformat="%b %Y")
     apply_chart_theme(fig)
     ticks = [0.25, 0.5, 1, 2, 5, 10, 20, 50, 100]
     fig.update_yaxes(type="log", tickvals=ticks, ticktext=[f"×{t:g}" for t in ticks], title=None)
