@@ -94,7 +94,7 @@ edge.py             measured expectancy: event study, scored against peers, bloc
 logger.py           the family console: structured terminal logging
 ui/                 theme.py · theme.css · components.py (the family design system)
 docs/               the guide, the architecture and its evidence, the release notes
-studies/            the audits and labs behind every design decision (v9_lab … v13_lab)
+studies/            the audits and labs behind every design decision (v9_lab … v14_positioning)
 ```
 
 The **regime engine** (HMM + GARCH + CUSUM) and the **order-flow layer** (inferred delta, CVD,
