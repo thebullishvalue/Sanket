@@ -45,3 +45,4 @@ openpyxl>=3.1.0
 
 # ── Terminal Coloring ─────────────────────────────────────────
 colorama>=0.4.6
+pyarrow>=14.0
