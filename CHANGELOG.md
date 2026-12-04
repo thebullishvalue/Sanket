@@ -9,6 +9,17 @@ Entries read `[version] · date — release title`.
 
 ---
 
+## [v12.0.3] · 2026-12-04
+### Every number signed with a minus
+- **Every signed number carries the typographic minus** (−0.97, not -0.97), as the family writes them. It
+  is applied where numbers reach the screen rather than at each f-string that makes one: Streamlit's
+  markdown (`ui.theme.typographic_minus`, installed once; HTML-aware: only text and title tooltips change,
+  never a style or script, never a hyphen after a digit or letter, so dates and tickers keep theirs)
+  and the chart panel (hover values, bar and heatmap text, legend names, annotations; a hover field
+  Plotly would print with a hyphen is formatted in Python instead). Tables have had it since 12.0.1.
+
+---
+
 ## [v12.0.2] · 2026-12-01
 ### A panel title keeps its words
 - A short title beside a long context shrank with it, so on a phone and an
