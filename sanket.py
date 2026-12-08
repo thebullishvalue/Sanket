@@ -73,7 +73,7 @@ st.set_page_config(
     initial_sidebar_state="auto",
 )
 
-VERSION = "v12.0.3"
+VERSION = "v12.0.4"
 
 
 # Bumped whenever the engine's OUTPUT changes for inputs that are otherwise identical.
@@ -2157,10 +2157,13 @@ def _side_palette(side: str) -> dict:
             "header_bg": t["header_a"], "mark": "▼", "label": "SHORT"}
 
 
-def _signed_color(value: float, pos: str = "", neg: str = "") -> str:
-    """Green for non-negative, red for negative (or supplied overrides)."""
+def _signed_color(value: float, pos: str = "", neg: str = "", dp: int = 2) -> str:
+    """Green for a gain, red for a loss (or supplied overrides), and neutral for a value that shows as
+    zero at ``dp`` places (every caller prints two): +0.004 printed "0.00" took the gain colour."""
     t = ui.table_tokens()
-    return (pos or t["emerald"]) if value >= 0 else (neg or t["rose"])
+    if round(float(value), dp) == 0:
+        return t["ink_tertiary"]
+    return (pos or t["emerald"]) if value > 0 else (neg or t["rose"])
 
 
 def _dash_cell() -> str:
@@ -2360,12 +2363,14 @@ def _sect_row(ncols: int, color: str, label: str, meta: str = "") -> str:
 
 
 _SIGNED = re.compile(r"(?<![\w.])-(?=\d)")
+#: A printed zero carries no sign ("+0.00%" -> "0.00%"), as it takes no colour.
+_ZERO_SIGN = re.compile(r"(?<![\w.])[+\u2212-](0(?:\.0+)?)(?![\d.])")
 
 
 def _minus(markup: str) -> str:
     """Signed numbers in a table's text and tooltips take the typographic minus (U+2212), as in
     every family table; tags, styles and dates are left alone (a hyphen after a digit stays)."""
-    markup = re.sub(r">([^<]+)<", lambda m: ">" + _SIGNED.sub("\u2212", m.group(1)) + "<", markup)
+    markup = re.sub(r">([^<]+)<", lambda m: ">" + _ZERO_SIGN.sub(r"\1", _SIGNED.sub("\u2212", m.group(1))) + "<", markup)
     return re.sub(r'title="([^"]*)"', lambda m: 'title="' + _SIGNED.sub("\u2212", m.group(1)) + '"', markup)
 
 
