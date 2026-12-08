@@ -9,6 +9,15 @@ Entries read `[version] · date — release title`.
 
 ---
 
+## [v12.0.4] · 2026-12-08
+### Zero reads as zero
+- A table coloured a signed cell by its unrounded value: +0.004 printed as 0.00 took the gain colour, and a
+  column of zeros could read as a split between gains and losses (Pragyam's Style Attribution showed one). A
+  cell that shows zero now takes no colour and no sign ("−0.00" is "0.00", "+0.0%" is "0.0%"): in the shared
+  table, and in the signal and watchlist tables, whose sign colour is neutral for a value that prints as 0.00.
+
+---
+
 ## [v12.0.3] · 2026-12-04
 ### Every number signed with a minus
 - **Every signed number carries the typographic minus** (−0.97, not -0.97), as the family writes them. It
