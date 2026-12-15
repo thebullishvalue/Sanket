@@ -9,6 +9,20 @@ Entries read `[version] · date — release title`.
 
 ---
 
+## [v12.0.8] · 2026-12-15
+### Legends under the chart
+- Legends stay under the chart on a phone. A legend was placed a fixed distance under the axis, in a 58px
+  strip that holds one row. When it wrapped to two or three rows (a phone, and above all a phone turned to
+  landscape) Plotly pulled it back inside the figure, over the lowest pane and its dates, and after a turn it
+  kept the room it had made at the old width. It now stands on the figure's bottom edge, and Plotly keeps room
+  for every row it is drawn with, at every width and after every turn: one row sits where it did, just under
+  the dates; more rows take their height from the plot.
+- No room kept for an x title that is not there. Every chart without an x title was given an empty one, and
+  Plotly keeps about 40px under the axis for any title but its own default, an empty one too. That room is
+  gone: a chart ends under its dates as its margin says, and a legend sits just under them.
+
+---
+
 ## [v12.0.7] · 2026-12-15
 ### One input set across the family
 - Each app styled only the inputs it used, and any other input fell to Streamlit's static dark base: a
