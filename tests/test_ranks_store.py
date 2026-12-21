@@ -1,0 +1,110 @@
+"""ranks_store: the Ranked Book's append-only data store, and the guard on the nightly commit."""
+import os, subprocess, sys
+from pathlib import Path
+
+import numpy as np, pandas as pd, pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+import ranks_store as store              # noqa: E402
+
+D = pd.bdate_range("2026-01-01", periods=80)
+
+
+def day(d, rows):
+    """nse_eq.session-like rows: (id, symbol, value, ret)."""
+    return pd.DataFrame([dict(date=d, id=i, symbol=s, name=f"{s} LTD", ret=r, value=v, close=100.0,
+                              openr=1.0, highr=1.01, lowr=0.99) for i, s, v, r in rows])
+
+
+@pytest.fixture
+def root(tmp_path):
+    panel = pd.DataFrame({"date": np.repeat(D[:60], 2), "id": ["INE000A01011", "INE000B01011"] * 60,
+                          "ret": np.float32(0.01), "value": np.float32(1e8), "close": np.float32(100)})
+    base = pd.DataFrame({"id": ["INE000A01011", "INE000B01011"], "nh0": [300, 10], "symbol": ["ABC", "XYZ"], "name": ["ABC LTD", "XYZ LTD"]})
+    store.migrate(panel, base, tmp_path)
+    return tmp_path
+
+
+def history(root):
+    p, b = store.load(root)
+    return b.set_index("id")["nh0"].add(p[p["ret"].notna()].groupby("id").size(), fill_value=0)
+
+
+def test_migrate_round_trip(root):
+    p, b = store.load(root)
+    assert len(p) == 120 and set(p["id"]) == {"INE000A01011", "INE000B01011"}
+    assert dict(zip(b["id"], b["nh0"])) == {"INE000A01011": 300, "INE000B01011": 10}
+    assert len(store.stored(root)) == 60
+
+
+def test_append_is_once_and_counts_thin_stocks(root):
+    new = day(D[60], [("INE000A01011", "ABC", 1e8, 0.02), ("INE000T01011", "TINY", 1e4, 0.03)])
+    assert store.append(new, root, log=lambda m: None) == [D[60]]
+    assert store.append(new, root, log=lambda m: None) == []                   # held already: nothing written
+    p, b = store.load(root)
+    assert "INE000T01011" not in set(p["id"])                                    # thin: kept only as a count
+    assert b.set_index("id").loc["INE000T01011", "nh0"] == 1
+    assert b.set_index("id").loc["INE000T01011", "symbol"] == "TINY"             # its name is known (names ledger)
+    assert history(root)["INE000A01011"] == 300 + 61
+
+
+def test_a_stock_trading_enough_today_is_kept_in_full(root):
+    store.append(day(D[60], [("INE000N01011", "NEW", 2e7, 0.01)]), root, log=lambda m: None)
+    p, _ = store.load(root)
+    assert "INE000N01011" in set(p["id"])
+
+
+def test_a_stored_file_is_never_rewritten(root):
+    with pytest.raises(FileExistsError):
+        store._write(pd.DataFrame(columns=store.SCHEMA.names), store._sess(root, D[0]), store.SCHEMA)
+
+
+def test_roll_drops_whole_months_and_keeps_history_exact(root):
+    before = history(root)
+    gone = store.roll(root, keep=30, log=lambda m: None)
+    assert gone and len(store.stored(root)) >= 30
+    assert all(store.stored(root)[0].to_period("M") > pd.Period(m) for m in gone)
+    assert history(root).equals(before)
+
+
+def test_a_recorded_split_survives_its_old_rows_leaving(root):
+    store.append(day(D[60], [("INE000A01029", "ABC", 1e8, 0.01), ("INE000B01011", "XYZ", 1e8, 0.01)]), root, log=lambda m: None)
+    store.record_aliases({"INE000A01029": "INE000A01011"}, root, D[60], log=lambda m: None)
+    assert store.record_aliases({"INE000A01029": "INE000A01011"}, root, D[61], log=lambda m: None) == 0
+    before = history(root)["INE000A01011"]
+    store.roll(root, keep=20, log=lambda m: None)
+    h = history(root)
+    assert "INE000A01029" not in h.index and h["INE000A01011"] == before == 300 + 61
+    p, b = store.load(root)
+    assert set(p["id"]) == {"INE000A01011", "INE000B01011"}
+
+
+def _git(cwd, *a):
+    return subprocess.run(["git", "-c", "user.email=t@t", "-c", "user.name=t", *a], cwd=cwd, check=True, capture_output=True, text=True)
+
+
+def test_guard_refuses_a_rewritten_session_and_passes_a_normal_night(tmp_path):
+    _git(tmp_path, "init", "-q")
+    s = tmp_path / "data" / "ranks" / "sessions" / "2026"
+    s.mkdir(parents=True)
+    (s / "2026-01-01.parquet").write_bytes(b"x" * 1000)
+    _git(tmp_path, "add", "-A")
+    _git(tmp_path, "commit", "-qm", "init")
+    guard = [sys.executable, str(ROOT / "scripts" / "check_bundle_growth.py")]
+    (s / "2026-01-02.parquet").write_bytes(b"y" * 50_000)                          # a normal night: one new session
+    _git(tmp_path, "add", "-A")
+    assert subprocess.run(guard, cwd=tmp_path, capture_output=True).returncode == 0
+    _git(tmp_path, "commit", "-qm", "night")
+    (s / "2026-01-01.parquet").write_bytes(b"z" * 1000)                            # a stored session rewritten
+    _git(tmp_path, "add", "-A")
+    r = subprocess.run(guard, cwd=tmp_path, capture_output=True, text=True)
+    assert r.returncode == 1 and "append-only" in r.stdout
+    _git(tmp_path, "reset", "-q", "--hard")
+    big = tmp_path / "data" / "ranks" / "panel.parquet"                             # the old way: a big file rewritten
+    big.write_bytes(b"a" * 2_000_000)
+    _git(tmp_path, "add", "-A")
+    _git(tmp_path, "commit", "-qm", "big")
+    big.write_bytes(b"b" * 2_000_000)
+    _git(tmp_path, "add", "-A")
+    assert subprocess.run(guard, cwd=tmp_path, capture_output=True).returncode == 1

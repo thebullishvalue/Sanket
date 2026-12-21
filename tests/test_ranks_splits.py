@@ -55,7 +55,7 @@ def test_new_session_on_the_new_isin_joins_a_joined_bundle():
     assert alias == {"INE000A01029": "INE000A01011"} and set(p["id"]) == {"INE000A01011"} and len(b) == 1
 
 
-@pytest.mark.skipif(not (RK.DATA / "panel.parquet").exists(), reason="no bundle")
+@pytest.mark.skipif(not RK.store.exists(RK.DATA), reason="no bundle")
 def test_mcx_ranks_with_its_history_after_its_2026_split():
     L = RK.live(fetch=False)
     E = L["engine"]

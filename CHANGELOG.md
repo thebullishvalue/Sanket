@@ -9,6 +9,27 @@ Entries read `[version] · date — release title`.
 
 ---
 
+## [v12.1.1] · 2026-12-22
+### The Ranked Book's data stops growing the repository
+- The bundle was one parquet file the nightly refresh rewrote, so every nightly commit added a full copy to git's
+  history: 16 copies, 200 MB, in its first three weeks, on course for about 4 GB a year. It now lives in an
+  append-only store (`ranks_store`, `data/ranks/sessions/`): one file per session, written once and never changed,
+  so a night adds only that session (~50-70 KB). Thin stocks are kept as a count of their returns, so every stock's
+  "252 sessions of history" stays exact; small ledgers carry name changes, splits found (so a split stock stays one
+  stock after its old ISIN's rows leave the window), and the months that leave the three-year window.
+- **A guard on the nightly commit** (`scripts/check_bundle_growth.py`, in the workflow before `git commit`): it refuses
+  a commit that rewrites a stored file, rewrites any other file over 512 KB, or adds more than 3 MB. A change that
+  would bring the growth back fails the job instead of landing.
+- Checked against the old pipeline: the 18 Dec bundle moved into the store and refreshed to 21 Dec gives the same top
+  500, ranks and scores at every month-end shown, the same monthly record (to 1e-17), the same holdings and the same
+  trades; dropping eight months from the window leaves every stock's count of history and the latest rankings
+  unchanged. 18 tests pass, 7 of them new.
+- The repository's history was rewritten once to remove the old bundle's copies (`data/ranks/panel.parquet` in every
+  past commit; nothing else changed). A clone made before it needs `git fetch` and `git reset --hard origin/main`;
+  past commits no longer carry that file, so checking one out does not run the Ranked Book.
+
+---
+
 ## [v12.1.0] · 2026-12-22
 ### The R3 shadow: a second ranking, recorded out of sample
 - v29 tested ranking the NSE top 500 on momentum 6-1, residual momentum and Sanket's trend tape together (R3). It

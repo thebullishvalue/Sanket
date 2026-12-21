@@ -1,6 +1,7 @@
 """One-off: add open, high and low (as ratios to the close, nse_eq.ratios, stored as basis points: ranks.OHLC) to the
 Ranked Book's bundle for the sessions it already holds, so the nightly refresh can compute the trend tape from the start. Sessions fetched after this carry
-them from nse_eq.session itself.
+them from nse_eq.session itself. (Written for the single-file bundle, data/ranks/panel.parquet, which v12.1.1
+replaced with the append-only store ranks_store; it was run once, on 21 Dec 2026, before that.)
 
     SANKET_STORE=<dir with eq/YYYYMMDD.parquet, studies/v15_ranks/fetch.py's archive> python3 studies/v29_rank_trend/backfill_ohlc.py
 

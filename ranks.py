@@ -212,9 +212,11 @@ class Engine:
 # ── the data: a bundle in the repo, refreshed nightly, plus any session NSE published after it ─────────────────────
 from pathlib import Path   # noqa: E402
 
+import ranks_store as store        # noqa: E402  (the append-only store the bundle lives in)
+
 DATA = Path(__file__).resolve().parent / "data" / "ranks"
-KEEP_SESSIONS = 760                # three years: the 252-session window, its 126-session lead-in, and the months shown
-PRUNE_VALUE = 5e6                  # a stock whose median traded value is under ₹50 lakh is nowhere near the top 500
+KEEP_SESSIONS = store.KEEP_SESSIONS
+PRUNE_VALUE = store.PRUNE_VALUE
 
 
 OHLC = ("open_bp", "high_bp", "low_bp")   # open, high and low over the close (nse_eq.ratios), stored as whole basis
@@ -229,12 +231,9 @@ def to_bp(x) -> pd.Series:
 
 def load_bundle(data: Path = DATA) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     """(panel rows: date, id, ret, value, close, open_bp, high_bp, low_bp; base: id, nh0, symbol, name; record: the
-    study's monthly book)."""
-    panel = pd.read_parquet(data / "panel.parquet")
+    study's monthly book). The sessions come from the append-only store (ranks_store)."""
+    panel, base = store.load(data)
     panel["date"] = pd.to_datetime(panel["date"])
-    base = pd.read_parquet(data / "base.parquet")
-    if "name" not in base:
-        base["name"] = ""
     record = pd.read_parquet(data / "record.parquet")
     return panel, base, record
 
@@ -317,24 +316,6 @@ def extend(panel: pd.DataFrame, base: pd.DataFrame, new: pd.DataFrame) -> tuple[
     return panel, b.reset_index()
 
 
-def trim(panel: pd.DataFrame, base: pd.DataFrame, keep: int = KEEP_SESSIONS) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Keep the last `keep` sessions and the stocks that were ever liquid enough to matter in them. Every return
-    dropped is counted into its stock's nh0, so a stock's history (252 sessions to enter the universe) stays exact."""
-    dates = np.sort(panel["date"].unique())
-    drop = panel["date"] < dates[-keep] if len(dates) > keep else pd.Series(False, index=panel.index)
-    # thin = never liquid anywhere in the window: its 126-session median value never reached the bar, so it was never
-    # near a top-500 universe and dropping it changes no book, past or present
-    V = panel.pivot_table(index="date", columns="id", values="value", aggfunc="last").sort_index()
-    peak = V.rolling(MEDV_WIN, min_periods=MEDV_MIN).median().max()
-    thin = set(peak[~(peak >= PRUNE_VALUE)].index)
-    drop |= panel["id"].isin(thin)
-    gone = panel[drop & panel["ret"].notna()].groupby("id").size()
-    b = base.set_index("id")
-    b.loc[gone.index, "nh0"] = b.loc[gone.index, "nh0"] + gone
-    b.index.name = "id"
-    return panel[~drop].reset_index(drop=True), b.reset_index()
-
-
 def live(fetch: bool = True, today: "pd.Timestamp | None" = None, data: Path = DATA, progress=None) -> dict:
     """The engine on the bundle plus every session NSE has published since, and the record to date.
 
@@ -382,7 +363,7 @@ def live(fetch: bool = True, today: "pd.Timestamp | None" = None, data: Path = D
             r20 = pd.concat([r20, b20["record"][b20["record"]["sig"] > r20["sig"].max()]], ignore_index=True)
         b20["record"] = r20
         book = b20
-    return dict(engine=E, record=rec, names=names, bundle_last=last, fetched=fetched, fetch_error=error,
+    return dict(engine=E, record=rec, names=names, bundle_last=last, fetched=fetched, fetch_error=error, panel=panel,
                 last_session=E.P.dates[-1], book=book)
 
 

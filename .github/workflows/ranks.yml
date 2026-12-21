@@ -1,4 +1,5 @@
-# The ranked book's data: append each NSE session to data/ranks after the evening files are out (22:05 IST, Mon-Fri).
+# The ranked book's data: store each NSE session in data/ranks after the evening files are out (22:05 IST, Mon-Fri).
+# The store is append-only (ranks_store); check_bundle_growth.py refuses a commit that rewrites it or grows history fast.
 # The app fetches anything newer itself, so a missed run costs a few seconds, not a stale book.
 name: Ranked book data
 
@@ -20,9 +21,10 @@ jobs:
           python-version: "3.12"
       - run: pip install "pandas>=2.1" "numpy>=1.24" "pyarrow>=14" "requests>=2.31"
       - run: python scripts/refresh_ranks.py
-      - name: Commit the bundle if it changed
+      - name: Commit the new sessions if any
         run: |
           git config user.name "sanket-data"
           git config user.email "sanket-data@users.noreply.github.com"
           git add data/ranks
+          python scripts/check_bundle_growth.py
           git diff --cached --quiet || (git commit -m "Ranked book data: NSE sessions to $(date -u +%Y-%m-%d)" && git push)

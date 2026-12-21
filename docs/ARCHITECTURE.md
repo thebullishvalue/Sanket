@@ -35,8 +35,12 @@ yfinance daily OHLC ────► │ ledger.py: risk σ · trend tape T · le
   500 after 0.80% round-trip costs, t = 2.20 (split stocks joined, v12.0.11), positive in both halves;
   worst fall 32% (73% in 2008).
 - **Data**: NSE's own end-of-day files (cm bhavcopy, UDiFF), keyed by ISIN, survivorship-free. The app
-  ships a 760-session bundle (close, return, traded value, and open/high/low as basis points from the
-  close); `scripts/refresh_ranks.py` appends sessions nightly and `ranks.live()` fetches any published since.
+  ships about three years of sessions (close, return, traded value, and open/high/low as basis points from
+  the close) in an append-only store (`ranks_store`, `data/ranks/sessions/`): one file per session, written
+  once and never changed, with small ledgers for names, recorded splits and months that left the window.
+  `scripts/refresh_ranks.py` adds sessions nightly and `ranks.live()` fetches any published since. A night
+  adds ~50-70 KB to the repository's history; `scripts/check_bundle_growth.py` refuses a nightly commit that
+  rewrites a stored file or adds more than a few MB (the single-file bundle it replaced cost 12-16 MB a night).
 - **The R3 shadow** (`ranks.update_shadow`, studies/v29_rank_trend): at each month-end from 31 Dec 2026
   the nightly refresh reads the trend tape (`engine.add_features`) of the top 500 from the bundle
   (`data/ranks/r3_tape.parquet`), ranks on momentum 6-1, residual momentum and the tape (R3), and appends

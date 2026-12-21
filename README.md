@@ -68,6 +68,7 @@ until the date rolls.
 ```
 sanket.py           Streamlit entry point: the rail, the two modes, the signal screen's pages
 ranks.py            the Ranked Book's rule, live: universe, ranks, books, record, the bundle
+ranks_store.py      the bundle on disk: an append-only store, one file per session, so git history grows with the data
 ranks_view.py       the Ranked Book mode: Book · 20 · Top 100 · Universe · 500 · Record
 nse_eq.py           NSE's end-of-day equity file for one session (UDiFF): the book's live data
 ledger.py           Pragyam's engine (risk, trend, cones, stretch ladder) and the two sets, P and L
@@ -75,7 +76,7 @@ engine.py           settings, the per-symbol event columns, the snapshot row, th
 edge.py             measured expectancy: event study, scored against peers, block bootstrap, power
 logger.py           the family console: structured terminal logging
 data/ranks/         the Ranked Book's bundle (760 sessions, refreshed nightly), its record since 2007, the R3 shadow
-scripts/            refresh_ranks.py: append NSE sessions to the bundle, record the R3 shadow
+scripts/            refresh_ranks.py: store NSE sessions, record the R3 shadow · check_bundle_growth.py: the nightly commit's guard
 ui/                 theme.py · theme.css · components.py (the family design system)
 docs/               the guide, the architecture, the release notes
 studies/            the audits and labs behind every decision (v9_lab … v29_rank_trend)
