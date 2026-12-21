@@ -55,7 +55,10 @@ def bhav(d: date, s) -> pd.DataFrame | None:
             return None
         x = _unzip(raw)
         x.columns = [c.strip() for c in x.columns]
-        if (pd.to_datetime(x["TIMESTAMP"].astype(str).str.strip(), format="%d-%b-%Y", errors="coerce").dt.date != d).any():
+        ts = x["TIMESTAMP"].astype(str).str.strip()
+        when = pd.to_datetime(ts, format="%d-%b-%Y", errors="coerce")
+        when = when.fillna(pd.to_datetime(ts, format="%d-%b-%y", errors="coerce"))   # 13 Jul 2020's file: "13-Jul-20"
+        if (when.dt.date != d).any():
             return None
         x = x[x["SERIES"].astype(str).str.strip() == "EQ"]
         return pd.DataFrame({"symbol": x.SYMBOL.astype(str).str.strip(), "isin": x["ISIN"].astype(str).str.strip() if "ISIN" in x else None,
