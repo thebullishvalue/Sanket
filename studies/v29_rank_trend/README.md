@@ -41,6 +41,16 @@ R3 beside R0 in the nightly bundle would answer the question in a few years with
 nightly (open/high/low for the top 500), which is the cost the protocol named. It is a decision to take, not a result
 to ship.
 
+## Recorded from Dec 2026 (v12.1.0)
+
+The nightly refresh records R3 beside the shipped ranking from the 31 Dec 2026 month-end (`ranks.update_shadow`;
+Record · Shadow · R3 in the app). Before it was switched on, the protocol's check on the tape's window was run
+(`window.py` → `out/window.md`): the tape from only the 760 sessions the bundle keeps, against the full-history tape,
+at 59 month-ends since 2012. Tape values agree to a median difference of 0.000 (95th percentile 0.004), and R3's top
+fifth differs by one name in 3 of 59 months (under the protocol's one in ten). The bundle's open/high/low were
+backfilled from NSE's archive (`backfill_ohlc.py`), and the tape read from the bundle itself at the Nov 2026
+month-end matched the study's (486 names, median difference 0.0003, identical R3 top 100 and top 20).
+
 ## Checks
 
 R0 here is the app's ranking exactly (`run.py` asserts every month's top fifth matches `ranks.Engine.rank`). Its

@@ -31,11 +31,18 @@ yfinance daily OHLC ────► │ ledger.py: risk σ · trend tape T · le
   than 100 or no longer in the universe, buy the best-ranked names not held with the proceeds, equal
   split, and leave the rest alone. Trades at the next session's close. The live state is the study's
   state rolled forward month by month (`data/ranks/book20_state.parquet`).
-- **Evidence**: chosen on 2007–16 among twelve variants; on 2017–26 +12.6% a year over the equal-weight
-  500 after 0.80% round-trip costs, t = 2.46, positive in both halves; worst fall 32% (73% in 2008).
+- **Evidence**: chosen on 2007–16 among twelve variants; on 2017–26 +12.3% a year over the equal-weight
+  500 after 0.80% round-trip costs, t = 2.20 (split stocks joined, v12.0.11), positive in both halves;
+  worst fall 32% (73% in 2008).
 - **Data**: NSE's own end-of-day files (cm bhavcopy, UDiFF), keyed by ISIN, survivorship-free. The app
-  ships a 760-session bundle; `scripts/refresh_ranks.py` appends sessions nightly and `ranks.live()`
-  fetches any published since.
+  ships a 760-session bundle (close, return, traded value, and open/high/low as basis points from the
+  close); `scripts/refresh_ranks.py` appends sessions nightly and `ranks.live()` fetches any published since.
+- **The R3 shadow** (`ranks.update_shadow`, studies/v29_rank_trend): at each month-end from 31 Dec 2026
+  the nightly refresh reads the trend tape (`engine.add_features`) of the top 500 from the bundle
+  (`data/ranks/r3_tape.parquet`), ranks on momentum 6-1, residual momentum and the tape (R3), and appends
+  each completed month of R3's books and the shipped ones to `data/ranks/shadow_record.parquet`. R3's
+  20-name book starts from the shipped book's holdings (`book20_r3_state.parquet`). Nothing the app
+  trades reads it; the Record tab shows it.
 
 What was tested around it and **not** adopted (studies v17–v22): the F&O universe instead of the top
 500; Anumaan's exposure dial; VAAYDO's option positioning; 76 stop and exit rules; book-level risk

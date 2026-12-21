@@ -26,12 +26,17 @@ months. To start, buy the 20 holdings shown in equal amounts.
 | **Book · 20** | This month's sells and buys, the 20 holdings with their weights and returns since bought, and *your own holdings*: paste what you hold and the same rule says what to sell and buy. The box is kept in the page's address, so a bookmark remembers it |
 | **Top 100** | The rule behind the book, for reference: the whole top fifth, equal weight, re-formed monthly, confirmed on a sealed 2017–26 test. What came in and went out at the month-end, and what would change if the month ended today. Not a second book to trade |
 | **Universe · 500** | Every name in the NSE top 500 with its rank, whether it is in the top 100, and whether it is in the book; searchable |
-| **Record** | Either book, every month since 2007: design (2007–16), second look (2017–26), live |
+| **Record** | Either book, every month since 2007: design (2007–16), second look (2017–26), live; and the R3 shadow |
 
-**The record.** Chosen on 2007–16, then +12.6% a year over the equal-weight 500 on 2017–26 after
-0.80% round-trip costs (t = 2.46), 9 of 11 years ahead. The book's worst fall was 32% in 2017–26 and
+**The record.** Chosen on 2007–16, then +12.3% a year over the equal-weight 500 on 2017–26 after
+0.80% round-trip costs (t = 2.20, split stocks followed through their splits), 8 of 11 years ahead. The book's worst fall was 32% in 2017–26 and
 73% in 2008, and it was only slightly ahead of the market in 2022–26. Size it as a part of your equity,
 for years. No stops: v18 tested 76 exit rules and none improved it.
+
+**The R3 shadow.** v29 tested ranking on momentum and Sanket's trend tape together (R3): better in every
+period, but not by enough to pass (+0.8% a year in the top 100 on 2017–26, t 1.25). Its rule is fixed, so
+from the Dec 2026 month-end the nightly refresh records R3's books beside the shipped ones (Record ·
+Shadow · R3). The book you trade does not change; a few years of unseen months will say whether it should.
 
 **Loading.** The book is built once an hour and shared by every reader: the record, then any NSE
 sessions published since the bundle, the ranking, then the 20 names carried forward. The first open

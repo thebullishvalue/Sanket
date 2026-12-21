@@ -9,6 +9,27 @@ Entries read `[version] · date — release title`.
 
 ---
 
+## [v12.1.0] · 2026-12-22
+### The R3 shadow: a second ranking, recorded out of sample
+- v29 tested ranking the NSE top 500 on momentum 6-1, residual momentum and Sanket's trend tape together (R3). It
+  was better than the shipped ranking in every period and both books, but on 2017-26 only by +0.8% a year in the top
+  100 (t 1.25), short of the bar (t 2.0), so the book stays on its ranking. R3's rule was fixed on 21 Dec 2026, which
+  makes every month from here one it has not seen.
+- **The nightly refresh now records it** (`ranks.update_shadow`). At each month-end from 31 Dec 2026 it reads the tape
+  of the top 500 from the bundle, ranks on R3, and appends each completed month of R3's top 100 and 20-name book,
+  beside the shipped ones, to `data/ranks/shadow_record.parquet`. R3's 20-name book starts from the shipped book's
+  holdings. **Record · Shadow · R3** shows it; its first month completes on the first session of Feb 2027. Nothing
+  the book trades changes.
+- The bundle now carries each session's open, high and low (as whole basis points from the close: +4 MB), which the
+  tape's risk reads; `nse_eq` returns them, and the bundle's 760 sessions were backfilled from NSE's archive.
+  Checked before recording: the tape read from the bundle's three-year window matches the full-history tape the study
+  used (median difference 0.0003; the same R3 top 100 and top 20 at the Nov 2026 month-end), and over 59 month-ends
+  since 2012 a three-year window changes R3's top 100 by one name in 3 of them.
+- The guide and the architecture note now give the 20-name book's record as rebuilt in v12.0.11 (+12.3% a year,
+  t 2.20); they still read +12.6%.
+
+---
+
 ## [v12.0.12] · 2026-12-21
 ### The screen's record, from its own engine
 - The Signal Screen's P ▲ and L ▼ records are re-measured (`studies/v27_set_records`) with Sanket's own

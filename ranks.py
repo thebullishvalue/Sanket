@@ -164,9 +164,10 @@ class Engine:
         j = self.P.ids.get_indexer(cols_ids)
         return pd.Series(np.exp(self.C[e2, j] - self.C[e1, j]) - 1, index=cols_ids)
 
-    def live_record(self) -> pd.DataFrame:
+    def live_record(self, rank_of=None) -> pd.DataFrame:
         """Monthly excess of the book over the equal-weight U500 for every complete holding month in the panel,
-        net of 0.40% on every unit bought or sold, as the study measured it."""
+        net of 0.40% on every unit bought or sold, as the study measured it. `rank_of(book)`, if given, ranks each
+        month instead of the composite (the R3 shadow); where it returns None the record stops."""
         bk = self.books()
         ends = list(self.month_ends)
         rows, prev = [], set()
@@ -176,7 +177,10 @@ class Engine:
             if not nxt or nxt[0] + 1 >= len(self.P.dates):
                 continue
             e1, e2 = i + 1, nxt[0] + 1
-            df = b["rank"].dropna(subset=["score"])
+            df = b["rank"] if rank_of is None else rank_of(b)
+            if df is None:
+                break
+            df = df.dropna(subset=["score"])
             h = self.hold_returns(i, pd.Index(b["rank"]["id"]), e1, e2)
             top = set(df.loc[df["book"], "id"])
             n = max(len(top), 1)
@@ -213,8 +217,19 @@ KEEP_SESSIONS = 760                # three years: the 252-session window, its 12
 PRUNE_VALUE = 5e6                  # a stock whose median traded value is under ₹50 lakh is nowhere near the top 500
 
 
+OHLC = ("open_bp", "high_bp", "low_bp")   # open, high and low over the close (nse_eq.ratios), stored as whole basis
+                                          # points from 1 (int16): the trend tape's risk reads them (the R3 shadow)
+
+
+def to_bp(x) -> pd.Series:
+    """A ratio to the close (1.0123) as whole basis points from 1 (123), int16; missing stays missing."""
+    x = pd.to_numeric(pd.Series(x), errors="coerce").astype(float)
+    return np.round((x - 1.0) * 1e4).clip(-32767, 32767).astype("Int16")
+
+
 def load_bundle(data: Path = DATA) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
-    """(panel rows: date, id, ret, value, close; base: id, nh0, symbol, name; record: the study's monthly book)."""
+    """(panel rows: date, id, ret, value, close, open_bp, high_bp, low_bp; base: id, nh0, symbol, name; record: the
+    study's monthly book)."""
     panel = pd.read_parquet(data / "panel.parquet")
     panel["date"] = pd.to_datetime(panel["date"])
     base = pd.read_parquet(data / "base.parquet")
@@ -288,6 +303,9 @@ def extend(panel: pd.DataFrame, base: pd.DataFrame, new: pd.DataFrame) -> tuple[
     if not len(new):
         return panel, base
     rows = new[["date", "id", "ret", "value", "close"]].astype({"ret": "float32", "value": "float32", "close": "float32"})
+    for c, r in zip(OHLC, ("openr", "highr", "lowr")):          # nse_eq's ratios, when the session has them
+        if r in new:
+            rows[c] = to_bp(new[r]).to_numpy()
     panel = pd.concat([panel, rows], ignore_index=True)
     latest = new.sort_values("date").groupby("id")[["symbol", "name"]].last()
     b = base.set_index("id")
@@ -380,12 +398,13 @@ def _book_trades(rank: pd.Series, held: "list[str]", n: int = BOOK_N, k: int = B
     return sell, keep, buy
 
 
-def roll_book(E: "Engine", state: pd.DataFrame, n: int = BOOK_N, k: int = BOOK_K) -> dict:
+def roll_book(E: "Engine", state: pd.DataFrame, n: int = BOOK_N, k: int = BOOK_K, rank_of=None) -> dict:
     """Carry the study's 20-name book forward through every month-end the engine has ranked since it.
 
     state: id, value, since, last_sig, as_of - the book after the study's last complete month, valued at the close of
     the session the next book was traded on. Returns the holdings now (value, since), the latest month's trades, and
-    one record row for each month completed since (the book's return and the equal-weight 500's)."""
+    one record row for each month completed since (the book's return and the equal-weight 500's). `rank_of(book)`, if
+    given, ranks each month instead of the composite (the R3 shadow); where it returns None the roll stops."""
     last_sig = pd.Timestamp(state["last_sig"].iloc[0])
     hold = dict(zip(state["id"], state["value"].astype(float)))
     since = dict(zip(state["id"], pd.to_datetime(state["since"])))
@@ -395,7 +414,10 @@ def roll_book(E: "Engine", state: pd.DataFrame, n: int = BOOK_N, k: int = BOOK_K
                          "run scripts/refresh_ranks.py, which carries the state forward")
     rows, trades, done = [], None, None
     for j, b in enumerate(bk):
-        rk = b["rank"].dropna(subset=["score"])
+        rk = b["rank"] if rank_of is None else rank_of(b)
+        if rk is None:
+            break
+        rk = rk.dropna(subset=["score"])
         rank = rk.set_index("id")["rank"]
         v0 = sum(hold.values())
         sell, keep, buy = _book_trades(rank, list(hold), n, k)
@@ -435,3 +457,124 @@ def my_trades(E: "Engine", rank_df: pd.DataFrame, symbols: "list[str]", n: int =
     rank = rank_df.dropna(subset=["score"]).set_index("id")["rank"]
     sell, keep, buy = _book_trades(rank, ids, n, k)
     return dict(sell=sell, keep=keep, buy=buy, unknown=unknown)
+
+
+# ── the R3 shadow (studies/v29_rank_trend): momentum and the trend tape, recorded beside the book from Jan 2027 ─────────
+# v29 tested ranking on momentum 6-1, residual momentum and Sanket's trend tape, a third each (R3). It was better in
+# every period, but not by enough to pass (2017-26: +0.8% a year over the shipped ranking, t 1.25). Its rule was fixed
+# on 21 Dec 2026, so every month from the Dec 2026 month-end on is out of sample for it. The nightly refresh records
+# both rankings' books here; nothing in the book the app offers changes.
+SHADOW_FROM = pd.Timestamp("2026-12-31")   # R3's first month-end out of sample (traded 1 Jan 2027)
+TAPE_MIN = 253                            # bars before the tape's first reading (engine.add_features)
+SHADOW_FILES = dict(tape="r3_tape.parquet", state="book20_r3_state.parquet", record="shadow_record.parquet")
+
+
+def tape_at(panel: pd.DataFrame, ids, when: pd.Timestamp) -> pd.Series:
+    """The trend tape (engine.add_features' LG_Trend) of each id at session `when`, from the bundle's rows up to it:
+    the sessions it traded, its price rebuilt from returns (split-adjusted, as the study), open/high/low from the
+    stored ratios. nan for a stock that did not trade that session or has fewer than TAPE_MIN sessions."""
+    import engine as eng
+    st = eng.EngineSettings()
+    x = panel[(panel["date"] <= when) & panel["id"].isin(set(ids)) & np.isfinite(panel["ret"].astype(float))]
+    out = {}
+    for i, g in x.sort_values("date").groupby("id", sort=False):
+        if len(g) < TAPE_MIN or g["date"].iloc[-1] != when:
+            out[i] = np.nan
+            continue
+        c = np.exp(np.cumsum(np.log1p(g["ret"].to_numpy(np.float64))))
+        r = {k: 1.0 + pd.to_numeric(g[k], errors="coerce").astype(float).fillna(0.0).to_numpy() / 1e4 if k in g else 1.0
+             for k in OHLC}
+        d = pd.DataFrame({"Open": c * r["open_bp"], "High": c * r["high_bp"], "Low": c * r["low_bp"], "Close": c, "Volume": 1.0},
+                         index=pd.DatetimeIndex(g["date"]))
+        d["High"] = d[["High", "Open", "Close"]].max(axis=1)
+        d["Low"] = d[["Low", "Open", "Close"]].min(axis=1)
+        try:
+            out[i] = float(pd.to_numeric(eng.add_features(d, st)["LG_Trend"], errors="coerce").iloc[-1])
+        except Exception:                       # a frame the ledger cannot read: no reading, as a missing characteristic
+            out[i] = np.nan
+    return pd.Series(out, dtype=float).reindex(list(ids))
+
+
+def rank_r3(rk: pd.DataFrame, tape: pd.Series) -> pd.DataFrame:
+    """Engine.rank's table re-ranked on R3: the mean of the percentile ranks of momentum 6-1, residual momentum and the
+    tape, over those the stock has (as the composite treats a missing residual momentum)."""
+    df = rk.copy()
+    df["tape"] = df["id"].map(tape).astype(float)
+    df["score"] = df[["mom61", "resmom", "tape"]].rank(pct=True).mean(axis=1)
+    df["pct"] = df["score"].rank(pct=True)
+    df["book"] = df["score"].notna() & (df["pct"] > 1 - TOP)
+    df["rank"] = df["score"].rank(ascending=False, method="first")
+    return df.sort_values("rank", na_position="last").reset_index(drop=True)
+
+
+def r3_ranker(tapes: pd.DataFrame):
+    """rank_of for live_record / roll_book: the composite before SHADOW_FROM, R3 from it, None where no tape is stored."""
+    by = {d: g.set_index("id")["tape"] for d, g in tapes.groupby("sig")} if len(tapes) else {}
+
+    def rank_of(b):
+        if b["sig"] < SHADOW_FROM:
+            return b["rank"]
+        t = by.get(pd.Timestamp(b["sig"]))
+        return None if t is None else rank_r3(b["rank"], t)
+    return rank_of
+
+
+def update_shadow(E: "Engine", panel: pd.DataFrame, data: Path = DATA, log=print) -> pd.DataFrame:
+    """The nightly step: the tape at every month-end from SHADOW_FROM the bundle has not read yet, then the month(s)
+    each book completed since, appended to the shadow record (book: broad / 20, ranking: R0 / R3). R0's rows are the
+    app's own records; R3's 20-name book starts from R0's holdings and differs only from SHADOW_FROM on."""
+    f = {k: data / v for k, v in SHADOW_FILES.items()}
+    tapes = pd.read_parquet(f["tape"]) if f["tape"].exists() else pd.DataFrame(columns=["sig", "id", "tape"])
+    tapes["sig"] = pd.to_datetime(tapes["sig"])
+    have = set(tapes["sig"])
+    for b in E.books():
+        if b["sig"] >= SHADOW_FROM and b["sig"] not in have:
+            t = tape_at(panel, b["rank"]["id"], b["sig"])
+            tapes = pd.concat([tapes, pd.DataFrame({"sig": b["sig"], "id": t.index, "tape": t.to_numpy(np.float32)})], ignore_index=True)
+            log(f"R3 shadow: tape read at {b['sig']:%d %b %Y} for {int(t.notna().sum())} of {len(t)} names")
+    if len(tapes):
+        tapes.to_parquet(f["tape"], index=False)
+    rank_of = r3_ranker(tapes)
+    rows = []
+    for nm, rf in (("R0", None), ("R3", rank_of)):
+        lr = E.live_record(rank_of=rf)
+        if len(lr):
+            rows.append(pd.DataFrame({"book": "broad", "ranking": nm, "sig": lr["sig"], "entry": lr["entry"], "exit": lr["exit"],
+                                      "ret": lr["book"] - COST_ROUND_TRIP / 2 * lr["traded"], "bench": lr["bench"],
+                                      "ex": lr["net"], "turnover": lr["traded"]}))
+    r20 = pd.read_parquet(data / "book20_record.parquet") if (data / "book20_record.parquet").exists() else pd.DataFrame()
+    if len(r20):
+        rows.append(pd.DataFrame({"book": "20", "ranking": "R0", "sig": r20["sig"], "entry": r20["entry"], "exit": r20["exit"],
+                                  "ret": r20["ret"], "bench": r20["bench"], "ex": r20["ex"], "turnover": r20["buys"]}))
+    if not f["state"].exists() and (data / "book20_state.parquet").exists():
+        st = pd.read_parquet(data / "book20_state.parquet")
+        if pd.Timestamp(st["last_sig"].iloc[0]) < SHADOW_FROM:
+            st.to_parquet(f["state"], index=False)           # R3's book starts as the app's, before its first month
+    if f["state"].exists():
+        st = pd.read_parquet(f["state"])
+        b3 = roll_book(E, st, rank_of=rank_of)
+        if b3["state"] is not None:
+            b3["state"].to_parquet(f["state"], index=False)
+        r = b3["record"]
+        if len(r):
+            rows.append(pd.DataFrame({"book": "20", "ranking": "R3", "sig": r["sig"], "entry": r["entry"], "exit": r["exit"],
+                                      "ret": r["ret"], "bench": r["bench"], "ex": r["ex"], "turnover": r["buys"]}))
+    new = pd.concat(rows, ignore_index=True) if rows else pd.DataFrame()
+    new = new[new["sig"] >= SHADOW_FROM] if len(new) else new
+    old = pd.read_parquet(f["record"]) if f["record"].exists() else pd.DataFrame(columns=new.columns if len(new) else [])
+    if len(new):
+        last = old.groupby(["book", "ranking"])["sig"].max() if len(old) else pd.Series(dtype="datetime64[ns]")
+        keep = [g[g["sig"] > last.get(k, pd.Timestamp.min)] for k, g in new.groupby(["book", "ranking"])]
+        add = pd.concat(keep, ignore_index=True)
+        if len(add):
+            old = pd.concat([old, add], ignore_index=True).sort_values(["book", "ranking", "sig"]).reset_index(drop=True)
+            log(f"R3 shadow: {len(add)} month row(s) added")
+    if len(old) or not f["record"].exists():
+        old.to_parquet(f["record"], index=False)
+    return old
+
+
+def load_shadow(data: Path = DATA) -> "pd.DataFrame | None":
+    """The shadow record (book, ranking, sig, entry, exit, ret, bench, ex, turnover), None before it exists."""
+    f = data / SHADOW_FILES["record"]
+    return pd.read_parquet(f) if f.exists() else None

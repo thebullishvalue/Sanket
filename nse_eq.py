@@ -1,7 +1,8 @@
 """NSE's end-of-day equity file for one session: the ranked book's live data.
 
 The UDiFF CM bhavcopy (from 8 Jul 2024): every EQ-series stock's close, the previous close NSE adjusts for splits,
-bonuses and rights on the ex-date, traded value, ISIN and name. The same source and fields the study's archive used
+bonuses and rights on the ex-date, traded value, ISIN and name; and its open, high and low as ratios to the close
+(the trend tape's risk reads them: studies/v29_rank_trend). The same source and fields the study's archive used
 (studies/v15_ranks/fetch.py), so a day fetched here is a day the study would have read.
 """
 from __future__ import annotations
@@ -18,10 +19,22 @@ import requests
 H = {"User-Agent": "sanket/10 (end-of-day research)"}
 URL = "https://nsearchives.nseindia.com/content/cm/BhavCopy_NSE_CM_0_0_0_{d:%Y%m%d}_F_0000.csv.zip"
 JUMP = 0.40          # a daily move beyond this is a data error, as in the study
+RATIOS = ("openr", "highr", "lowr")
+
+
+def ratios(o, h, lo, c) -> pd.DataFrame:
+    """Open, high and low over the close, as v19/v26 built them: nan where a price is missing or inconsistent (a high
+    below the close, a low above it, an open more than JUMP from the close)."""
+    o, h, lo, c = (pd.to_numeric(x, errors="coerce").astype(float) for x in (o, h, lo, c))
+    ok = c > 0
+    return pd.DataFrame({"openr": (o / c).where(ok & (o > 0) & ((o / c - 1).abs() < JUMP)),
+                         "highr": (h / c).where(ok & (h >= c * 0.9999)),
+                         "lowr": (lo / c).where(ok & (lo <= c * 1.0001) & (lo > 0))})
 
 
 def session(d: date, s: requests.Session | None = None) -> pd.DataFrame | None:
-    """One session's rows (date, id, symbol, name, ret, value, close), None for a day with no file (a holiday)."""
+    """One session's rows (date, id, symbol, name, ret, value, close, openr, highr, lowr), None for a day with no file
+    (a holiday)."""
     if d.weekday() >= 5:
         return None
     s = s or requests.Session()
@@ -50,6 +63,7 @@ def session(d: date, s: requests.Session | None = None) -> pd.DataFrame | None:
     out = pd.DataFrame({"date": pd.Timestamp(d), "id": np.where(isin.str.startswith("INE"), isin, "SYM:" + x["TckrSymb"].astype(str)),
                         "symbol": x["TckrSymb"].astype(str).str.strip(), "name": x["FinInstrmNm"].astype(str).str.strip(),
                         "ret": ret.where(ret.abs() <= JUMP), "value": pd.to_numeric(x["TtlTrfVal"], errors="coerce"), "close": close})
+    out = pd.concat([out, ratios(x["OpnPric"], x["HghPric"], x["LwPric"], close).set_index(out.index)], axis=1)
     return out.drop_duplicates("id", keep="last").reset_index(drop=True)
 
 

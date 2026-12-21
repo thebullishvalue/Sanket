@@ -74,11 +74,11 @@ ledger.py           Pragyam's engine (risk, trend, cones, stretch ladder) and th
 engine.py           settings, the per-symbol event columns, the snapshot row, the order, the cost gate
 edge.py             measured expectancy: event study, scored against peers, block bootstrap, power
 logger.py           the family console: structured terminal logging
-data/ranks/         the Ranked Book's bundle (760 sessions, refreshed nightly) and its record since 2007
-scripts/            refresh_ranks.py: append NSE sessions to the bundle
+data/ranks/         the Ranked Book's bundle (760 sessions, refreshed nightly), its record since 2007, the R3 shadow
+scripts/            refresh_ranks.py: append NSE sessions to the bundle, record the R3 shadow
 ui/                 theme.py · theme.css · components.py (the family design system)
 docs/               the guide, the architecture, the release notes
-studies/            the audits and labs behind every decision (v9_lab … v23_signals)
+studies/            the audits and labs behind every decision (v9_lab … v29_rank_trend)
 pragati.pine        the Pragati indicator for TradingView (no longer read by the app)
 ```
 

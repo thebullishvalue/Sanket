@@ -41,3 +41,12 @@ if B is not None and B.get("state") is not None:
     if len(add):
         pd.concat([rec, add], ignore_index=True).to_parquet(RK.DATA / "book20_record.parquet", index=False)
     print(f"20-name book: state after {B['state']['last_sig'].iloc[0]:%b %Y} · {len(add)} month(s) added to its record")
+
+# the R3 shadow (studies/v29_rank_trend): the trend tape at each new month-end, and the month(s) each ranking's books
+# completed, recorded beside the book the app offers; nothing in that book changes
+sh = RK.update_shadow(L["engine"], panel)
+if len(sh):
+    last = sh.groupby(["book", "ranking"])["sig"].max()
+    print("R3 shadow record: " + " · ".join(f"{b} {r} to {s:%b %Y}" for (b, r), s in last.items()))
+else:
+    print(f"R3 shadow: nothing complete yet (its first month-end is {RK.SHADOW_FROM:%d %b %Y})")

@@ -3,7 +3,8 @@
     Book · 20       this month's sells and buys, the holdings, and the same rule on your own holdings (v16)
     Top 100         the broad rule behind the book: the top fifth, equal weight, re-formed monthly (v15)
     Universe · 500  the NSE top 500 ranked as of the latest session, searchable
-    Record          either book, month by month: design (2007–16), the test (2017–26), live since
+    Record          either book, month by month: design (2007–16), the test (2017–26), live since; and the R3 shadow,
+                    a ranking on momentum and the trend tape recorded beside the book from Jan 2027 (v29)
 
 Names, everywhere: "the NSE top 500" (the universe, by liquidity — not the Nifty 500 index), "the top 500"
 for short; "the book" for the 20 names; "the top 100" for the broad rule.
@@ -303,10 +304,13 @@ def _universe_tab(E, book, prov, names, in_book: set) -> None:
 
 
 def _record_tab(L: dict) -> None:
-    pick = st.segmented_control("Book", ["Book · 20", "Top 100"], default="Book · 20", key="ranks_rec_pick",
+    pick = st.segmented_control("Book", ["Book · 20", "Top 100", "Shadow · R3"], default="Book · 20", key="ranks_rec_pick",
                                 label_visibility="collapsed", on_change=_stay(3)) or "Book · 20"
     if pick == "Book · 20" and L.get("book") is not None:
         _record20(L["book"]["record"])
+        return
+    if pick == "Shadow · R3":
+        _shadow()
         return
     rec = L["record"]
     rec = rec[rec["period"].isin(PERIOD_LABEL)].sort_values("sig").reset_index(drop=True)
@@ -365,6 +369,54 @@ def _record_tab(L: dict) -> None:
             "<b>It is momentum,</b> the most documented effect in equities, measured here on every NSE stock since 2006 "
             "(delistings included), with its rules fixed before the test. studies/v15_ranks holds the protocol, the data "
             "and every number.", color="neutral")
+
+
+# ── the R3 shadow (studies/v29_rank_trend) ─────────────────────────────────────
+def _shadow() -> None:
+    ui.render_section_header("Shadow: momentum and the trend tape",
+                             "R3 ranks on momentum 6-1, residual momentum and Sanket's trend tape, a third each · recorded "
+                             "beside the book from the Dec 2026 month-end, out of sample · the book you trade does not change",
+                             icon="activity", accent="slate")
+    sh = RK.load_shadow()
+    sh = sh if sh is not None and len(sh) else None
+    items = []
+    for book, label in (("broad", "Top 100"), ("20", "Book · 20")):
+        g = sh[sh["book"] == book].pivot(index="sig", columns="ranking", values="ex") if sh is not None else None
+        if g is None or not {"R0", "R3"} <= set(g.columns) or not len(g.dropna()):
+            items.append(dict(label=f"{label} · R3 − R0", value="—",
+                              subtext=f"its first month is the book ranked {RK.SHADOW_FROM:%d %b %Y}, held through Jan 2027"))
+            continue
+        g = g.dropna()
+        d = g["R3"] - g["R0"]
+        items.append(dict(label=f"{label} · R3 − R0", value=f"{_pct(np.prod(1 + g['R3']) / np.prod(1 + g['R0']) - 1)}",
+                          color_class="success" if d.sum() > 0 else "danger",
+                          subtext=f"{len(d)} month{'s' if len(d) != 1 else ''} · R3 ahead in {int((d > 0).sum())} · "
+                                  f"R3 {_pct(np.prod(1 + g['R3']) - 1)}, R0 {_pct(np.prod(1 + g['R0']) - 1)} over the 500"))
+    ui.render_kpi_strip(items, max_cols=2, key="kpi-ranks-shadow")
+    a, b = st.columns([1.1, 1])
+    with a:
+        if sh is None:
+            st.caption("No month recorded yet. The nightly refresh reads the trend tape of the top 500 at each month-end "
+                       f"from {RK.SHADOW_FROM:%d %b %Y} and records both rankings' months as they complete.")
+        else:
+            w = sh.pivot_table(index=["sig", "book"], columns="ranking", values="ex").reset_index().sort_values(["sig", "book"])
+            w = w.reindex(columns=["sig", "book", "R0", "R3"])
+            view = pd.DataFrame({"Month": w["sig"].dt.strftime("%b %Y"), "Book": w["book"].map({"broad": "Top 100", "20": "Book · 20"}),
+                                 "R0 (as shipped)": w["R0"].map(_pct), "R3": w["R3"].map(_pct),
+                                 "R3 − R0": (w["R3"] - w["R0"]).map(_pct)})
+            ui.render_table_panel(view.iloc[::-1], key="ranks-shadow", title="Month by month",
+                                  context="excess over the equal-weight NSE top 500, net of costs · ranked that month",
+                                  label_col="Month", show_index=False, sign_color_cols={"R0 (as shipped)", "R3", "R3 − R0"},
+                                  max_height=560)
+    with b:
+        ui.render_interpretation_card(
+            "Why it is recorded",
+            "<b>R3 was better, not proven.</b> On 2007–26 it beat the shipped ranking in every period and both books, but "
+            "on 2017–26 by +0.8% a year in the top 100 (t 1.25), short of the bar (t 2). studies/v29_rank_trend.<br><br>"
+            "<b>Its rule is fixed.</b> Every month from here is one it has never seen. A few years of them will say "
+            "whether the tape earns a place in the ranking.<br><br>"
+            "<b>Nothing to trade.</b> The book's buys and sells stay on the shipped ranking. R3's 20-name book starts from "
+            "the same holdings and follows its own ranks from Dec 2026.", color="neutral")
 
 
 # ── the 20-name book ─────────────────────────────────────────────────────────
