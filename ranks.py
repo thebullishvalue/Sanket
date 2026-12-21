@@ -223,6 +223,62 @@ def load_bundle(data: Path = DATA) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataF
     return panel, base, record
 
 
+SPLIT_GAP = 10                     # sessions between an ISIN's last day and its successor's first, at most
+
+
+def split_aliases(spans: pd.DataFrame, dates: pd.DatetimeIndex) -> dict:
+    """{later id: first id} for a stock that moved to a new ISIN: the same symbol, the new ISIN's first session within
+    SPLIT_GAP sessions after the old one's last. NSE issues a new ISIN on a face-value split; without this the stock
+    starts again with no history and cannot rank for a year (MCX after Jan 2026). A chain (two splits) maps to its first.
+
+    spans: id, symbol, first, last (the first and last session the id has data)."""
+    pos = pd.Series(np.arange(len(dates)), index=pd.DatetimeIndex(dates))
+    s = spans.dropna(subset=["first", "last"])
+    s = s[s["symbol"].notna() & (s["symbol"].astype(str) != "")]
+    alias = {}
+    for _, g in s.sort_values("first").groupby("symbol", sort=False):
+        rows = list(g.itertuples(index=False))
+        for a, b in zip(rows, rows[1:]):
+            gap = pos.get(b.first, -1) - pos.get(a.last, -1)
+            if 0 < gap <= SPLIT_GAP and str(a.id).startswith("INE") and str(b.id).startswith("INE"):
+                alias[b.id] = alias.get(a.id, a.id)
+    return alias
+
+
+def join_splits(panel: pd.DataFrame, base: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
+    """Fold each later ISIN of a split stock into its first (split_aliases): its rows take the first id, its count of
+    earlier returns is added to the first's, and the first takes its symbol and name (the latest). On the new ISIN's first
+    session NSE's previous close is the old, unadjusted price, so that one return reads as a move beyond nse_eq.JUMP (±40%) and is
+    already dropped (a flat day); every other return is the stock's own.
+    Returns (panel, base, {later id: first id})."""
+    if not len(panel):
+        return panel, base, {}
+    g = panel.groupby("id")["date"]
+    sym = base.set_index("id")["symbol"]
+    spans = pd.DataFrame({"first": g.min(), "last": g.max()})
+    spans["symbol"] = sym.reindex(spans.index)
+    alias = split_aliases(spans.rename_axis("id").reset_index(), pd.DatetimeIndex(np.sort(panel["date"].unique())))
+    if not alias:
+        return panel, base, {}
+    panel = panel.copy()
+    panel["id"] = panel["id"].replace(alias)
+    panel = panel.sort_values(["date", "id"]).drop_duplicates(["date", "id"], keep="last").reset_index(drop=True)
+    b = base.set_index("id")
+    for later, first in alias.items():
+        if later not in b.index:
+            continue
+        if first in b.index:
+            b.loc[first, "nh0"] = b.loc[first, "nh0"] + b.loc[later, "nh0"]
+            for c in ("symbol", "name"):
+                if c in b and str(b.loc[later, c]):
+                    b.loc[first, c] = b.loc[later, c]
+        else:
+            b.loc[first] = b.loc[later]
+    b = b.drop(index=[i for i in alias if i in b.index])
+    b.index.name = "id"
+    return panel, b.reset_index(), alias
+
+
 def extend(panel: pd.DataFrame, base: pd.DataFrame, new: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Append sessions (nse_eq.session rows) the panel does not have; new stocks join the base with no history."""
     if new is None or not len(new):
@@ -285,6 +341,7 @@ def live(fetch: bool = True, today: "pd.Timestamp | None" = None, data: Path = D
                 panel, base = extend(panel, base, new)
         except Exception as exc:          # the bundle alone still ranks
             error = f"{type(exc).__name__}: {exc}"
+    panel, base, alias = join_splits(panel, base)       # a split stock keeps its history (split_aliases)
     say(55, "Ranking the top 500", f"{panel['date'].nunique():,} sessions · {base['id'].nunique():,} names")
     rows = panel.merge(base[["id", "symbol"]], on="id", how="left")
     E = Engine(Panel.from_long(rows, base), today=today or pd.Timestamp.now(tz="Asia/Kolkata").tz_localize(None))
@@ -298,7 +355,9 @@ def live(fetch: bool = True, today: "pd.Timestamp | None" = None, data: Path = D
     book = None
     say(80, "Carrying the book forward", "the 20-name book through every month-end since the study")
     if (data / "book20_state.parquet").exists():
-        b20 = roll_book(E, pd.read_parquet(data / "book20_state.parquet"))
+        st0 = pd.read_parquet(data / "book20_state.parquet")
+        st0["id"] = st0["id"].replace(alias)
+        b20 = roll_book(E, st0)
         r20 = pd.read_parquet(data / "book20_record.parquet")
         if len(b20["record"]):
             r20 = pd.concat([r20, b20["record"][b20["record"]["sig"] > r20["sig"].max()]], ignore_index=True)

@@ -55,7 +55,8 @@ The edge is an average over many trades. One trade is close to a coin flip.
 * **F&O membership** from NSE's month-end F&O bhavcopies (`fno.py`), all 252 months present.
 * **Splits joined (added after the protocol, before any result of the full run was read).** A face-value split gives
   a stock a new ISIN, and v15's panel then starts it afresh: it cannot signal for 300 sessions or rank for a year.
-  `run.py` joins the two ISINs when the same symbol moves to a new one within 10 sessions (443 joins). Without it MCX,
+  `run.py` joins the two ISINs when the same symbol moves to a new one within 10 sessions (443 joins); the split day's
+  own return is missing (NSE's previous close on the new ISIN is the unadjusted price, so v15 drops it as a ±40% move). Without it MCX,
   split in Jan 2026, was missing from today's P ▲ names. The same gap exists in the live Ranked Book's data (MCX is
   unranked since its split) - not fixed here.
 * **Dividends.** NSE's previous close is adjusted for splits, bonuses and rights, not dividends; the app's Yahoo bars

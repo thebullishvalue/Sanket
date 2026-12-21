@@ -52,8 +52,8 @@ def ratios():
 
 def split_links(R, names):
     """{later ISIN: first ISIN} where a symbol moves to a new ISIN within 10 sessions of its old one's last session - a
-    face-value split, after which v15's panel would start the stock afresh. NSE's previous close on the ex-date is
-    already adjusted, so the joined returns are the stock's own."""
+    face-value split, after which v15's panel would start the stock afresh. NSE's previous close on the new ISIN's first
+    session is the old, unadjusted price, so that day's return is beyond ±40% and already dropped; the rest join as is."""
     first = R.apply(pd.Series.first_valid_index)
     last = R.apply(pd.Series.last_valid_index)
     pos = pd.Series(np.arange(len(R.index)), index=R.index)

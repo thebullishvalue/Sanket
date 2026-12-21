@@ -20,9 +20,12 @@ new = nse_eq.sessions_after(last.date(), today.date())
 print(f"bundle to {last:%d %b %Y}; NSE sessions since: {new['date'].nunique() if len(new) else 0}")
 if len(new):
     panel, base = RK.extend(panel, base, new)
+panel, base, alias = RK.join_splits(panel, base)       # a split stock keeps its history; stored joined
+if len(new) or alias:
     panel, base = RK.trim(panel, base)
     panel.to_parquet(RK.DATA / "panel.parquet", index=False, compression="zstd")
     base.to_parquet(RK.DATA / "base.parquet", index=False)
+    print(f"split ISINs joined: {len(alias)}" + (f" ({', '.join(sorted(base.set_index('id').loc[list(set(alias.values())), 'symbol']))})" if alias else ""))
     print(f"bundle now {panel['date'].min():%d %b %Y} – {panel['date'].max():%d %b %Y} · {panel['id'].nunique():,} stocks · "
           f"{len(panel):,} rows")
 

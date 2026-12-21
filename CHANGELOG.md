@@ -9,6 +9,22 @@ Entries read `[version] · date — release title`.
 
 ---
 
+## [v12.0.11] · 2026-12-21
+### A split stock keeps its history
+- The Ranked Book follows a stock through a face-value split. NSE gives a stock a new ISIN when it splits, and the
+  book's data, keyed by ISIN, then started it again with no history: it could not rank for a year (252 sessions to
+  enter the top 500, 200 for its residual momentum). MCX had been unranked since its split in Jan 2026, and 69 stocks
+  in the book's three-year window had restarted this way, BAJFINANCE, KOTAKBANK, SHRIRAMFIN, PERSISTENT, COFORGE and
+  NAUKRI among them. Where the same symbol moves to a new ISIN within 10 sessions of the old one's last, the two are
+  now one stock (`ranks.join_splits`): in the app on every load, in the nightly bundle, and in the 20-name book's
+  holdings. The split day's own return is still missing (NSE's previous close on the new ISIN is the unadjusted
+  price, read as a move beyond ±40%), as before.
+- The book's published record is unchanged here. Rebuilt on 2006-26 with splits joined, the 20-name book earns
+  +12.3% a year over the equal-weight 500 in 2017-26 (t 2.22; +12.7%, t 2.49 without the join) and +8.8% in 2007-16
+  (+12.0%); its current holdings would differ by two names. Whether to replace the record is a separate decision.
+
+---
+
 ## [v12.0.10] · 2026-12-16
 ### Whole words on a button
 - A button keeps its words whole. A button's label broke anywhere once its column was narrower than one of its
