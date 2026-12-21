@@ -23,6 +23,11 @@ VARIANTS = {"A": dict(buy=None, sell=None), "B1": dict(buy=1.0, sell=None), "B2"
             "C1": dict(buy=1.0, sell=0.0)}
 
 
+def one(j):
+    """v26's ledger run for stock column j (defined here so the worker processes can pickle it)."""
+    return V.one(j)
+
+
 def nw_t(x, lags=3):
     x = np.asarray(x, float); n, mu = len(x), x.mean(); e = x - mu; s = (e @ e) / n
     for l in range(1, lags + 1):
@@ -54,7 +59,7 @@ if __name__ == "__main__":
         ever = sorted({j for m in E.members.values() for j in m})
         TR = np.full((T, NS), np.nan, np.float32)
         with mp.Pool(os.cpu_count()) as pool:
-            for j, out in pool.imap_unordered(V.one, ever, chunksize=4):
+            for j, out in pool.imap_unordered(one, ever, chunksize=4):
                 if out is not None and not isinstance(out, str):
                     rows, _, tr = out
                     TR[rows, j] = tr
