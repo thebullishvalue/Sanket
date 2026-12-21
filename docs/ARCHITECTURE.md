@@ -75,13 +75,18 @@ A name needs 300 daily bars before it can fire P; L needs risk's 500-bar rank, a
 
 ### The evidence
 
-On the NSE's 500 most liquid stocks, daily, against the equal-weight market over the next 21
-sessions (`studies/v20_bottoms`, `studies/v23_signals`):
+On the NSE's 500 most liquid stocks, daily, against the equal-weight market (`studies/v20_bottoms`,
+`studies/v23_signals`; re-measured with splits joined in `studies/v27_set_records`):
 
-| Set | 2007–16 | 2017–26 | Raw, 2017–26 | Read as |
+| Set | 10 sessions (the hold), 2007–16 · 2017–26 | 21 sessions, 2007–16 · 2017–26 | Raw 21, 2017–26 | Read as |
 |---|---|---|---|---|
-| P ▲ | +1.38% (t 3.9) | +0.84% (t 3.4) | +1.9% | a strong stock on a short dip; about one round trip's cost |
-| L ▼ | −1.09% (t −4.4) | −0.69% (t −3.5) | +0.1% | lagging its peers, not falling |
+| P ▲ | +0.75% (t 4.0) · +0.35% (t 2.6) | +1.38% (t 3.9) · +0.84% (t 3.4) | +1.9% | a strong stock on a short dip; about half beat the market |
+| L ▼ | −0.45% (t −3.2) · −0.29% (t −2.4) | −1.09% (t −4.4) · −0.69% (t −3.5) | +0.1% | lagging its peers, not falling |
+
+At 0.80% a round trip (the Ranked Book's cost), P's 10-session edge does not cover the cost and its
+21-session edge about covers it. v26 (`studies/v26_pick`) found that P names with a strong trend and top-fifth
+momentum did better (+1.07% over 10 sessions net of 0.10%, t 4.5, 2017–26) but did as well on days with no P;
+by its protocol nothing was added to the screen.
 
 Retired in v11, measured without an edge: v10's set A (entering a state proven on the name's own
 record — too rare to judge), B on both sides, and C ▲.
@@ -131,8 +136,9 @@ indicator.
 
 ## Known limitations
 
-- **The signals are small and relative.** P's edge is about one round trip's cost over a month; L
-  marks lagging, not falling. Neither is a trade on its own.
+- **The signals are small and relative.** P's edge is about one 0.80% round trip over a month and less
+  than one over its 10-session hold, and only about half its signals beat the market; L marks
+  lagging, not falling. Neither is a trade on its own.
 - **Measured on NSE daily stocks only.** On other markets the Edge Study is the only evidence.
 - **The ledger needs history.** About 1,150 daily bars are fetched, so L can fire on roughly the last
   year and a half.

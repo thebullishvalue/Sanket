@@ -28,15 +28,17 @@ buys, the holdings, and *your own holdings*: paste what you hold and the same ru
 2007). NSE's own end-of-day files, appended nightly by `.github/workflows/ranks.yml`.
 
 **2. Signal Screen.** A universe on one date through Pragyam's engine (`ledger.py`). Two events, the two
-that held up on the NSE top 500 against the equal-weight market over the next 21 sessions
-([`studies/v23_signals`](studies/v23_signals/README.md)):
+that held up on the NSE top 500 against the equal-weight market
+([`studies/v23_signals`](studies/v23_signals/README.md), re-measured in
+[`studies/v27_set_records`](studies/v27_set_records/README.md)):
 
-| Set | Fires when | 2007–16 | 2017–26 |
+| Set | Fires when | 10 sessions (the hold), 2007–16 · 2017–26 | 21 sessions, 2007–16 · 2017–26 |
 |---|---|---|---|
-| **P ▲ · pull-back** | the trend tape is at 1 or more and the surprise column crosses below zero | +1.38% (t 3.9) | +0.84% (t 3.4) |
-| **L ▼ · lagging** | the column flips down below the midline, risk calm and not rising, the ladder and the trend down | −1.09% (t −4.4) | −0.69% (t −3.5) |
+| **P ▲ · pull-back** | the trend tape is at 1 or more and the surprise column crosses below zero | +0.75% (t 4.0) · +0.35% (t 2.6) | +1.38% (t 3.9) · +0.84% (t 3.4) |
+| **L ▼ · lagging** | the column flips down below the midline, risk calm and not rising, the ladder and the trend down | −0.45% (t −3.2) · −0.29% (t −2.4) | −1.09% (t −4.4) · −0.69% (t −3.5) |
 
-P is a strong stock on a short dip — about one round trip's cost over a month, so context, not a trade.
+P is a strong stock on a short dip: about half its signals beat the market, and at 0.80% a round trip its
+10-session edge does not cover the cost — context, not a trade.
 L marks a name lagging its peers, not one about to fall. Tabs: **Signals** (each set's events of the last
 five sessions and its verdict on this universe) · **Watchlist** (the names armed for either) · **System
 Data** (the full frame, exports, definitions, the Edge Study). The **Edge Study** re-tests both sets on

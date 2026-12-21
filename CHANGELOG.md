@@ -9,6 +9,23 @@ Entries read `[version] · date — release title`.
 
 ---
 
+## [v12.1.2] · 2026-12-22 — the signal records read at the screen's own hold
+
+### Changed
+- **P ▲ and L ▼ quote their record over the 10-session hold the tables count**, then over 21 sessions. They
+  quoted only 21 sessions while the Hold column, the Edge Study and the "entry is the next open; the hold is
+  10 bars" line all read 10. From `studies/v27_set_records`: P +0.75% / +0.35% (t 4.0 / 2.6), L −0.45% / −0.29%
+  (t −3.2 / −2.4) over 10 sessions, 2007–16 / 2017–26; the 21-session figures are unchanged.
+- **"About one round trip's cost" now names the cost.** It meant the Ranked Book's 0.80% a round trip, which
+  the 21-session edge about covers and the 10-session edge does not, in either decade. The text now says so.
+- **P says a single signal is close to a coin flip.** About half its signals beat the market, the median by
+  −0.12% over 10 sessions (`studies/v26_pick`). The Signal Reference adds v26's finding: strong-trend names
+  with top-fifth momentum did better, but as well on days with no P, so that edge belongs to the Ranked Book.
+
+Where: the set cards and tooltips on the Signals tab, the landing's engine cards, System Data's glossary and
+Signal Reference, `engine.SET_RECORD`, the engine and ledger docstrings, README, GUIDE and ARCHITECTURE. No
+rule, column or signal changed.
+
 ## [v12.1.1] · 2026-12-22
 ### The Ranked Book's data stops growing the repository
 - The bundle was one parquet file the nightly refresh rewrote, so every nightly commit added a full copy to git's

@@ -9,7 +9,7 @@ Two modes:
     Signal Screen  (engine.py, ledger.py, edge.py) a universe on one date through Pragyam's engine:
                    P ▲, a pull-back in a strong trend, and L ▼, a name lagging its peers; who is armed
                    for either; and each set's Edge Study verdict on the universe on screen
-                   (studies/v20_bottoms, v23_signals).
+                   (studies/v20_bottoms, v23_signals; records re-measured in v27_set_records).
 v12 removed the Historical Range, Correlation and Pulse Narrative modes and the Pragati layer
 (conviction × value, the grid, the trace and tapes, the macro drivers, the intraday ladder, the
 order-flow and regime context): none carried a measured edge. See docs/ARCHITECTURE.md.
@@ -73,7 +73,7 @@ st.set_page_config(
     initial_sidebar_state="auto",
 )
 
-VERSION = "v12.1.1"
+VERSION = "v12.1.2"
 
 
 # Bumped whenever the engine's OUTPUT changes for inputs that are otherwise identical.
@@ -1742,7 +1742,7 @@ def to_excel(df):
         # that is descriptive context — the distinction matters more than the ordering.
         legend = [
             ("— THE SIGNALS (P · pull-back ▲, L · lagging ▼) —", ""),
-            ("turn_buy / turn_sell", "Set P's ▲ / set L's ▼ on this bar. P · PULL-BACK — the trend tape at 1 or more while the surprise column crosses below zero: a strong stock on a short dip. NSE top 500, daily: +1.38% (2007-16) and +0.84% (2017-26) over the equal-weight market in the next 21 sessions. L · LAGGING — the column flips down below the midline, risk calm and not rising, the ladder and the trend down: −1.09% / −0.69% against the market, the names roughly holding their price - lagging, not falling."),
+            ("turn_buy / turn_sell", "Set P's ▲ / set L's ▼ on this bar. P · PULL-BACK — the trend tape at 1 or more while the surprise column crosses below zero: a strong stock on a short dip. NSE top 500, daily: +0.75% (2007-16) and +0.35% (2017-26) over the equal-weight market in the 10-session hold, +1.38% and +0.84% in 21; about half its signals beat the market. L · LAGGING — the column flips down below the midline, risk calm and not rising, the ladder and the trend down: −0.45% / −0.29% in 10 sessions and −1.09% / −0.69% in 21 against the market, the names roughly holding their price - lagging, not falling."),
             ("P_Buy / L_Sell", "Set P's ▲ and set L's ▼ on this bar (P never fires ▼, L never ▲)."),
             ("PRG_Buy_Sets / PRG_Sell_Sets / Signal_Kind", "The set that fired: P or L."),
             ("PRG_Ready", "+1 when set P is armed (trend tape ≥ 1, the column at or above zero); −1 when set L is armed."),
@@ -1853,14 +1853,14 @@ _ENGINES = (
     ("P ▲ · Pull-back", "a strong stock on a short dip",
      "The trend tape — the 3-, 6- and 12-month move in units of the name's own risk — is at 1 or more, "
      "and the surprise column crosses below zero: a strong stock on a short dip.",
-     (("2007–16", "+1.38% vs market, 21 sessions"),
-      ("2017–26", "+0.84% · t 3.4"),
-      ("Read as", "context, ~1 round trip's cost"))),
+     (("10-session hold", "+0.75% / +0.35% vs market"),
+      ("21 sessions", "+1.38% / +0.84% · 2007–16 / 2017–26"),
+      ("Read as", "context · about half beat the market"))),
     ("L ▼ · Lagging", "behind its peers",
      "The surprise column flips down below the midline while risk is calm and not rising and the "
      "stretch ladder and the trend both point down.",
-     (("2007–16", "−1.09% vs market"),
-      ("2017–26", "−0.69% · t −3.5"),
+     (("10-session hold", "−0.45% / −0.29% vs market"),
+      ("21 sessions", "−1.09% / −0.69% · 2007–16 / 2017–26"),
       ("Read as", "lagging peers, not falling"))),
     ("Edge Study", "tested on your universe",
      "Every run re-tests both sets on the universe on screen over about fifteen years, against the "
@@ -2173,11 +2173,14 @@ def _dash_cell() -> str:
 #: What each set's triangle means — the tooltip an event cell carries for the set that fired it.
 _SET_TIPS = {
     ("P", 1): "P ▲ - a pull-back in a strong trend: the trend tape at 1 or more while the surprise column "
-              "crossed below zero. NSE top 500, daily: +1.38% (2007-16) and +0.84% (2017-26) over the "
-              "equal-weight market in the next 21 sessions - about one round trip's cost: context, not a trade.",
+              "crossed below zero. NSE top 500, daily, over the equal-weight market: +0.75% (2007-16) and "
+              "+0.35% (2017-26) in the 10-session hold, +1.38% and +0.84% in 21. About half its signals beat "
+              "the market, and at 0.80% a round trip the 10-session edge does not cover the cost: "
+              "context, not a trade.",
     ("L", -1): "L ▼ - lagging: the surprise column flipped negative below the midline, risk calm and not rising, "
-               "the ladder and the trend down. NSE top 500: −1.09% / −0.69% against the market, but the names "
-               "roughly held their price - lagging, not falling.",
+               "the ladder and the trend down. NSE top 500, against the market: −0.45% / −0.29% in 10 sessions, "
+               "−1.09% / −0.69% in 21 (2007-16 / 2017-26), but the names roughly held their price - lagging, "
+               "not falling.",
 }
 
 
@@ -2664,14 +2667,19 @@ _SIGNAL_TYPE_REFERENCE = [
     ("P ▲ · Pull-back", "emerald",
      "Fires when the trend tape — the 3-, 6- and 12-month move in units of the name's own risk — is at 1 or "
      "more and the surprise column (the 10-bar move against its forecast) crosses below zero: a strong "
-     "stock on a short dip. On the NSE top 500, daily, it beat the equal-weight market by +1.38% (2007–16) "
-     "and +0.84% (2017–26) over the next 21 sessions, t 3.9 and 3.4 — about one round trip's cost, so "
-     "context, not a trade. The same mark Anumaan draws from v2.8."),
+     "stock on a short dip. On the NSE top 500, daily, it beat the equal-weight market by +0.75% (2007–16) "
+     "and +0.35% (2017–26) over the 10-session hold, t 4.0 and 2.6, and by +1.38% and +0.84% over 21 "
+     "sessions, t 3.9 and 3.4. One signal is close to a coin flip: about half beat the market, the median "
+     "by −0.12%. At 0.80% a round trip (the Ranked Book's cost) the 10-session edge does not "
+     "cover the cost, and the 21-session one about covers it: context, not a trade. Strong-trend names with "
+     "top-fifth momentum did better, but as well on days with no P (studies/v26_pick) — that edge is the "
+     "Ranked Book's. The same mark Anumaan draws from v2.8."),
     ("L ▼ · Lagging", "rose",
      "Fires when the surprise column flips negative with the close below the midline, risk calm (the "
      "bottom third of its 500-bar range) and not rising, and the stretch ladder and the trend tape both "
-     "down. Same stocks: −1.09% (2007–16) and −0.69% (2017–26) against the market, t −4.4 and −3.5 — but "
-     "the names roughly held their price: a name lagging its peers, not one about to fall."),
+     "down. Same stocks: −0.45% (2007–16) and −0.29% (2017–26) against the market over 10 sessions, "
+     "t −3.2 and −2.4, and −1.09% and −0.69% over 21, t −4.4 and −3.5 — but the names roughly held their "
+     "price: a name lagging its peers, not one about to fall."),
     ("Edge Study · tested on your universe", "amber",
      "Every run tests both sets on the universe on screen: about 15 years of events, each measured "
      "against the same-day average of the other names, scaled by its volatility, intervals from a block "

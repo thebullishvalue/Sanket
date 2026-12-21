@@ -48,12 +48,15 @@ to the terminal as a run; every other open is served the hour's book at once.
 A universe on one date: pick it in the rail and **Run screen**. Each name's daily bars go through
 Pragyam's engine, and two events are read from it.
 
-| Set | Fires on one closed bar when… | Next 21 sessions vs the market, NSE top 500 |
+| Set | Fires on one closed bar when… | vs the market, NSE top 500, 2007–16 · 2017–26 |
 |:---|:---|:---|
-| **P ▲ · pull-back** | the trend tape is at 1 or more, and the surprise column crosses below zero | +1.38% (2007–16) · +0.84% (2017–26) |
-| **L ▼ · lagging** | the column flips below zero with the close below the midline, risk calm and not rising, the stretch ladder and the trend tape down | −1.09% · −0.69% — the names roughly held their price |
+| **P ▲ · pull-back** | the trend tape is at 1 or more, and the surprise column crosses below zero | +0.75% · +0.35% over the 10-session hold; +1.38% · +0.84% over 21 |
+| **L ▼ · lagging** | the column flips below zero with the close below the midline, risk calm and not rising, the stretch ladder and the trend tape down | −0.45% · −0.29% over 10; −1.09% · −0.69% over 21 — the names roughly held their price |
 
-**Read P as context, not a trade**: its edge is about one round trip's cost. **Read L as a name lagging
+**Read P as context, not a trade**: about half its signals beat the market (the median by −0.12%), and at
+0.80% a round trip its 10-session edge does not cover the cost. Strong-trend names with top-fifth
+momentum did better, but as well on days with no P (`studies/v26_pick`): that edge is the Ranked Book's.
+**Read L as a name lagging
 its peers**, not one about to fall. Both were measured on NSE daily stocks; elsewhere the Edge Study's
 verdict on your universe is the evidence.
 

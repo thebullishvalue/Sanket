@@ -17,12 +17,15 @@ almost no timing information, and the stretch ranking built on them at about zer
 THE TWO SETS (ledger.py has the exact rules)
 ────────────
     P · PULL-BACK  ▲ the trend tape at 1 or more while the surprise column crosses below zero:
-                   a strong stock on a short dip. NSE top 500, daily: +1.38% / +0.84% over the
-                   equal-weight market in the next 21 sessions, 2007-16 / 2017-26 (t 3.9 / 3.4)
-                   (studies/v20_bottoms, studies/v23_signals, v27_set_records).
+                   a strong stock on a short dip. NSE top 500, daily, over the equal-weight
+                   market, 2007-16 / 2017-26: +0.75% / +0.35% over the 10-session hold (t 4.0 / 2.6),
+                   +1.38% / +0.84% over 21 (t 3.9 / 3.4). About half its signals beat the market,
+                   and at 0.80% a round trip the 10-session edge does not cover the cost
+                   (studies/v20_bottoms, v23_signals, v26_pick; records from v27_set_records).
     L · LAGGING    ▼ the column flips down below the midline, risk calm and not rising, the
-                   ladder and the trend down. −1.09% / −0.69% against the market (t −4.4 / −3.5),
-                   but the names roughly held their price: lagging, not falling.
+                   ladder and the trend down. −0.45% / −0.29% over 10 sessions (t −3.2 / −2.4),
+                   −1.09% / −0.69% over 21 (t −4.4 / −3.5), but the names roughly held their
+                   price: lagging, not falling.
     READY          a set's conditions in place but the trigger, the column at or above zero.
 
 THE ORDER of a screen: a ▲ / ▼ on this bar first on its side, then every name by its trend
@@ -96,10 +99,13 @@ SET_CONDITIONS = {
     "L": ("the column flips negative", "close below the midline", "risk calm", "risk not rising",
           "ladder leaning down", "trend down"),
 }
-# What each set has measured, and where (studies/v23_signals): the line a reader needs beside it.
+# What each set has measured, and where (studies/v27_set_records, v26_pick): the line a reader needs
+# beside it. Quoted at the screen's own 10-session hold first, then 21 sessions.
 SET_RECORD = {
-    "P": "NSE top 500, daily: +1.38% / +0.84% over the market in the next 21 sessions (2007-16 / 2017-26)",
-    "L": "NSE top 500, daily: −1.09% / −0.69% against the market (2007-16 / 2017-26) - lagging, not falling",
+    "P": "NSE top 500, daily, over the market: +0.75% / +0.35% in the 10-session hold, +1.38% / +0.84% in 21 "
+         "(2007-16 / 2017-26) · about half its signals beat the market",
+    "L": "NSE top 500, daily, against the market: −0.45% / −0.29% in 10 sessions, −1.09% / −0.69% in 21 "
+         "(2007-16 / 2017-26) - lagging, not falling",
 }
 
 

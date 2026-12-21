@@ -9,9 +9,12 @@ THE TWO SETS (v11; both fire on every screen, side by side; the Edge Study measu
                       · the surprise column crosses below zero - at or above zero on the bar
                         before, below zero on this one (the last h bars fell short of the forecast)
                     The mark anumaan.pine draws from v2.8. Measured on the NSE's 500 most liquid
-                    stocks, daily bars, against the equal-weight market over the next 21 sessions:
-                    +1.38% (2007-16, t 3.9) and +0.84% (2017-26, t 3.4)
-                    (studies/v20_bottoms, studies/v23_signals; re-measured in studies/v27_set_records).
+                    stocks, daily bars, against the equal-weight market: +0.75% (2007-16, t 4.0) and
+                    +0.35% (2017-26, t 2.6) over the 10-session hold; +1.38% (t 3.9) and +0.84%
+                    (t 3.4) over 21. About half the signals beat the market (median −0.12% over 10
+                    sessions, studies/v26_pick); at 0.80% a round trip the 10-session edge
+                    does not cover the cost (studies/v20_bottoms, studies/v23_signals; re-measured in
+                    studies/v27_set_records).
     L · LAGGING     ▼ only. On one closed bar, all of:
                       · the surprise column flips negative - at or above zero on the bar before,
                         below zero on this one
@@ -22,8 +25,9 @@ THE TWO SETS (v11; both fire on every screen, side by side; the Edge Study measu
                         than 10% over the last horizon
                       · the stretch ladder (the outer trend tape) leans down, and the trend tape
                         is red (T < 0)
-                    v10's set C ▼, unchanged. Same measurement: −1.09% (2007-16, t −4.4) and −0.69%
-                    (2017-26, t −3.5) against the market - but the names roughly held their price
+                    v10's set C ▼, unchanged. Same measurement: −0.45% / −0.29% over 10 sessions
+                    (t −3.2 / −2.4), −1.09% (2007-16, t −4.4) and −0.69% (2017-26, t −3.5) over 21
+                    against the market - but the names roughly held their price
                     (+0.1% in 2017-26): it marks a name LAGGING its peers, not one about to fall.
 Retired in v11, measured without an edge (studies/v10_sets, v13_lab, v23_signals): v10's set A
 (entering a proven state: too rare to judge), set B both sides, and set C ▲. The ledger itself still
