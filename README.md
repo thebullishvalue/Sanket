@@ -17,7 +17,7 @@ The ranked book · the two signals that held up
 
 Sanket keeps only what was measured to work (v12). Two modes:
 
-**1. Ranked Book** (the front door). Every month the NSE's 500 most liquid stocks are ranked by
+**1. Ranked Book**. Every month the NSE's 500 most liquid stocks are ranked by
 **momentum 6-1 and residual momentum**. **The book you run holds 20**: it sells only the names ranked
 worse than 100 and buys the best-ranked names not held, about four of each a month, and leaves winners
 alone. Chosen on 2007–16, then **+12.3% a year over the equal-weight 500 on 2017–26 after 0.80%
@@ -61,7 +61,7 @@ pip install -r requirements.txt
 streamlit run sanket.py
 ```
 
-Opens on the Ranked Book at `http://localhost:8501`. Nothing to configure. The Signal Screen's Edge
+Opens on the Signal Screen at `http://localhost:8501`; the Ranked Book is a pick away in the rail. Nothing to configure. The Signal Screen's Edge
 Study fetches ~15 years the first time it sees a universe on a given day and reuses the measurement
 until the date rolls.
 

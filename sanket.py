@@ -5,7 +5,7 @@ Two modes:
     Ranked Book    (ranks_view.py, ranks.py) the NSE top 500 ranked each month by momentum 6-1 and
                    residual momentum; a 20-name book that sells what falls out of the top 100 and buys
                    the best-ranked not held. The one rule with a confirmed edge: +12.3% a year over the
-                   equal-weight 500 on 2017-26 after costs (studies/v16_practical). The front door.
+                   equal-weight 500 on 2017-26 after costs (studies/v16_practical).
     Signal Screen  (engine.py, ledger.py, edge.py) a universe on one date through Pragyam's engine:
                    P ▲, a pull-back in a strong trend, and L ▼, a name lagging its peers; who is armed
                    for either; and each set's Edge Study verdict on the universe on screen
@@ -73,7 +73,7 @@ st.set_page_config(
     initial_sidebar_state="auto",
 )
 
-VERSION = "v12.1.2"
+VERSION = "v12.1.3"
 
 
 # Bumped whenever the engine's OUTPUT changes for inputs that are otherwise identical.
@@ -967,9 +967,10 @@ WIKI_URL_MAP = {
 }
 
 UNIVERSE_OPTIONS = ["India Indexes", "Global Indexes", "US Indexes", "ETF Index", "Commodities", "Currency", "Crypto", "Global Macro"]
-# The two modes, the Ranked Book first: it is the front door, the one rule with a confirmed edge.
+# The two modes. The app opens on the Signal Screen (v12.1.3, the owner's choice); the Ranked Book is the
+# one rule with a confirmed edge, a pick away in the rail.
 SIGNAL_MODE = "Single Date"
-MODES = [RV.MODE, SIGNAL_MODE]
+MODES = [SIGNAL_MODE, RV.MODE]
 MODE_LABEL = {RV.MODE: "Ranked Book", SIGNAL_MODE: "Signal Screen"}
 
 # ETF Universe (from Pragyam)
@@ -1924,7 +1925,7 @@ class SidebarState:
 
 
 def render_sidebar() -> SidebarState:
-    """The rail: the mode first (the Ranked Book is the front door), then that mode's controls."""
+    """The rail: the mode first (the app opens on the Signal Screen), then that mode's controls."""
     with st.sidebar:
         ui.render_nav_brand("SANKET", "संकेत · ranked book · signals")
         st.markdown('<div class="sidebar-title">Mode</div>', unsafe_allow_html=True)

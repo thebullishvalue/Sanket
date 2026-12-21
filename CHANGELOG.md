@@ -9,6 +9,12 @@ Entries read `[version] · date — release title`.
 
 ---
 
+## [v12.1.3] · 2026-12-22 — the app opens on the Signal Screen
+
+### Changed
+- **The Signal Screen is the default mode** and comes first in the rail's Mode list; the Ranked Book is the
+  second choice. Nothing else moved: the Ranked Book loads when picked, and its nightly data is unchanged.
+
 ## [v12.1.2] · 2026-12-22 — the signal records read at the screen's own hold
 
 ### Changed

@@ -1,6 +1,6 @@
 # Sanket · Guide
 
-Sanket has two modes, chosen at the top of the rail. It opens on the **Ranked Book**.
+Sanket has two modes, chosen at the top of the rail. It opens on the **Signal Screen**; the **Ranked Book** is the other choice.
 
 **Names, used the same way everywhere.** *The NSE top 500*: the universe, the 500 most liquid NSE stocks
 at each month-end (not the Nifty 500 index), *the top 500* for short. *The book*: the 20 names you run.

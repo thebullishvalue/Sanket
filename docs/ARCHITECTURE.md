@@ -5,7 +5,7 @@ Sanket keeps two things, both measured before they were shipped: a **ranked book
 in v12 (the last section lists it).
 
 ```
-                          ┌──────────────────────────── RANKED BOOK (front door) ───────────────────────────┐
+                          ┌──────────────────────────── RANKED BOOK ────────────────────────────────────────┐
 NSE end-of-day files ───► │ nse_eq.py ─► ranks.py: panel · U500 by liquidity · momentum 6-1 + residual        │
 (data/ranks bundle,       │ momentum ranks · the 20-name book (sell > 100, buy best not held) · record        │
  nightly workflow)        │ ranks_view.py: Book · 20 · Top 100 · Universe · 500 · Record                       │
