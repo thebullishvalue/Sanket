@@ -4,7 +4,7 @@ Sanket — the ranked book and the two signals that held up. A Pragyam family me
 Two modes:
     Ranked Book    (ranks_view.py, ranks.py) the NSE top 500 ranked each month by momentum 6-1 and
                    residual momentum; a 20-name book that sells what falls out of the top 100 and buys
-                   the best-ranked not held. The one rule with a confirmed edge: +12.6% a year over the
+                   the best-ranked not held. The one rule with a confirmed edge: +12.3% a year over the
                    equal-weight 500 on 2017-26 after costs (studies/v16_practical). The front door.
     Signal Screen  (engine.py, ledger.py, edge.py) a universe on one date through Pragyam's engine:
                    P ▲, a pull-back in a strong trend, and L ▼, a name lagging its peers; who is armed

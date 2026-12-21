@@ -22,8 +22,8 @@ import ui.components as ui
 from ui.theme import apply_chart_theme, chart_color, chart_rgba
 
 MODE = "Ranked Book"
-CONFIRMED = dict(ann=0.064, t=2.75, sharpe=0.86, worst=-0.11, years="9 of 11")          # v15: the top fifth
-BOOK20 = dict(ann=0.126, t=2.46, sharpe=0.85, worst=-0.32, worst_2008=-0.73, years="9 of 11", book=0.272, u500=0.134)  # v16
+CONFIRMED = dict(ann=0.065, t=2.80, sharpe=0.86, worst=-0.11, years="9 of 11")          # v15: the top fifth, splits joined (v12.0.11)
+BOOK20 = dict(ann=0.123, t=2.20, sharpe=0.78, worst=-0.32, worst_2008=-0.73, years="8 of 11", book=0.270, u500=0.136)  # v16, splits joined (v12.0.11)
 PERIOD_LABEL = {"design": "Design · 2007–16", "confirmation": "Confirmation · 2017–26", "second look": "Second look · 2017–26",
                 "live": "Live · since publication"}
 

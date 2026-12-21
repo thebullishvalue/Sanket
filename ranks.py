@@ -10,7 +10,8 @@ of two cross-sectional ranks:
 
 The book is the top fifth (about 100 names), equal-weight, bought at the close of the first session of the next
 month and held to the close of the first session of the month after. Tested on 2007-2016 (design) and confirmed on
-2017-2026 (sealed until then): +6.4% a year over the equal-weight U500 after 0.80% round-trip costs, t = 2.75.
+2017-2026 (sealed until then): +6.4% a year over the equal-weight U500 after 0.80% round-trip costs, t = 2.75 (+6.5%,
+t = 2.80, with split stocks joined: v12.0.11).
 
 This module is the research's arithmetic (studies/v15_ranks/research.py), restated for a panel that starts later
 than 2006: `nh0` carries each stock's count of returns before the panel's first session, so "252 sessions of

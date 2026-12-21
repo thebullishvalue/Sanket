@@ -1,5 +1,10 @@
 # v15: a ranked screener that passed its own confirmation
 
+> **Re-run with split stocks joined (Dec 2026, Sanket v12.0.11).** NSE issues a new ISIN on a face-value split, and
+> this panel keyed stocks by ISIN, so a stock that split restarted with no history. With the ISINs joined the broad
+> book reads **+6.5% a year on 2017–26 (t 2.8)** to Sep 2026, design +5.5%; the app's record
+> (`data/ranks/record.parquet`) is the joined re-run.
+
 **Result.** One rule passed the bar `PROTOCOL.md` set before any number was computed: **composite B** - rank the
 point-in-time top 500 NSE stocks each month by the average of their momentum 6-1 rank and their residual-momentum
 rank, and hold the top fifth. On 2017–2026, which no choice had seen, it beat the equal-weight top 500 by **+6.4% a

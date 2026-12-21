@@ -20,8 +20,8 @@ Sanket keeps only what was measured to work (v12). Two modes:
 **1. Ranked Book** (the front door). Every month the NSE's 500 most liquid stocks are ranked by
 **momentum 6-1 and residual momentum**. **The book you run holds 20**: it sells only the names ranked
 worse than 100 and buys the best-ranked names not held, about four of each a month, and leaves winners
-alone. Chosen on 2007–16, then **+12.6% a year over the equal-weight 500 on 2017–26 after 0.80%
-round-trip costs (t = 2.46)**; the book's worst fall was 32% in 2017–26 and 73% in 2008
+alone. Chosen on 2007–16, then **+12.3% a year over the equal-weight 500 on 2017–26 after 0.80%
+round-trip costs (t = 2.20)**, with a stock followed through its splits (v12.0.11; +12.6%, t = 2.46 before); the book's worst fall was 32% in 2017–26 and 73% in 2008
 ([`studies/v16_practical`](studies/v16_practical/README.md)). Tabs: **Book · 20** (this month's sells and
 buys, the holdings, and *your own holdings*: paste what you hold and the same rule says what to trade) ·
 **Top 100** (the broad rule behind the book, confirmed by v15) · **Universe · 500** (with each name's place in the top 100 and in the book) · **Record** (every month since

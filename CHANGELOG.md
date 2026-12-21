@@ -19,9 +19,14 @@ Entries read `[version] · date — release title`.
   now one stock (`ranks.join_splits`): in the app on every load, in the nightly bundle, and in the 20-name book's
   holdings. The split day's own return is still missing (NSE's previous close on the new ISIN is the unadjusted
   price, read as a move beyond ±40%), as before.
-- The book's published record is unchanged here. Rebuilt on 2006-26 with splits joined, the 20-name book earns
-  +12.3% a year over the equal-weight 500 in 2017-26 (t 2.22; +12.7%, t 2.49 without the join) and +8.8% in 2007-16
-  (+12.0%); its current holdings would differ by two names. Whether to replace the record is a separate decision.
+- **The record is rebuilt with splits joined**, from NSE's archive 2006-26 through the study's own code (v15's
+  `bundle.py`, v16's `practical.py`): the 20-name book earns **+12.3% a year over the equal-weight 500 on 2017-26
+  (t 2.20)**, was +12.6% (t 2.46), 8 of 11 years up (was 9), still positive in 2017-21 and 2022-26; 2007-16 reads +8.8% (was +12.0%). The broad
+  top-fifth book reads +6.5% (t 2.80), was +6.4% (t 2.75). The figures the app shows are these. The book's holdings after Oct 2026 change by two names (MCX
+  and TDPOWERSYS for RATNAVEER and SKYGOLD); this December's trades bring it back to the same names.
+- One caveat, recorded in `studies/v16_practical`: with splits joined, v16's rule for choosing the book's size on
+  2007-16 picks 30 names, not 20, and that book would not have passed on 2017-26. The 20-name book still passes its
+  own bar; the choice of it had help from the missing histories.
 
 ---
 

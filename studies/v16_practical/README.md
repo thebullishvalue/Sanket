@@ -1,5 +1,13 @@
 # v16: a book a person can run - 20 names, about 4 trades a month
 
+> **Re-run with split stocks joined (Dec 2026, Sanket v12.0.11).** v15's panel keyed stocks by ISIN, and NSE issues a
+> new ISIN on a face-value split, so a stock that split restarted with no history and could not rank for a year. With
+> the ISINs joined, on the same NSE archive: the 20-name book earns **+12.3% a year over the equal-weight 500 on
+> 2017–26 (t 2.22)**, positive in 2017–21 and 2022–26, so it still ships; 2007–16 reads +8.8% (was +12.0%). The
+> choice of the variant does not survive the re-run: on 2007–16 the protocol's rule now picks N = 30, K = 100, which
+> reads +8.6% (t 1.94, 2022–26 negative) on 2017–26 and would not have shipped. The app's record
+> (`data/ranks/book20_record.parquet`) is the joined re-run.
+
 **Result.** Chosen on 2007–2016 by the rule `PROTOCOL.md` fixed beforehand, then checked once on 2017–2026: hold
 **20 names**; each month **sell only the ones ranked worse than 100** (out of the top fifth) and **buy the
 best-ranked names not held** with the proceeds; leave the rest alone. On 2017–2026 it beat the equal-weight NSE top
