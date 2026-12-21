@@ -33,8 +33,8 @@ that held up on the NSE top 500 against the equal-weight market over the next 21
 
 | Set | Fires when | 2007–16 | 2017–26 |
 |---|---|---|---|
-| **P ▲ · pull-back** | the trend tape is at 1 or more and the surprise column crosses below zero | +1.35% (t 3.8) | +0.88% (t 3.7) |
-| **L ▼ · lagging** | the column flips down below the midline, risk calm and not rising, the ladder and the trend down | −1.21% (t −4.5) | −0.74% (t −3.6) |
+| **P ▲ · pull-back** | the trend tape is at 1 or more and the surprise column crosses below zero | +1.38% (t 3.9) | +0.84% (t 3.4) |
+| **L ▼ · lagging** | the column flips down below the midline, risk calm and not rising, the ladder and the trend down | −1.09% (t −4.4) | −0.69% (t −3.5) |
 
 P is a strong stock on a short dip — about one round trip's cost over a month, so context, not a trade.
 L marks a name lagging its peers, not one about to fall. Tabs: **Signals** (each set's events of the last

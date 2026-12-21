@@ -17,11 +17,11 @@ almost no timing information, and the stretch ranking built on them at about zer
 THE TWO SETS (ledger.py has the exact rules)
 ────────────
     P · PULL-BACK  ▲ the trend tape at 1 or more while the surprise column crosses below zero:
-                   a strong stock on a short dip. NSE top 500, daily: +1.35% / +0.88% over the
-                   equal-weight market in the next 21 sessions, 2007-16 / 2017-26 (t 3.8 / 3.7)
-                   (studies/v20_bottoms, studies/v23_signals).
+                   a strong stock on a short dip. NSE top 500, daily: +1.38% / +0.84% over the
+                   equal-weight market in the next 21 sessions, 2007-16 / 2017-26 (t 3.9 / 3.4)
+                   (studies/v20_bottoms, studies/v23_signals, v27_set_records).
     L · LAGGING    ▼ the column flips down below the midline, risk calm and not rising, the
-                   ladder and the trend down. −1.21% / −0.74% against the market (t −4.5 / −3.6),
+                   ladder and the trend down. −1.09% / −0.69% against the market (t −4.4 / −3.5),
                    but the names roughly held their price: lagging, not falling.
     READY          a set's conditions in place but the trigger, the column at or above zero.
 
@@ -98,8 +98,8 @@ SET_CONDITIONS = {
 }
 # What each set has measured, and where (studies/v23_signals): the line a reader needs beside it.
 SET_RECORD = {
-    "P": "NSE top 500, daily: +1.35% / +0.88% over the market in the next 21 sessions (2007-16 / 2017-26)",
-    "L": "NSE top 500, daily: −1.21% / −0.74% against the market (2007-16 / 2017-26) - lagging, not falling",
+    "P": "NSE top 500, daily: +1.38% / +0.84% over the market in the next 21 sessions (2007-16 / 2017-26)",
+    "L": "NSE top 500, daily: −1.09% / −0.69% against the market (2007-16 / 2017-26) - lagging, not falling",
 }
 
 

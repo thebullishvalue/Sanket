@@ -77,7 +77,7 @@ def join(P, link):
 
 
 NAMES0 = pd.read_parquet(os.path.join(STORE, "panel_names.parquet"))["symbol"]
-LINK = split_links(R, NAMES0.reindex(R.columns))
+LINK = {} if os.environ.get("V26_NOJOIN") else split_links(R, NAMES0.reindex(R.columns))   # V26_NOJOIN=1: v15 as it was
 R = join(R, LINK)
 RT = {k: join(v.reindex(columns=v.columns), LINK) for k, v in ratios().items()}
 OP, HI, LO = (RT[k].reindex(columns=R.columns).fillna(1.0).to_numpy(np.float64) for k in ("open", "high", "low"))

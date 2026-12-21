@@ -9,6 +9,19 @@ Entries read `[version] · date — release title`.
 
 ---
 
+## [v12.0.12] · 2026-12-21
+### The screen's record, from its own engine
+- The Signal Screen's P ▲ and L ▼ records are re-measured (`studies/v27_set_records`) with Sanket's own
+  `engine.add_features`, the code that fires them on the screen, on the rebuilt NSE data with split stocks joined.
+  They were v23's figures, measured with the Indicator terminal's port of the engine on data where a split stock
+  restarted with no history. Run on that old data, Sanket's engine reproduces v23 to within a few hundredths, so the
+  two engines agree; the new figures differ only by the joined histories.
+- **P ▲ beats the equal-weight NSE top 500 by +1.38% (2007-16, t 3.9) and +0.84% (2017-26, t 3.4)** over the next
+  21 sessions (was +1.35% / +0.88%). **L ▼ trails it by −1.09% (t −4.4) and −0.69% (t −3.5)** (was −1.21% / −0.74%).
+  The landing cards, set notes, glossary, README and guides show these. No rule changed.
+
+---
+
 ## [v12.0.11] · 2026-12-21
 ### A split stock keeps its history
 - The Ranked Book follows a stock through a face-value split. NSE gives a stock a new ISIN when it splits, and the

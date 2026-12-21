@@ -45,8 +45,8 @@ Pragyam's engine, and two events are read from it.
 
 | Set | Fires on one closed bar when… | Next 21 sessions vs the market, NSE top 500 |
 |:---|:---|:---|
-| **P ▲ · pull-back** | the trend tape is at 1 or more, and the surprise column crosses below zero | +1.35% (2007–16) · +0.88% (2017–26) |
-| **L ▼ · lagging** | the column flips below zero with the close below the midline, risk calm and not rising, the stretch ladder and the trend tape down | −1.21% · −0.74% — the names roughly held their price |
+| **P ▲ · pull-back** | the trend tape is at 1 or more, and the surprise column crosses below zero | +1.38% (2007–16) · +0.84% (2017–26) |
+| **L ▼ · lagging** | the column flips below zero with the close below the midline, risk calm and not rising, the stretch ladder and the trend tape down | −1.09% · −0.69% — the names roughly held their price |
 
 **Read P as context, not a trade**: its edge is about one round trip's cost. **Read L as a name lagging
 its peers**, not one about to fall. Both were measured on NSE daily stocks; elsewhere the Edge Study's

@@ -69,8 +69,8 @@ sessions (`studies/v20_bottoms`, `studies/v23_signals`):
 
 | Set | 2007–16 | 2017–26 | Raw, 2017–26 | Read as |
 |---|---|---|---|---|
-| P ▲ | +1.35% (t 3.8) | +0.88% (t 3.7) | +1.9% | a strong stock on a short dip; about one round trip's cost |
-| L ▼ | −1.21% (t −4.5) | −0.74% (t −3.6) | +0.1% | lagging its peers, not falling |
+| P ▲ | +1.38% (t 3.9) | +0.84% (t 3.4) | +1.9% | a strong stock on a short dip; about one round trip's cost |
+| L ▼ | −1.09% (t −4.4) | −0.69% (t −3.5) | +0.1% | lagging its peers, not falling |
 
 Retired in v11, measured without an edge: v10's set A (entering a state proven on the name's own
 record — too rare to judge), B on both sides, and C ▲.
