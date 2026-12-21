@@ -53,13 +53,21 @@ def session(d: date, s: requests.Session | None = None) -> pd.DataFrame | None:
     return out.drop_duplicates("id", keep="last").reset_index(drop=True)
 
 
-def sessions_after(last: date, today: date, workers: int = 4) -> pd.DataFrame:
-    """Every session after `last` up to `today` that NSE has published."""
+def sessions_after(last: date, today: date, workers: int = 4, progress=None) -> pd.DataFrame:
+    """Every session after `last` up to `today` that NSE has published.
+
+    `progress(k, n, day)`, if given, is called after each weekday is read, on the calling thread
+    (the downloads run on the pool; a Streamlit progress card can only be drawn from the caller)."""
     from concurrent.futures import ThreadPoolExecutor
     days = [last + timedelta(days=k) for k in range(1, (today - last).days + 1)]
     days = [d for d in days if d.weekday() < 5]
     if not days:
         return pd.DataFrame()
+    parts = []
     with ThreadPoolExecutor(workers) as ex:
-        parts = [p for p in ex.map(session, days) if p is not None and len(p)]
+        for k, (d, p) in enumerate(zip(days, ex.map(session, days)), 1):
+            if p is not None and len(p):
+                parts.append(p)
+            if progress:
+                progress(k, len(days), d)
     return pd.concat(parts, ignore_index=True) if parts else pd.DataFrame()

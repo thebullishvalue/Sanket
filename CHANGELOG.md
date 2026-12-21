@@ -9,6 +9,132 @@ Entries read `[version] · date — release title`.
 
 ---
 
+## [v12.0.10] · 2026-12-16
+### Whole words on a button
+- A button keeps its words whole. A button's label broke anywhere once its column was narrower than one of its
+  words, so a squeezed row could read "REFRES / H", "POSITI / ONS" or "BANKNI / FTY". A label now breaks only between
+  words; a column holding a button may still shrink, but never below that button's longest word, and when a
+  word cannot fit, the row wraps instead of squeezing it. The rule sits in the family's shared block, measured
+  under every app's theme at 320, 390, 834 and 1024px in Paper and Slate.
+
+---
+
+## [v12.0.9] · 2026-12-16
+### Checkbox on the line
+- A checkbox's box sits level with its option. Streamlit sets the box 4px under the top of its label, which
+  centres a 16px box on a 24px line; the family's options are 12px type on an 18px line, so the box hung 3.5px
+  below its text and below the option's (?) mark. It now sits on the centre of the option's first line, 1px
+  down, worked out from the option's type size, with the option's line height set to match; a toggle's track
+  moves the same way, and an option that wraps keeps its box on the first line.
+
+---
+
+## [v12.0.8] · 2026-12-15
+### Legends under the chart
+- Legends stay under the chart on a phone. A legend was placed a fixed distance under the axis, in a 58px
+  strip that holds one row. When it wrapped to two or three rows (a phone, and above all a phone turned to
+  landscape) Plotly pulled it back inside the figure, over the lowest pane and its dates, and after a turn it
+  kept the room it had made at the old width. It now stands on the figure's bottom edge, and Plotly keeps room
+  for every row it is drawn with, at every width and after every turn: one row sits where it did, just under
+  the dates; more rows take their height from the plot.
+- No room kept for an x title that is not there. Every chart without an x title was given an empty one, and
+  Plotly keeps about 40px under the axis for any title but its own default, an empty one too. That room is
+  gone: a chart ends under its dates as its margin says, and a legend sits just under them.
+
+---
+
+## [v12.0.7] · 2026-12-15
+### One input set across the family
+- Each app styled only the inputs it used, and any other input fell to Streamlit's static dark base: a
+  near-black slab on Paper (a date picker in four apps, a multi-select in eight, a number's − and + in eight,
+  a notes box in nine). The inputs an app did style disagreed between apps: white or grey fills (Vyāpti's As
+  of was grey under a white Judge against), 34 to 40px tall, values at 11, 12 or 16px. The shared block now
+  carries one set for every app, used yet or not. A field is one bordered box, white on Paper and the recessed
+  well on Slate, 40px tall, its value in the data face at 11px, the accent on focus; a number's − and + sit
+  inside its box; a multi-select's values are quiet chips; the calendar is painted from tokens; a checkbox or
+  toggle names its option in the reading face, with no square behind its (?). The set sits in a cascade layer,
+  so no app's own field rule repaints a field, and Paper's white is a new `--well` token in LIGHT_TOKENS. In
+  Sanket the rail's dropdowns and date box are white (they were grey) and the date box is 40px (34px).
+
+---
+
+## [v12.0.6] · 2026-12-15
+### The help mark at the label's scale
+- Streamlit draws the (?) that a `help=` puts beside a control's label at 16px: a 13px ring beside the
+  family's 9-10px uppercase labels, more than twice their capitals and the largest thing in a rail of quiet
+  labels (Vyāpti's Judge against and As of showed it). It is drawn at 12px, the size of the family's own (?)
+  on a metric card, centred on the label's line.
+
+---
+
+## [v12.0.5] · 2026-12-14
+### Alerts in the family's type and colours
+- Streamlit's alerts (an error, a warning, a note, a success) were given the family's type on their box, sans
+  at the small size, but the message inside is Streamlit markdown, and its wrapper sets Streamlit's own 16px
+  Source Sans between the box and the text, so every message read in Streamlit's type, off the scale. The
+  message now takes the box's type.
+- The rules that colour an alert by kind keyed on a `kind` attribute Streamlit does not set (it marks the kind
+  on an inner element), so none of them matched: every alert wore the same neutral edge and fill, and an error
+  read like a success. They key on the inner mark now: an error takes the short colour, a warning the caution
+  colour, a note the system colour, a success the long colour.
+
+---
+
+## [v12.0.4] · 2026-12-08
+### Zero reads as zero
+- A table coloured a signed cell by its unrounded value: +0.004 printed as 0.00 took the gain colour, and a
+  column of zeros could read as a split between gains and losses (Pragyam's Style Attribution showed one). A
+  cell that shows zero now takes no colour and no sign ("−0.00" is "0.00", "+0.0%" is "0.0%"): in the shared
+  table, and in the signal and watchlist tables, whose sign colour is neutral for a value that prints as 0.00.
+
+---
+
+## [v12.0.3] · 2026-12-04
+### Every number signed with a minus
+- **Every signed number carries the typographic minus** (−0.97, not -0.97), as the family writes them. It
+  is applied where numbers reach the screen rather than at each f-string that makes one: Streamlit's
+  markdown (`ui.theme.typographic_minus`, installed once; HTML-aware: only text and title tooltips change,
+  never a style or script, never a hyphen after a digit or letter, so dates and tickers keep theirs)
+  and the chart panel (hover values, bar and heatmap text, legend names, annotations; a hover field
+  Plotly would print with a hyphen is formatted in Python instead). Tables have had it since 12.0.1.
+
+---
+
+## [v12.0.2] · 2026-12-01
+### A panel title keeps its words
+- A short title beside a long context shrank with it, so on a phone and an
+  iPad the title broke mid-phrase (Sanket's *Sell · 3* read *Sell* above *· 3*; here and in Samhita, Swing and
+  Arthagati too) while the context took the row. The title keeps its natural width; the context fills the rest of
+  the row, or drops under the title when too little room is left. An empty right-hand slot no longer wraps onto a
+  row of its own, which added 16px of empty band under the header. The shared fidelity block, in every member.
+
+---
+
+## [v12.0.1] · 2026-11-30
+### The family's fidelity, on the new two-mode Sanket
+- **A tab stays open.** Searching the Universe, switching the Record between the book and the top 100,
+  or pasting your holdings reopened the page on its first tab. Two causes: `st.tabs` keeps no state on
+  the server, and an entrance-animation style that appeared only from the second run shifted every
+  element below it, so the tab bars were rebuilt. The slot is now written on every run, and each
+  in-tab control names its tab for the rerun it starts. The exports download without a rerun.
+- **The Ranked Book loads on the progress card**, not a spinner: Phase 1 of 4 Data Acquisition (the
+  record, then each NSE session since the bundle), Ranking, The Book. The build is a console run like
+  the screen's (inputs, timed phases, the data and the month ranked), on the first open of the hour as
+  well as on **Refresh book**; every other open is served the hour's book at once.
+- **The signal screen's landing has the family's three segments**: Engines, **Inputs & Scope**
+  (universes, the history each run reads, the Edge Study's ~15 years) and Run Outputs, three cards
+  laid out three across.
+- **Signed numbers carry the typographic minus** in the signal and watchlist tables and their tooltips,
+  the set board, and System Data's frame and Edge Study tables (−1.21%, not -1.21%). The shared table's
+  cell formatter writes it for raw numbers and for signed figures inside text; dates and tickers keep
+  their hyphens.
+- **The Record charts' hovers** carry the month once, in the header, and each line its value with its
+  unit (*The book · ×5.57*, *Cumulative excess · −4.7%*); they had repeated the date on every line.
+- **The holdings box is a token well on Paper**; it was the native near-black field on a white page.
+- The shared fidelity block is the family's again (it had drifted on the Run Outputs grid).
+
+---
+
 ## [v12.0.0] · 2026-11-30
 ### Two modes, both measured: the Ranked Book and the Signal Screen
 - **Sanket opens on the Ranked Book**, the one rule with a confirmed edge (the 20-name NSE momentum book,
