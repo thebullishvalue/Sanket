@@ -96,10 +96,14 @@ if __name__ == "__main__":
 
     # Q2: the book and its variants
     def simulate(buy=None, sell=None):
-        hold, rows = {}, []
-        for sig, i, e1, e2, rk in months:
+        """The v16 book. Funding (README, 'a gap in the protocol'): names bought split the month's sale proceeds, as v16;
+        a name bought into a slot that no sale freed takes 1/N of the book's value, trimmed pro rata from the holdings kept
+        (both legs at 0.40%); with nothing kept, the book's value is split 1/N a name and the rest waits in cash at zero.
+        The book as shipped (A) never has such a slot after its first month, so it is v16's book exactly."""
+        hold, rows, c = {}, [], 0.0
+        for k, (sig, i, e1, e2, rk) in enumerate(months):
             rank = rk.set_index("id")["rank"]
-            v0 = sum(hold.values()) if hold else 1.0
+            v0 = sum(hold.values()) + c if k else 1.0
             tp_h = tape(hold.keys(), i) if hold else pd.Series(dtype=float)
             sold = {x: v for x, v in hold.items()
                     if not (rank.get(x, np.inf) <= K) or (sell is not None and tp_h.get(x, np.nan) < sell)}
@@ -111,22 +115,30 @@ if __name__ == "__main__":
                 tc = tape(cand, i)
                 cand = [x for x in cand if tc[x] >= buy]
             fresh = cand[:max(need, 0)]
-            cash = sum(sold.values()) if hold else 1.0
-            cash -= COST * (sum(sold.values()) if hold else 0.0)
-            if fresh:
-                cash -= COST * cash
-            new = {x: cash / len(fresh) for x in fresh} if fresh else {}
-            if not fresh and cash > 0 and keep:
+            cash = (1.0 if k == 0 else sum(sold.values()) * (1 - COST)) + c
+            c = 0.0
+            new = {}
+            if fresh and not keep:                           # an empty book (or the first month): 1/N a name
+                each = min(cash / len(fresh), v0 / N)
+                new = {x: each * (1 - COST) for x in fresh}
+                c = cash - each * len(fresh)
+            elif fresh:
+                extra = max(len(fresh) - len(sold), 0)        # slots no sale freed this month
+                tot = sum(keep.values())
+                trim = min(extra * v0 / N, tot)
+                if trim > 0:
+                    keep = {x: v * (1 - trim / tot) for x, v in keep.items()}
+                    cash += trim * (1 - COST)
+                new = {x: cash * (1 - COST) / len(fresh) for x in fresh}
+            elif keep:                                       # nothing to buy: proceeds to the holdings kept, pro rata
                 tot = sum(keep.values())
                 keep = {x: v + cash * v / tot for x, v in keep.items()}
+            else:
+                c = cash
             hold = {**keep, **new}
-            if not hold:                                      # nothing eligible and nothing kept: the month in cash
-                rows.append(dict(sig=sig, entry=dates[e1], exit=dates[e2], ret=0.0, bench=growth(rk["id"], e1, e2).mean() - 1,
-                                 buys=0, sells=len(sold), n=0, held=[]))
-                continue                                      # (returns are month ratios, so the next month starts from 1)
-            g = growth(hold.keys(), e1, e2)
+            g = growth(hold.keys(), e1, e2) if hold else pd.Series(dtype=float)
             hold = {x: v * g[x] for x, v in hold.items()}
-            v1 = sum(hold.values())
+            v1 = sum(hold.values()) + c
             rows.append(dict(sig=sig, entry=dates[e1], exit=dates[e2], ret=v1 / v0 - 1, bench=growth(rk["id"], e1, e2).mean() - 1,
                              buys=len(fresh), sells=len(sold) if len(rows) else 0, n=len(hold), held=list(hold)))
         df = pd.DataFrame(rows)
