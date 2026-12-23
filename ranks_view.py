@@ -20,7 +20,7 @@ import streamlit as st
 
 import ranks as RK
 import ui.components as ui
-from ui.theme import apply_chart_theme, chart_color, chart_rgba
+from ui.theme import _zero_unsigned, apply_chart_theme, chart_color, chart_rgba
 
 MODE = "Ranked Book"
 CONFIRMED = dict(ann=0.065, t=2.80, sharpe=0.86, worst=-0.11, years="9 of 11")          # v15: the top fifth, splits joined (v12.0.11)
@@ -86,13 +86,13 @@ def _pct(x, d=1, sign=True) -> str:
     if x is None or not np.isfinite(x):
         return "—"
     s = f"{100 * x:{'+' if sign else ''}.{d}f}%"
-    return s.replace("-", "−")
+    return _zero_unsigned(s.replace("-", "−"))           # a figure that rounds to zero carries no sign
 
 
 def _num(x, d=2, sign=False) -> str:
     if x is None or not np.isfinite(x):
         return "—"
-    return f"{x:{'+' if sign else ''}.{d}f}".replace("-", "−")
+    return _zero_unsigned(f"{x:{'+' if sign else ''}.{d}f}".replace("-", "−"))
 
 
 def _nw_t(x, lags=3) -> float:
