@@ -9,6 +9,15 @@ Entries read `[version] · date — release title`.
 
 ---
 
+## [v12.1.5] · 2026-12-24 — a bar hovers as itself
+### A bar hovers as itself
+- A bar lying down hovers as itself. A chart of horizontal bars took the shared x hover, which is headed by
+  the x value: on a bar lying down that is its own length, so a hover read "7.237" over "Agriculture: 7.2%".
+  Such a chart now hovers one bar, named. A series named beside its hover reads "Read: −20", as every other
+  line does, not Plotly's "Read : −20". Both rules sit in the shared chart helpers.
+
+---
+
 ## [v12.1.4] · 2026-12-23 — hovers in the family's hand
 ### Hovers in the family's hand
 - A chart's hover reads as the family writes. A date in a hover read as Plotly writes it, "Aug 11, 2026"; it
