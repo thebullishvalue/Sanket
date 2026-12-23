@@ -9,6 +9,18 @@ Entries read `[version] · date — release title`.
 
 ---
 
+## [v12.1.4] · 2026-12-23 — hovers in the family's hand
+### Hovers in the family's hand
+- A chart's hover reads as the family writes. A date in a hover read as Plotly writes it, "Aug 11, 2026"; it
+  now reads "11 Aug 2026", "Mar 2026" for a monthly series, with the time for an intraday one, on every chart
+  whose axis does not name its own format. A value that rounds to zero no longer carries a sign: "−0.00" and
+  "+0.0%" read "0.00" and "0.0%", as in the family's tables. A value in the default hover keeps its thousands
+  separator, "13,294.10" as on its axis, not "13294.10". The rules sit in the shared chart helpers, so every
+  chart passes through them; they come from Vaaydo 7.5.1's Health chart. The Ranks view's own percentages and
+  multiples take the same zero rule.
+
+---
+
 ## [v12.1.3] · 2026-12-22 — the app opens on the Signal Screen
 
 ### Changed
