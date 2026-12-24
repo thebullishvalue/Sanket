@@ -11,6 +11,10 @@ Entries read `[version] · date — release title`.
 
 ## [Unreleased]
 ### Research
+- **v33 — Trend Reversal as the Signal Screen's logic: fails, the opposite holds.** Pre-registered, run once. Over
+  21 sessions a dip in a weak trend (T ≤ −1) lagged the market (−1.66% / −0.66%) where P ▲ on a strong trend led
+  (+1.37% / +0.84%); L ▼ with T ≥ 0 stopped lagging; the screen's weakest-first order trailed strongest-first by
+  1.5% / 1.4%. P ▲, L ▼ and the order stay. `studies/v33_reversal_screen/`.
 - **v32 — Pragyam's Trend Reversal on Sanket's universe: it does not beat the Ranked Book.** Pre-registered, run once.
   Re-formed monthly, TR − R0 was −15.2% a year (2007-16) and −14.2% (2017-26, t −3.5); bought and held 24 months,
   −6.9% and −4.9%. Behind the plain U500 at every hold. Its Pragyam edge comes from buying only on breadth washouts,
