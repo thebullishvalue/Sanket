@@ -9,6 +9,13 @@ Entries read `[version] · date — release title`.
 
 ---
 
+## [Unreleased]
+### Research
+- **v32 — Pragyam's Trend Reversal on Sanket's universe: it does not beat the Ranked Book.** Pre-registered, run once.
+  Re-formed monthly, TR − R0 was −15.2% a year (2007-16) and −14.2% (2017-26, t −3.5); bought and held 24 months,
+  −6.9% and −4.9%. Behind the plain U500 at every hold. Its Pragyam edge comes from buying only on breadth washouts,
+  which Sanket's monthly book does not do. Nothing changes. `studies/v32_trend_reversal/`.
+
 ## [v12.2.0] · 2026-12-24 — the forward record
 ### What the live data may decide, written down first
 - studies/v31_forward/PROTOCOL.md fixes two decisions before any forward number exists. **R3 or R0:** v29's
