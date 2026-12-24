@@ -39,6 +39,7 @@ import io
 import urllib3
 import engine as eng
 import edge
+import forward as FW
 import ledger as lg
 import ranks_view as RV
 import warnings
@@ -73,7 +74,7 @@ st.set_page_config(
     initial_sidebar_state="auto",
 )
 
-VERSION = "v12.1.6"
+VERSION = "v12.2.0"
 
 
 # Bumped whenever the engine's OUTPUT changes for inputs that are otherwise identical.
@@ -447,6 +448,7 @@ def _set_board_cards(results_df, study, *, when: str = "today", events: bool = T
     ``events`` True: what fired in the last 5 bars (from ``results_df``) and the watch line.
     False (the Edge Study): the events the study measured instead, and no watch line.
     """
+    live = _live_verdicts()      # a review's conclusion (studies/v31_forward), shown on the card
     cards = []
     for k in lg.SETS:
         if events:
@@ -472,7 +474,8 @@ def _set_board_cards(results_df, study, *, when: str = "today", events: bool = T
                 num = f"{r.n_events} event{'s' if r.n_events != 1 else ''} · too few"
             edges.append((_SIDE_GLYPH[sd], lbl, kind, num, detail))
         cards.append({
-            "key": k, "title": eng.SET_TITLE[k], "line": eng.SET_LINE[k] + " · " + eng.SET_RECORD[k],
+            "key": k, "title": eng.SET_TITLE[k],
+            "line": eng.SET_LINE[k] + " · " + eng.SET_RECORD[k] + (f" · live: {live[k]}" if k in live else ""),
             "tone": _set_tone(study, k),
             "rate": (_rate_text(study.rate(k)) if study is not None else ""),
             "sides": sides, "watch": watch, "edges": edges,
@@ -2693,6 +2696,100 @@ _SIGNAL_TYPE_REFERENCE = [
 ]
 
 
+def _live_stamp() -> tuple:
+    """Changes when the nightly job adds to the live record, so the cached read below refreshes with it."""
+    root = FW.DATA / "live"
+    return tuple(len(list((root / k).glob("**/*.parquet"))) for k in ("signals", "outcomes"))
+
+
+@st.cache_data(ttl=3600, show_spinner=False)
+def _live_record_cached(stamp: tuple) -> dict:
+    return FW.live_record()
+
+
+def _live_verdicts() -> dict:
+    try:
+        lr = _live_record_cached(_live_stamp())
+    except Exception:                       # the record is context; a read failure never blocks the screen
+        return {}
+    last = lr.get("last_review") or {}
+    return {s: v["verdict"] for s, v in last.get("sets", {}).items() if v["verdict"] != "no conclusion"}
+
+
+def _signed_pct(x, nd=2) -> str:
+    return "—" if x is None or not np.isfinite(x) else f"{100 * x:+.{nd}f}%".replace("-", "−")
+
+
+def _render_live_record() -> None:
+    """The live record of P ▲ and L ▼ (forward.py, studies/v31_forward): logged nightly from 22 Dec 2026 on the NSE
+    top 500, read at fixed reviews and never in between."""
+    try:
+        lr = _live_record_cached(_live_stamp())
+    except Exception as exc:
+        st.caption(f"Live record unavailable: {type(exc).__name__}")
+        return
+    nxt = lr["next_review"]
+    ui.render_section_header(
+        "Live Record",
+        f"Every P ▲ and L ▼ on the NSE top 500 since {FW.LIVE_FROM:%d %b %Y}, logged nightly · "
+        + (f"no conclusion before the review of Feb {nxt}" if nxt else "every review has been read"),
+        icon="activity", accent="emerald")
+    run = lr["running"].set_index(["set", "h"])
+    items = []
+    for s in ("P", "L"):
+        for h in FW.HS:
+            x = run.loc[(s, h)]
+            tested = f"tested 2017–26: {_signed_pct(x['tested'])}"
+            if not x["events"]:
+                items.append(dict(label=f"{FW.SET_NAMES[s]} · {h} sessions", value="—",
+                                  subtext=f"no {h}-session window has ended yet · {tested}"))
+                continue
+            good = (x["mean"] > 0) if s == "P" else (x["mean"] < 0)
+            t = "t —" if not np.isfinite(x["t"]) else f"t {x['t']:.2f}".replace("-", "−")
+            items.append(dict(label=f"{FW.SET_NAMES[s]} · {h} sessions", value=_signed_pct(x["mean"]),
+                              color_class="success" if good else "danger",
+                              subtext=f"{t} · {int(x['events'])} events on {int(x['dates'])} dates · "
+                                      f"{x['beat']:.0%} beat the market · {tested}"))
+    ui.render_kpi_strip(items, max_cols=4, key="kpi-live-record")
+    sig = FW.load_signals()
+    a, b = st.columns([1.1, 1])
+    with a:
+        if not len(sig):
+            st.caption("Nothing logged yet. The nightly job computes each session's P ▲ and L ▼ after NSE's files are out.")
+        else:
+            out = FW.load_outcomes()
+            ex = {h: out[out["h"] == h].set_index(["date", "id"])["ex"] for h in FW.HS}
+            v = sig.sort_values(["date", "set", "symbol"], ascending=[False, True, True]).head(200)
+            key = list(zip(v["date"], v["id"]))
+            view = pd.DataFrame({"Date": v["date"].dt.strftime("%d %b %Y"), "Symbol": v["symbol"],
+                                 "Set": v["set"].map(FW.SET_NAMES), "Close": v["close"].round(2)})
+            for h in FW.HS:
+                view[f"{h} sessions"] = [_signed_pct(ex[h].get(k_, np.nan)) for k_ in key]
+            ui.render_table_panel(view, key="live-record", title="Events",
+                                  context=f"{lr['events']} on {lr['sessions']} sessions · excess over the equal-weight "
+                                          "top 500 from the next close, filled in as each window ends",
+                                  label_col="Symbol", show_index=False, max_height=480,
+                                  sign_color_cols={f"{h} sessions" for h in FW.HS})
+    with b:
+        last = lr["last_review"]
+        said = ""
+        if last:
+            said = (f"<b>Review of {last['at']:%d %b %Y}:</b> "
+                    + "; ".join(f"{FW.SET_NAMES[s]} {v['verdict']}" for s, v in last["sets"].items()) + ".<br><br>")
+        ui.render_interpretation_card(
+            "How it is read",
+            said +
+            "<b>Logged, not tuned.</b> Each session's signals are computed on the 1,665 calendar days of NSE closes "
+            "up to it, the depth the screen fetches, and stored once; each outcome is written when its window ends."
+            "<br><br><b>Read at fixed reviews:</b> the first NSE session of February, 2028 to 2032. A set whose "
+            "10-session mean sits on the wrong side of zero with a t beyond 2 is marked <i>not holding live</i>; "
+            "from 2030, one that falls short of its tested mean with a t of 2 is marked <i>weaker live than tested</i>. "
+            "No rule changes because of it; a study is opened.<br><br>"
+            "<b>L depends on its history:</b> its bands are learned over every bar it sees, so at this depth it agrees "
+            "with the tested full-history L on about 88–90% of events (P on all). studies/v31_forward.",
+            color="neutral")
+
+
 def _render_system_data_tab(results_df, analysis_date, universe=None, selected_index=None,
                             sid=None, study=None):
     """System Data tab — exports, raw frame, the signal reference and the Edge Study."""
@@ -2799,6 +2896,9 @@ def _render_system_data_tab(results_df, analysis_date, universe=None, selected_i
         with ref_cols[i % 2]:
             with ui.panel(f"sigref-{accent_key}-{_slug(title)[:24]}", title):
                 st.markdown(f'<div class="panel-copy">{body}</div>', unsafe_allow_html=True)
+
+    # ── Live Record ───────────────────────────────────────────────────────
+    _render_live_record()
 
     # ── Edge Study ────────────────────────────────────────────────────────
     _render_edge_study_panel(sid, study)

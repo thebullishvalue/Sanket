@@ -276,7 +276,7 @@ def join_splits(panel: pd.DataFrame, base: pd.DataFrame) -> tuple[pd.DataFrame, 
     if not alias:
         return panel, base, {}
     panel = panel.copy()
-    panel["id"] = panel["id"].replace(alias)
+    panel["id"] = store._remap(panel["id"], alias)
     panel = panel.sort_values(["date", "id"]).drop_duplicates(["date", "id"], keep="last").reset_index(drop=True)
     b = base.set_index("id")
     for later, first in alias.items():
@@ -356,7 +356,7 @@ def live(fetch: bool = True, today: "pd.Timestamp | None" = None, data: Path = D
     say(80, "Carrying the book forward", "the 20-name book through every month-end since the study")
     if (data / "book20_state.parquet").exists():
         st0 = pd.read_parquet(data / "book20_state.parquet")
-        st0["id"] = st0["id"].replace(alias)
+        st0["id"] = st0["id"].replace({**store.aliases(data), **alias})   # a held stock found to be split keeps its place
         b20 = roll_book(E, st0)
         r20 = pd.read_parquet(data / "book20_record.parquet")
         if len(b20["record"]):
@@ -364,7 +364,7 @@ def live(fetch: bool = True, today: "pd.Timestamp | None" = None, data: Path = D
         b20["record"] = r20
         book = b20
     return dict(engine=E, record=rec, names=names, bundle_last=last, fetched=fetched, fetch_error=error, panel=panel,
-                last_session=E.P.dates[-1], book=book)
+                last_session=E.P.dates[-1], book=book, alias=alias)
 
 
 # ── the practical book (studies/v16_practical): 20 names, sold only when ranked worse than 100 ─────────────────────
@@ -500,7 +500,7 @@ def r3_ranker(tapes: pd.DataFrame):
     return rank_of
 
 
-def update_shadow(E: "Engine", panel: pd.DataFrame, data: Path = DATA, log=print) -> pd.DataFrame:
+def update_shadow(E: "Engine", panel: pd.DataFrame, data: Path = DATA, log=print, alias: "dict | None" = None) -> pd.DataFrame:
     """The nightly step: the tape at every month-end from SHADOW_FROM the bundle has not read yet, then the month(s)
     each book completed since, appended to the shadow record (book: broad / 20, ranking: R0 / R3). R0's rows are the
     app's own records; R3's 20-name book starts from R0's holdings and differs only from SHADOW_FROM on."""
@@ -533,6 +533,7 @@ def update_shadow(E: "Engine", panel: pd.DataFrame, data: Path = DATA, log=print
             st.to_parquet(f["state"], index=False)           # R3's book starts as the app's, before its first month
     if f["state"].exists():
         st = pd.read_parquet(f["state"])
+        st["id"] = st["id"].replace({**store.aliases(data), **(alias or {})})   # as the app's book (live)
         b3 = roll_book(E, st, rank_of=rank_of)
         if b3["state"] is not None:
             b3["state"].to_parquet(f["state"], index=False)

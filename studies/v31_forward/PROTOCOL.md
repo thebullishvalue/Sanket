@@ -1,6 +1,7 @@
 # v31: what the forward record decides, and when
 
-Declared on 24 Dec 2026, before any R3 shadow month and any live P ▲ or L ▼ outcome existed.
+Declared on 24 Dec 2026, before any R3 shadow month and any live P ▲ or L ▼ outcome existed. (Corrected the same
+day, still before any: the count of v29's months, which book falls between the two series, and their mean, read from the files.)
 
 Sanket does not tune itself. Its rules change only through a study with a protocol written first. This file fixes,
 in advance, the two decisions the live record is allowed to make, so that the record can decide them and nothing else:
@@ -20,11 +21,11 @@ every event (B) whose holding period has ended by that session.
 shipped momentum composite), in both books as v29 defined them: the broad book (the top fifth, equal weight) and the
 20-name book (v16's rule). Monthly net excess over the equal-weight U500, 0.40% on every rupee traded.
 
-**The series.** v29's 2017-26 months (`studies/v29_rank_trend/out/broad_months.csv` and `book20_months.csv`, books
-entered Jan 2017 - Oct 2026: 118 months; R3 was chosen on 2007-16, so these are its second look) followed by the
-shadow record's months (`data/ranks/shadow_record.parquet`, books ranked from the 31 Dec 2026 month-end). The Nov 2026
-book, still open when v29 ran and ranked before the shadow began, is in neither. The 2017-26 months used the tape on
-each stock's full history; the shadow reads it on the store's history (about 4.6 years from v12.2.0).
+**The series.** v29's 2017-26 months (`studies/v29_rank_trend/out/broad_months.csv` and `book20_months.csv`, the
+books v29 counted as its second look, entered after 31 Dec 2016: Jan 2017 - Nov 2026, 119 months; R3 was chosen on
+2007-16) followed by the shadow record's months (`data/ranks/shadow_record.parquet`, books ranked from the 31 Dec 2026
+month-end). The Dec 2026 book, ranked on 30 Nov 2026 before the shadow began and still open when v29 ran, is in
+neither. The 2017-26 months used the tape on each stock's full history; the shadow reads it on the store's history (about 4.6 years from v12.2.0).
 
 **The bar at a review.** R3 is promoted if all three hold:
 
@@ -46,7 +47,7 @@ each stock's full history; the shadow reads it on the store's history (about 4.6
   weights, the top fifth, the books) does not change during the test; any change to it, or to the shipped ranking for
   another reason, ends this test and needs a protocol of its own.
 
-**What to expect.** Over v29's 2017-26 months R3 led by about 0.9% a year with a monthly spread of 0.53% (t 1.25).
+**What to expect.** Over v29's 2017-26 months R3 led by about 0.8% a year with a monthly spread of 0.54% (t 1.25).
 If R3's edge is the size it was on 2007-16 (+2.6% a year), the pooled t should reach about 2.0 around 2030 and 2.5 by
 2032. If it is the 2017-26 size, it will not pass, and R3 is retired in 2032. The test separates those two, slowly.
 

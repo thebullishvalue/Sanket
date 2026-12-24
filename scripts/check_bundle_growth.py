@@ -5,7 +5,8 @@
 Run by .github/workflows/ranks.yml between `git add` and `git commit`. It reads what is staged under data/ranks and
 fails (exit 1, nothing committed) when:
 
-* a stored session, names or dropped-month file is changed (the store is append-only: ranks_store);
+* a stored session, names, dropped-month, aliases or live-record file is changed (the store and the live record
+  are append-only: ranks_store, forward);
 * any other file there that is changed is larger than MAX_CHANGED (the small state and record files are rewritten
   as months complete; a large rewritten file is how the old bundle cost ~4 GB a year);
 * everything the commit adds or changes comes to more than MAX_NIGHT (a normal night is one or two sessions,
@@ -17,7 +18,8 @@ import subprocess, sys
 MAX_CHANGED = 512 * 1024
 MAX_NIGHT = 3 * 1024 * 1024
 GAP_ALLOW = 200 * 1024
-IMMUTABLE = ("data/ranks/sessions/", "data/ranks/names/", "data/ranks/dropped/")
+IMMUTABLE = ("data/ranks/sessions/", "data/ranks/names/", "data/ranks/dropped/", "data/ranks/aliases/",
+             "data/ranks/live/")
 
 
 def git(*a) -> str:

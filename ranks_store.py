@@ -16,10 +16,15 @@ only that session's own rows (about 50 KB) and the history grows with the data, 
                                     count of history stays exact after its rows are gone
       aliases/YYYY-MM-DD.parquet    later, first: a stock that moved to a new ISIN (ranks.join_splits), recorded the
                                     night it is found, so the two stay one stock after the old ISIN's rows leave
+                                    (YYYY-MM-DD_2.parquet, ... for a second find on the same session)
 
 Reading folds them back into what ranks.Engine has always taken: a panel of the sessions held and, per stock, the
 returns it had before them (nh0), its latest symbol and name. Deleting a month's files (`roll`) keeps the checkout near
 KEEP_SESSIONS sessions; it never rewrites a file, so it adds nothing to history either.
+
+How far back: the Ranked Book needs three years, but the live log of P and L (live_signals.py, v12.2.0) computes them
+on the 1,665 calendar days the Signal Screen fetches, so the store keeps about 4.6 years. It was extended back once
+(`prepend`, from 2 May 2022) when that began.
 
 scripts/check_bundle_growth.py runs before the nightly commit and refuses one that rewrites a stored file or adds more
 than a few megabytes, so a change that brings the old growth back fails loudly instead of quietly.
@@ -35,7 +40,8 @@ import pyarrow as pa
 import pyarrow.dataset as ds
 import pyarrow.parquet as pq
 
-KEEP_SESSIONS = 760     # at least three years: the 252-session window, its 126-session lead-in, and the months shown
+KEEP_SESSIONS = 1160    # the screen's 1,665 calendar days (about 1,130 sessions, for the live log) and a month to spare;
+                        # the Ranked Book itself needs three years: the 252-session window and its 126-session lead-in
 PRUNE_VALUE = 5e6       # a stock whose 126-session median traded value never reaches ₹50 lakh is nowhere near the top 500
 MEDV_WIN, MEDV_MIN = 126, 63
 OHLC = ("open_bp", "high_bp", "low_bp")
@@ -121,12 +127,19 @@ def record_aliases(alias: dict, root: Path, when, log=print) -> int:
     if not new:
         return 0
     f = root / "aliases" / f"{pd.Timestamp(when):%Y-%m-%d}.parquet"
-    if f.exists():
-        raise FileExistsError(f"{f} is already stored")
+    k = 1
+    while f.exists():                        # a second find on the same session (a re-run, or the store extended back)
+        k += 1
+        f = root / "aliases" / f"{pd.Timestamp(when):%Y-%m-%d}_{k}.parquet"
     f.parent.mkdir(parents=True, exist_ok=True)
     pd.DataFrame({"later": list(new), "first": list(new.values())}).to_parquet(f, index=False)
     log(f"aliases: {len(new)} new ISIN(s) recorded as the same stock")
     return len(new)
+
+
+def _remap(ids: pd.Series, m: dict) -> pd.Series:
+    """ids with each key of m replaced by its value: one pass (Series.replace compares once per key)."""
+    return ids.map(m).fillna(ids) if m else ids
 
 
 def load(root: Path) -> tuple[pd.DataFrame, pd.DataFrame]:
@@ -150,11 +163,11 @@ def load(root: Path) -> tuple[pd.DataFrame, pd.DataFrame]:
     b.index.name = "id"
     al = aliases(root)
     if al:                                   # recorded splits: one stock under its first id, its latest symbol and name
-        panel["id"] = panel["id"].replace(al)
+        panel["id"] = _remap(panel["id"], al)
         panel = panel.sort_values(["date", "id"]).drop_duplicates(["date", "id"], keep="last").reset_index(drop=True)
         b = b.reset_index()
         b["later"] = b["id"].isin(list(al))
-        b["id"] = b["id"].replace(al)
+        b["id"] = _remap(b["id"], al)
         nh0 = b.groupby("id")["nh0"].sum()
         lab = b.replace({"symbol": {"": np.nan}, "name": {"": np.nan}}).sort_values("later").groupby("id")[["symbol", "name"]].last()
         b = pd.DataFrame({"nh0": nh0, "symbol": lab["symbol"].reindex(nh0.index).fillna(""),
@@ -173,6 +186,22 @@ def keep_ids(values: pd.DataFrame, today: pd.DataFrame) -> set:
     return set(peak[peak >= PRUNE_VALUE].index) | set(today.loc[today["value"] >= PRUNE_VALUE, "id"])
 
 
+def _rows(g: pd.DataFrame, d: pd.Timestamp, keep: set) -> pd.DataFrame:
+    """One session's rows in SCHEMA from nse_eq.session's: ids in `keep` in full, the rest as a count (a return or not)."""
+    rows = pd.DataFrame({"date": d, "id": g["id"].astype(str), "kept": g["id"].isin(keep).to_numpy(),
+                         "ret": g["ret"].astype("float32"), "value": g["value"].astype("float32"),
+                         "close": g["close"].astype("float32")})
+    for c, r in zip(OHLC, ("openr", "highr", "lowr")):
+        rows[c] = (np.round((pd.to_numeric(g[r], errors="coerce").astype(float) - 1) * 1e4).clip(-32767, 32767)
+                   .astype("Int16") if r in g else pd.array([pd.NA] * len(g), dtype="Int16"))
+    thin = ~rows["kept"]
+    rows.loc[thin, "ret"] = np.where(np.isfinite(rows.loc[thin, "ret"].astype(float)), 0.0, np.nan).astype("float32")
+    rows.loc[thin, ["value", "close"]] = np.nan
+    for c in OHLC:
+        rows.loc[thin, c] = pd.NA
+    return rows
+
+
 def append(new: pd.DataFrame, root: Path, log=print) -> list[pd.Timestamp]:
     """Store every session in `new` (nse_eq.session rows) that the store does not hold, oldest first. Never rewrites."""
     if new is None or not len(new):
@@ -188,18 +217,8 @@ def append(new: pd.DataFrame, root: Path, log=print) -> list[pd.Timestamp]:
         if d in have or (len(have) and d < max(have)):
             continue                                     # held already, or older than the store (never back-filled)
         g = g.drop_duplicates("id", keep="last").sort_values("id").reset_index(drop=True)
-        k = keep_ids(values, g)
-        rows = pd.DataFrame({"date": d, "id": g["id"].astype(str), "kept": g["id"].isin(k).to_numpy(),
-                             "ret": g["ret"].astype("float32"), "value": g["value"].astype("float32"),
-                             "close": g["close"].astype("float32")})
-        for c, r in zip(OHLC, ("openr", "highr", "lowr")):
-            rows[c] = (np.round((pd.to_numeric(g[r], errors="coerce").astype(float) - 1) * 1e4).clip(-32767, 32767)
-                       .astype("Int16") if r in g else pd.array([pd.NA] * len(g), dtype="Int16"))
+        rows = _rows(g, d, keep_ids(values, g))
         thin = ~rows["kept"]
-        rows.loc[thin, "ret"] = np.where(np.isfinite(rows.loc[thin, "ret"].astype(float)), 0.0, np.nan).astype("float32")
-        rows.loc[thin, ["value", "close"]] = np.nan
-        for c in OHLC:
-            rows.loc[thin, c] = pd.NA
         _write(rows, _sess(root, d), SCHEMA)
         # names: only what is new or changed
         cur = g.set_index("id")[["symbol", "name"]].astype(str)
@@ -256,3 +275,57 @@ def migrate(panel: pd.DataFrame, base: pd.DataFrame, root: Path) -> None:
             p[c] = pd.array([pd.NA] * len(p), dtype="Int16")
     for d, g in p.groupby("date"):
         _write(g.sort_values("id"), _sess(root, d), SCHEMA)
+
+
+def prepend(new: pd.DataFrame, root: Path, nh_before: "pd.Series | None" = None, log=print) -> list[pd.Timestamp]:
+    """One-off: store sessions OLDER than the store's first (nse_eq.session rows), so the store reaches further back.
+
+    Every count of history stays exactly what it was: a stock's base nh0 (its returns before the store) loses the
+    returns the new sessions now hold, in full or as a count. `nh_before` gives, for an id base does not know, its
+    returns before new's first session. Thin stocks are stored as a count, by keep_ids' rule over the new sessions and
+    the stored ones together. No names files are written (base keeps each id's latest symbol and name; an id new to the
+    store takes its latest symbol in `new`). base.parquet is rewritten once; each session file is written once."""
+    days = stored(root)
+    if not days:
+        raise ValueError("prepend needs a store to extend")
+    new = new[new["date"] < days[0]].copy()
+    if not len(new):
+        return []
+    new = new.sort_values(["date", "id"]).drop_duplicates(["date", "id"], keep="last")
+    base = pd.read_parquet(root / "base.parquet")
+    df = _read_sessions(root)
+    vals = pd.concat([new[["date", "id", "value"]], df.loc[df["kept"].to_numpy(bool), ["date", "id", "value"]]],
+                     ignore_index=True)
+    V = vals.pivot_table(index="date", columns="id", values="value", aggfunc="last").sort_index()
+    peak = V.rolling(MEDV_WIN, min_periods=MEDV_MIN).median().max()
+    keep = set(peak[peak >= PRUNE_VALUE].index)
+    fin = new[np.isfinite(new["ret"].astype(float))].groupby("id").size()
+    b = base.set_index("id")
+    nh0 = b["nh0"].astype(float) - fin.reindex(b.index).fillna(0)
+    if (nh0 < 0).any():
+        bad = nh0[nh0 < 0]
+        raise ValueError(f"{len(bad)} id(s) would hold more returns than base counts before the store, e.g. "
+                         f"{bad.head(5).to_dict()}: the new rows are not the store's stocks")
+    b["nh0"] = nh0.round().astype(int)
+    extra = fin.index.difference(b.index)
+    if len(extra):
+        if nh_before is None:
+            raise ValueError(f"{len(extra)} id(s) are not in base; pass nh_before for them")
+        sym = new.sort_values("date").drop_duplicates("id", keep="last").set_index("id")["symbol"]
+        add = pd.DataFrame({"nh0": nh_before.reindex(extra).fillna(0).round().astype(int).to_numpy(),
+                            "symbol": sym.reindex(extra).fillna("").astype(str).to_numpy(), "name": ""}, index=extra)
+        b = pd.concat([b, add])
+    wrote = []
+    for d, g in new.groupby("date"):
+        d = pd.Timestamp(d)
+        g = g.reset_index(drop=True)
+        rows = _rows(g, d, keep | set(g.loc[g["value"] >= PRUNE_VALUE, "id"]))
+        _write(rows, _sess(root, d), SCHEMA)
+        wrote.append(d)
+    b.index.name = "id"
+    tmp = root / "base.parquet.tmp"
+    b.reset_index()[["id", "nh0", "symbol", "name"]].to_parquet(tmp, index=False)
+    os.replace(tmp, root / "base.parquet")
+    log(f"prepended {len(wrote)} sessions ({wrote[0]:%d %b %Y} - {wrote[-1]:%d %b %Y}); base nh0 reduced for "
+        f"{int((fin.reindex(base['id']).fillna(0) > 0).sum())} ids, {len(extra)} id(s) added")
+    return wrote

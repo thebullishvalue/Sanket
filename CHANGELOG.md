@@ -9,6 +9,41 @@ Entries read `[version] · date — release title`.
 
 ---
 
+## [v12.2.0] · 2026-12-24 — the forward record
+### What the live data may decide, written down first
+- studies/v31_forward/PROTOCOL.md fixes two decisions before any forward number exists. **R3 or R0:** v29's
+  119 months of 2017–26 pooled with the shadow's months, reviewed on the first NSE session of each February
+  2028–2032; R3 switches in only at a Newey-West t of 2.5 (2.0 in 2032) with the shadow's own months ahead
+  in the top 100 and not behind in the 20-name book, and is retired if it has not passed by 2032. **The live
+  record of P ▲ and L ▼:** what a review may conclude, and that no rule changes because of it.
+- The Shadow card shows the pooled R3 − R0 (today +0.8% a year, t 1.25 over 119 months), the next review
+  and its bar.
+
+### The live record of P ▲ and L ▼
+- From 22 Dec 2026 the nightly refresh logs every P ▲ and L ▼ on the NSE top 500 (`forward.py`), computed
+  by the screen's own engine on each stock's stored NSE bars from the 1,665 calendar days up to the session,
+  the depth the screen fetches; it matches the same computation on the study data event for event. Each
+  event's excess over the equal-weight 500 is filled in at 10 and 21 sessions as its window ends. One file
+  per session, written once (`data/ranks/live/`); the growth guard treats it as append-only.
+- System Data · Live Record shows the running means beside the tested ones, every event, and how it is
+  read; a review's conclusion appears on the set's card.
+- Measured while building it: L's bands are learned over every bar it is given, so L on the screen's depth
+  agrees with the full-history L of the quoted record on about 88–90% of events (P on all).
+  studies/v31_forward/out/window_pl.md.
+
+### The store reaches back to May 2022
+- The Ranked Book's store was extended back 385 sessions from NSE's archive (`ranks_store.prepend`,
+  `studies/v31_forward/extend_store.py`): ~4.6 years, the screen's depth, kept by `KEEP_SESSIONS = 1160`.
+  Every stock's count of history is unchanged: base's count before the store was checked against the
+  archive for all 1,162 stocks held in full before any file was written. A one-off 18 MB in history.
+- The book is unchanged: the same 20 holdings and weights, trades, latest ranking and records (live record
+  equal to 1e-17). The longer history found 66 split stocks whose old ISIN had left the store; they are
+  recorded, and both saved books now follow a held stock through a split (the R3 shadow's did not).
+- Loading is faster despite the longer store (4.5 s against 4.8 s): split ids are folded in one pass.
+- A second split found on the same session no longer stops the nightly job.
+
+---
+
 ## [v12.1.6] · 2026-12-24 — a bar named by default
 ### A bar named by default
 - The shared default hover names a bar lying down. A horizontal bar with no hover of its own was given the

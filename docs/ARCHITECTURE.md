@@ -35,18 +35,30 @@ yfinance daily OHLC ────► │ ledger.py: risk σ · trend tape T · le
   500 after 0.80% round-trip costs, t = 2.20 (split stocks joined, v12.0.11), positive in both halves;
   worst fall 32% (73% in 2008).
 - **Data**: NSE's own end-of-day files (cm bhavcopy, UDiFF), keyed by ISIN, survivorship-free. The app
-  ships about three years of sessions (close, return, traded value, and open/high/low as basis points from
+  ships about 4.6 years of sessions (close, return, traded value, and open/high/low as basis points from
   the close) in an append-only store (`ranks_store`, `data/ranks/sessions/`): one file per session, written
   once and never changed, with small ledgers for names, recorded splits and months that left the window.
   `scripts/refresh_ranks.py` adds sessions nightly and `ranks.live()` fetches any published since. A night
   adds ~50-70 KB to the repository's history; `scripts/check_bundle_growth.py` refuses a nightly commit that
   rewrites a stored file or adds more than a few MB (the single-file bundle it replaced cost 12-16 MB a night).
+  The book needs three years; the extra depth is the Signal Screen's 1,665 calendar days, for the live log
+  below. It was extended back once, to May 2022, from NSE's archive (`ranks_store.prepend`,
+  `studies/v31_forward/extend_store.py`), every stock's count of history kept exact.
 - **The R3 shadow** (`ranks.update_shadow`, studies/v29_rank_trend): at each month-end from 31 Dec 2026
   the nightly refresh reads the trend tape (`engine.add_features`) of the top 500 from the bundle
   (`data/ranks/r3_tape.parquet`), ranks on momentum 6-1, residual momentum and the tape (R3), and appends
   each completed month of R3's books and the shipped ones to `data/ranks/shadow_record.parquet`. R3's
   20-name book starts from the shipped book's holdings (`book20_r3_state.parquet`). Nothing the app
   trades reads it; the Record tab shows it.
+- **The forward record** (`forward.py`, studies/v31_forward/PROTOCOL.md): two decisions written down before
+  any forward number existed. (A) R3 or R0: v29's 119 months of 2017–26 pooled with the shadow's, reviewed on
+  the first NSE session of February 2028–2032; R3 is promoted only at t ≥ 2.5 (2.0 in 2032) with the
+  shadow's own months ahead, retired if not by 2032. (B) The live log: from 22 Dec 2026 the nightly refresh
+  computes every P ▲ and L ▼ on the top 500 with `engine.add_features` on each stock's stored bars from the
+  1,665 calendar days up to the session (`data/ranks/live/signals/`), and each one's excess over the
+  equal-weight 500 at 10 and 21 sessions once its window ends (`data/ranks/live/outcomes/`), every file
+  written once. A review may mark a set "not holding live" or, from 2030, "weaker live than tested"; no rule
+  changes because of it. System Data shows the log, the Shadow card the review.
 
 What was tested around it and **not** adopted (studies v17–v22): the F&O universe instead of the top
 500; Anumaan's exposure dial; VAAYDO's option positioning; 76 stop and exit rules; book-level risk

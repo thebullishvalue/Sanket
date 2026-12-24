@@ -80,6 +80,37 @@ def test_a_recorded_split_survives_its_old_rows_leaving(root):
     assert set(p["id"]) == {"INE000A01011", "INE000B01011"}
 
 
+def test_prepend_extends_back_and_keeps_every_count(root):
+    before = history(root)
+    old = pd.bdate_range(end=D[0] - pd.Timedelta(days=1), periods=20)
+    new = pd.concat([day(d, [("INE000A01011", "ABC", 1e8, 0.01), ("INE000B01011", "XYZ", 1e8, np.nan),
+                             ("INE000Z01011", "GONE", 1e8, 0.02)]) for d in old], ignore_index=True)
+    wrote = store.prepend(new, root, nh_before=pd.Series({"INE000Z01011": 7}), log=lambda m: None)
+    assert wrote == list(old) and store.stored(root)[0] == old[0]
+    after = history(root)
+    assert after["INE000A01011"] == before["INE000A01011"]          # its 20 returns moved from nh0 into the panel
+    assert after["INE000B01011"] == before["INE000B01011"]          # no returns: nh0 untouched
+    assert after["INE000Z01011"] == 7 + 20                          # a stock new to the store: its earlier count, then these
+    b = pd.read_parquet(root / "base.parquet").set_index("id")
+    assert b.loc["INE000A01011", "nh0"] == 280 and b.loc["INE000Z01011", "symbol"] == "GONE"
+    assert store.prepend(new, root, log=lambda m: None) == []       # nothing older than the store now
+
+
+def test_prepend_refuses_rows_that_are_not_the_stores_stocks(root):
+    old = pd.bdate_range(end=D[0] - pd.Timedelta(days=1), periods=20)
+    new = pd.concat([day(d, [("INE000B01011", "XYZ", 1e8, 0.01)]) for d in old], ignore_index=True)
+    with pytest.raises(ValueError, match="more returns than base counts"):
+        store.prepend(new, root, log=lambda m: None)              # B had 10 returns before the store, not 20
+    assert store.stored(root)[0] == D[0]                          # nothing written
+
+
+def test_a_second_split_found_on_the_same_session_gets_its_own_file(root):
+    store.record_aliases({"INE000A01029": "INE000A01011"}, root, D[59], log=lambda m: None)
+    store.record_aliases({"INE000B01029": "INE000B01011"}, root, D[59], log=lambda m: None)
+    assert store.aliases(root) == {"INE000A01029": "INE000A01011", "INE000B01029": "INE000B01011"}
+    assert len(list((root / "aliases").glob("*.parquet"))) == 2
+
+
 def _git(cwd, *a):
     return subprocess.run(["git", "-c", "user.email=t@t", "-c", "user.name=t", *a], cwd=cwd, check=True, capture_output=True, text=True)
 

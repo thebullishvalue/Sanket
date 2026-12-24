@@ -5,13 +5,15 @@
 Run by .github/workflows/ranks.yml after NSE's evening files are out; safe to run any time (a session the store has
 is not fetched again, a holiday has no file). The data is an append-only store (ranks_store): a night adds one file per
 new session and never rewrites one, so the repository's history grows by the data itself (~50 KB a session), and
-scripts/check_bundle_growth.py refuses a commit that breaks that.
+scripts/check_bundle_growth.py refuses a commit that breaks that. The live record of P ▲ and L ▼ (forward.py) is
+logged the same way, one file per session.
 """
 import os, sys
 import pandas as pd
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 sys.path.insert(0, ROOT)
+import forward as FW         # noqa: E402
 import nse_eq                # noqa: E402
 import ranks as RK           # noqa: E402
 
@@ -44,9 +46,16 @@ if B is not None and B.get("state") is not None:
 
 # the R3 shadow (studies/v29_rank_trend): the trend tape at each new month-end, and the month(s) each ranking's books
 # completed, recorded beside the book the app offers; nothing in that book changes
-sh = RK.update_shadow(L["engine"], L["panel"])
+sh = RK.update_shadow(L["engine"], L["panel"], alias=L["alias"])
 if len(sh):
     last = sh.groupby(["book", "ranking"])["sig"].max()
     print("R3 shadow record: " + " · ".join(f"{b} {r} to {s:%b %Y}" for (b, r), s in last.items()))
 else:
     print(f"R3 shadow: nothing complete yet (its first month-end is {RK.SHADOW_FROM:%d %b %Y})")
+
+# the live record (studies/v31_forward): every P ▲ and L ▼ on the top 500 since 22 Dec 2026, at the screen's depth, and
+# each one's outcome once its window ends; read by the reviews the protocol fixed in advance, nothing else
+FW.log_signals(L["engine"], L["panel"])
+FW.log_outcomes(L["engine"], alias=L["alias"])
+lr = FW.live_record()
+print(f"live record: {lr['sessions']} session(s) logged, {lr['events']} event(s) since {FW.LIVE_FROM:%d %b %Y}")

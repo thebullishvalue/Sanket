@@ -18,6 +18,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
+import forward as FW
 import ranks as RK
 import ui.components as ui
 from ui.theme import _zero_unsigned, apply_chart_theme, chart_color, chart_rgba
@@ -392,7 +393,21 @@ def _shadow() -> None:
                           color_class="success" if d.sum() > 0 else "danger",
                           subtext=f"{len(d)} month{'s' if len(d) != 1 else ''} · R3 ahead in {int((d > 0).sum())} · "
                                   f"R3 {_pct(np.prod(1 + g['R3']) - 1)}, R0 {_pct(np.prod(1 + g['R0']) - 1)} over the 500"))
-    ui.render_kpi_strip(items, max_cols=2, key="kpi-ranks-shadow")
+    try:
+        rv = FW.r3_review()
+    except Exception:                       # the review line is context; it never blocks the record
+        rv = None
+    if rv is not None:
+        r, last = rv["running"], rv["last_review"]
+        verdict = {"promote": "R3 passed: the book switches to it in the next release",
+                   "retire": "R3 did not pass: retired, the shadow stops",
+                   "not yet": f"not yet ({last['year']} review)"}.get(last["verdict"]) if last else None
+        nxt = f"next review: first NSE session of Feb {rv['next_review']}, bar t ≥ {rv['next_bar']:.1f}" if rv["next_review"] else ""
+        items.append(dict(label="Review · top 100 pooled", value=f"{_pct(12 * r['pooled_mean'])} / yr",
+                          color_class="success" if r["pooled_mean"] > 0 else "danger",
+                          subtext=f"R3 − R0, t {_num(r['pooled_t'])} over {r['months_past']} months of 2017–26 and "
+                                  f"{r['months_forward']} shadow · " + (verdict or nxt)))
+    ui.render_kpi_strip(items, max_cols=3, key="kpi-ranks-shadow")
     a, b = st.columns([1.1, 1])
     with a:
         if sh is None:
@@ -413,8 +428,10 @@ def _shadow() -> None:
             "Why it is recorded",
             "<b>R3 was better, not proven.</b> On 2007–26 it beat the shipped ranking in every period and both books, but "
             "on 2017–26 by +0.8% a year in the top 100 (t 1.25), short of the bar (t 2). studies/v29_rank_trend.<br><br>"
-            "<b>Its rule is fixed.</b> Every month from here is one it has never seen. A few years of them will say "
-            "whether the tape earns a place in the ranking.<br><br>"
+            "<b>Its rule is fixed, and so is the decision.</b> Every month from here is one it has never seen. At each "
+            "February review, 2028 to 2032, R3 is promoted only if the 2017–26 months and the shadow's together give "
+            "R3 − R0 a t of 2.5 (2.0 in 2032), and the shadow's own months are ahead in the top 100 and not behind in "
+            "the 20-name book; if not by 2032, it is retired. Nothing switches between reviews. studies/v31_forward.<br><br>"
             "<b>Nothing to trade.</b> The book's buys and sells stay on the shipped ranking. R3's 20-name book starts from "
             "the same holdings and follows its own ranks from Dec 2026.", color="neutral")
 

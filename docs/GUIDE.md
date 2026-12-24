@@ -36,7 +36,11 @@ for years. No stops: v18 tested 76 exit rules and none improved it.
 **The R3 shadow.** v29 tested ranking on momentum and Sanket's trend tape together (R3): better in every
 period, but not by enough to pass (+0.8% a year in the top 100 on 2017–26, t 1.25). Its rule is fixed, so
 from the Dec 2026 month-end the nightly refresh records R3's books beside the shipped ones (Record ·
-Shadow · R3). The book you trade does not change; a few years of unseen months will say whether it should.
+Shadow · R3). The book you trade does not change. Whether it should is decided by a rule written down in
+advance (studies/v31_forward): at the first NSE session of each February from 2028 to 2032, R3 switches in
+only if v29's 2017–26 months and the shadow's together give it a t of 2.5 (2.0 in 2032) and the shadow's own
+months are ahead; if not by 2032, it is retired. The Shadow card shows the running numbers and the next
+review.
 
 **Loading.** The book is built once an hour and shared by every reader: the record, then any NSE
 sessions published since the bundle, the ranking, then the 20 names carried forward. The first open
@@ -75,7 +79,7 @@ verdict on your universe is the evidence.
 |---|---|
 | **Signals** | The board — each set's events in the last five sessions, the names ready to fire, and its verdict on this universe — then the **Pull-backs** and **Laggards**, each event by age: price, % change, the set, the trend tape, the column now, the move since the event, the hold (10 bars) and whether price has already run |
 | **Watchlist** | The names armed for P (strong trend, column still at or above zero) and for L, nearest the trigger first. On the NSE top 500 a ready name fired on the next bar ~10% (P) and ~24% (L) of the time, and within 10 bars ~57% and ~62% |
-| **System Data** | Excel exports (all names, ▲ events, ▼ events, each with a Legend sheet), the full frame, the run configuration, the signal reference and the Edge Study in full |
+| **System Data** | Excel exports (all names, ▲ events, ▼ events, each with a Legend sheet), the full frame, the run configuration, the signal reference, the live record and the Edge Study in full |
 
 **The order.** An event on this bar first on its side, then by the trend tape — highest first on the
 long side, lowest first on the short.
@@ -88,6 +92,18 @@ bootstrap over dates, judged on the final 40% held out. Verdicts: `CONFIRMED` ·
 `DISCOVERY ONLY` · `NO EDGE` · `ANTI-PREDICTS` · `UNDERPOWERED`. Expect **UNDERPOWERED** on a small
 universe — the status pill then reads *too few names to confirm here*. It is measured once per
 universe per day. Method: [Architecture](ARCHITECTURE.md#the-edge-study-edgepy).
+
+### The live record
+
+The records quoted on the cards were measured on the past. From 22 Dec 2026 the nightly job also logs every
+P ▲ and L ▼ that fires on the NSE top 500, computed on the same depth of history the screen fetches, and
+fills in each one's excess over the equal-weight top 500 at 10 and 21 sessions as its window ends (System
+Data · Live Record). It is read only at the reviews fixed in advance (studies/v31_forward): the first NSE
+session of each February from 2028 to 2032. A set whose 10-session mean is on the wrong side of zero with a
+t beyond 2 is marked *not holding live* on its card; from 2030, one that falls short of its tested mean
+with a t of 2 is marked *weaker live than tested*. The sets keep firing either way: a mark opens a study,
+it does not change a rule. L's bands are learned over the history it is given, so at the screen's depth it
+agrees with the tested L on about 88–90% of events.
 
 ### Coverage
 
