@@ -139,3 +139,46 @@ def test_guard_refuses_a_rewritten_session_and_passes_a_normal_night(tmp_path):
     big.write_bytes(b"b" * 2_000_000)
     _git(tmp_path, "add", "-A")
     assert subprocess.run(guard, cwd=tmp_path, capture_output=True).returncode == 1
+
+
+def test_a_session_missing_between_two_is_filled_only_when_asked(root):
+    gap = pd.Timestamp("2026-02-01")                                       # a Sunday: the Budget session
+    new = day(gap, [("INE000A01011", "ABC", 1e8, -0.02), ("INE000N01011", "NEWCO", 1e8, 0.01)])
+    before = history(root)
+    assert store.append(new, root, log=lambda m: None) == []
+    assert store.append(new, root, log=lambda m: None, fill=True) == [gap]
+    p, b = store.load(root)
+    assert p.set_index(["date", "id"]).loc[(gap, "INE000A01011"), "ret"] == pytest.approx(-0.02)
+    after = history(root)
+    assert after["INE000A01011"] == before["INE000A01011"] + 1 and after["INE000B01011"] == before["INE000B01011"]
+    assert b.set_index("id").loc["INE000N01011", "symbol"] == "NEWCO"
+    assert store.append(new, root, log=lambda m: None, fill=True) == []    # written once
+
+
+def test_funds_are_left_out_on_reading(root):
+    store.append(day(D[60], [("INE000A01011", "ABC", 1e8, 0.0), ("SYM:LIQUIDBEES", "LIQUIDBEES", 9e9, 0.0)]), root, log=lambda m: None)
+    assert "SYM:LIQUIDBEES" in set(store.load(root)[1]["id"])
+    pd.DataFrame({"id": ["SYM:LIQUIDBEES"]}).to_parquet(root / "funds.parquet", index=False)
+    p, b = store.load(root)
+    assert "SYM:LIQUIDBEES" not in set(p["id"]) | set(b["id"]) and "INE000A01011" in set(p["id"])
+
+
+def test_restored_rows_replace_the_count_and_keep_history_exact(root):
+    thin = day(D[60], [("INE000A01011", "ABC", 1e8, 0.0), ("INE000T01011", "TINY", 1e3, 0.03)])
+    store.append(thin, root, log=lambda m: None)
+    assert "INE000T01011" not in set(store.load(root)[0]["id"])            # stored as a count only
+    n = history(root)["INE000T01011"]
+    rows = store._rows(thin[thin["id"] == "INE000T01011"].reset_index(drop=True), D[60], {"INE000T01011"})
+    store._write(rows, root / "restored.parquet", store.SCHEMA)
+    p, _ = store.load(root)
+    assert p.set_index("id").loc["INE000T01011", "ret"] == pytest.approx(0.03) and history(root)["INE000T01011"] == n
+
+
+def test_a_restored_row_leaves_with_its_month_and_is_still_counted(root):
+    extra = day(D[3], [("INE000R01011", "BACK", 1e8, 0.01)])
+    store._write(store._rows(extra, D[3], {"INE000R01011"}), root / "restored.parquet", store.SCHEMA)
+    before = history(root)
+    store.roll(root, keep=30, log=lambda m: None)
+    p, _ = store.load(root)
+    assert p["date"].min() > D[3] and "INE000R01011" not in set(p["id"])
+    assert history(root).eq(before.reindex(history(root).index)).all()

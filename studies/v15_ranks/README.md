@@ -1,5 +1,8 @@
 # v15: a ranked screener that passed its own confirmation
 
+> **Corrected in v12.3.0.** Funds were ranked as stocks here, and NSE's weekend sessions were missing. The same code on
+> corrected data is in [`v34_clean_data`](../v34_clean_data/README.md); its figures are the ones the app quotes.
+
 > **Re-run with split stocks joined (Dec 2026, Sanket v12.0.11).** NSE issues a new ISIN on a face-value split, and
 > this panel keyed stocks by ISIN, so a stock that split restarted with no history. With the ISINs joined the broad
 > book reads **+6.5% a year on 2017–26 (t 2.8)** to Sep 2026, design +5.5%; the app's record

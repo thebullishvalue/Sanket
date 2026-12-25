@@ -18,13 +18,13 @@ THE TWO SETS (ledger.py has the exact rules)
 ────────────
     P · PULL-BACK  ▲ the trend tape at 1 or more while the surprise column crosses below zero:
                    a strong stock on a short dip. NSE top 500, daily, over the equal-weight
-                   market, 2007-16 / 2017-26: +0.75% / +0.35% over the 10-session hold (t 4.0 / 2.6),
-                   +1.38% / +0.84% over 21 (t 3.9 / 3.4). About half its signals beat the market,
+                   market, 2007-16 / 2017-26: +0.80% / +0.36% over the 10-session hold (t 4.6 / 2.7),
+                   +1.52% / +0.83% over 21 (t 5.1 / 3.4). About half its signals beat the market,
                    and at 0.80% a round trip the 10-session edge does not cover the cost
-                   (studies/v20_bottoms, v23_signals, v26_pick; records from v27_set_records).
+                   (studies/v20_bottoms, v23_signals, v26_pick; records from v27_set_records, on v34's corrected data).
     L · LAGGING    ▼ the column flips down below the midline, risk calm and not rising, the
-                   ladder and the trend down. −0.45% / −0.29% over 10 sessions (t −3.2 / −2.4),
-                   −1.09% / −0.69% over 21 (t −4.4 / −3.5), but the names roughly held their
+                   ladder and the trend down. −0.39% / −0.24% over 10 sessions (t −2.7 / −1.8),
+                   −0.95% / −0.64% over 21 (t −3.9 / −3.3), but the names roughly held their
                    price: lagging, not falling.
     READY          a set's conditions in place but the trigger, the column at or above zero.
 
@@ -48,8 +48,11 @@ import ledger as lg
 # Edge Study measures. Declared in v7 and never re-chosen after the fact.
 HORIZON = 10
 
-# Round-trip cost assumption for the cost gate.
+# Round-trip cost for the Edge Study and the cost gate, in basis points. NSE universes are charged what every NSE study
+# here charges (0.40% each way: brokerage, taxes and slippage); elsewhere a liquid instrument's spread.
 COST_BPS = 3.0
+NSE_COST_BPS = 80.0
+NSE_UNIVERSES = ("India Indexes", "ETF Index")
 
 # The largest edge the source family had shown on any instrument group, as a ceiling: a cost
 # above it cannot be survived (the cost gate), and a test whose minimum detectable effect exceeds
@@ -102,9 +105,9 @@ SET_CONDITIONS = {
 # What each set has measured, and where (studies/v27_set_records, v26_pick): the line a reader needs
 # beside it. Quoted at the screen's own 10-session hold first, then 21 sessions.
 SET_RECORD = {
-    "P": "NSE top 500, daily, over the market: +0.75% / +0.35% in the 10-session hold, +1.38% / +0.84% in 21 "
+    "P": "NSE top 500, daily, over the market: +0.80% / +0.36% in the 10-session hold, +1.52% / +0.83% in 21 "
          "(2007-16 / 2017-26) · about half its signals beat the market",
-    "L": "NSE top 500, daily, against the market: −0.45% / −0.29% in 10 sessions, −1.09% / −0.69% in 21 "
+    "L": "NSE top 500, daily, against the market: −0.39% / −0.24% in 10 sessions, −0.95% / −0.64% in 21 "
          "(2007-16 / 2017-26) - lagging, not falling",
 }
 
@@ -128,7 +131,7 @@ class EngineSettings:
     @property
     def study_sig(self) -> tuple:
         """The Edge Study's identity."""
-        return self.params_sig
+        return self.params_sig + (f"c{self.cost_bps:g}", "m2")       # m2: the 12.3.0 measurement (edge.py)
 
     @property
     def trigger_label(self) -> str:
@@ -149,7 +152,7 @@ def settings_for(universe, selected_index, timeframe="Daily", overrides: dict | 
     """The settings for a selection. ``overrides`` may carry horizon / cost_bps — for research."""
     o = dict(overrides or {})
     return EngineSettings(timeframe="Daily", horizon=int(o.get("horizon", HORIZON)),
-                          cost_bps=float(o.get("cost_bps", COST_BPS)),
+                          cost_bps=float(o.get("cost_bps", NSE_COST_BPS if universe in NSE_UNIVERSES else COST_BPS)),
                           iclass=instrument_class(universe, selected_index))
 
 

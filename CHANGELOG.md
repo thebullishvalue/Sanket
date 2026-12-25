@@ -20,6 +20,51 @@ Entries read `[version] · date — release title`.
   −6.9% and −4.9%. Behind the plain U500 at every hold. Its Pragyam edge comes from buying only on breadth washouts,
   which Sanket's monthly book does not do. Nothing changes. `studies/v32_trend_reversal/`.
 
+## [v12.3.0] · 2026-12-25 — the audit's faults, put right
+The whole system was audited on 25 Dec 2026. These are its findings for Sanket, fixed.
+
+### The Ranked Book's data and record
+- **Funds are no longer ranked as stocks.** NSE lists exchange-traded funds in the same series as shares; about 22 of the
+  "top 500" were gold, silver, cash and index funds. They are dropped as NSE's file is read, and left out of what was
+  stored before (`data/ranks/funds.parquet`).
+- **Weekend sessions count.** NSE trades on some weekends (Muhurat, Budget days, drills). Those days were never asked
+  for, and their returns were lost: seven since May 2022, among them 1 Feb 2026, when the top 500 fell 2% on average.
+- **Rows the store left out are back.** A stock that had just split, or just listed, when the store was built was too new
+  to judge and was kept only as a count: NESTLEIND and COCHINSHIP were missing from the 500 through most of 2024, KMEW
+  this month (`data/ranks/restored.parquet`). The app's store now gives the study's own ranking, name for name, in all
+  36 months it can rank.
+- **The record is re-run on corrected data** ([`studies/v34_clean_data`](studies/v34_clean_data/README.md); its rules
+  were written down before any number). The 20-name book: **+16.4% a year over the equal-weight 500 on 2017–26
+  (t 3.13)**, was +12.3% (t 2.20); on 2007–16 +5.1% (t 0.8), was +8.8%. Over all twenty years it is where it was:
+  +10.8% a year, was +10.6%. Worst fall 36% (was 32%), 78% in 2008 (was 73%). The top 100: +6.7% (t 3.08).
+- The book now holds MANINDS and SETL where it held AVALON and THANGAMAYL.
+- P ▲ and L ▼ barely move: P +0.80% / +0.36% in 10 sessions, L −0.39% / −0.24%; L's second half is weak (t −1.8).
+- R3 still does not pass (+1.3% a year over the shipped ranking, t 1.81; the bar is 2). Its shadow record starts on
+  31 Dec 2026 against corrected months, and the three live-logged sessions were computed again before any outcome
+  existed (`studies/v31_forward/PROTOCOL.md`, Amendment).
+- **A failed download is no longer a holiday.** The nightly job stores nothing after a day NSE did not answer for, ends as
+  failed so GitHub writes to the owner, and asks again the next night. It never runs twice at once, retries a push that
+  another commit beat, and uses fixed versions of its packages.
+
+### The Signal Screen
+- **The page names the run it shows.** Changing the index or date without pressing RUN SCREEN put the new name over the
+  old rows, in the header and in the exported files. It now keeps the run's own name and says the rail has moved on.
+- **"Today's signals" are today's.** On a holiday, or before the open, the page shows the date of the session it read.
+- "% Chng Since" runs to the latest price; it stopped about five days after the date.
+- The notice for an incomplete run says how many names had no prices and how many could not be analysed.
+
+### The Edge Study
+- **A clear result is reported as one.** Every universe read UNDERPOWERED, even with a planted edge of 3% a trade, because
+  a power test came before the result. The interval now decides, given at least 20 separate blocks of dates.
+- **NSE names are charged 0.80% a round trip**, as in every NSE study here; it was 0.03%. Expect GROSS ONLY where the
+  gross edge is smaller than that.
+- The sample of a large universe is the same after every restart. Cash-like funds, whose tiny volatility made one tick
+  read as 32σ, are not scored, and the interval covers the same dates as the mean beside it.
+
+### Security and checks
+- Certificates are verified on every request to NSE.
+- The tests run on GitHub on every push (`.github/workflows/tests.yml`).
+
 ## [v12.2.1] · 2026-12-25 — the corner, lined up
 ### The corner, lined up
 - The read card's corner lines up at tablet width. With the rail open on a tablet, the corner (the record

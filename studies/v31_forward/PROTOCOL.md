@@ -51,6 +51,18 @@ neither. The 2017-26 months used the tape on each stock's full history; the shad
 If R3's edge is the size it was on 2007-16 (+2.6% a year), the pooled t should reach about 2.0 around 2030 and 2.5 by
 2032. If it is the 2017-26 size, it will not pass, and R3 is retired in 2032. The test separates those two, slowly.
 
+## Amendment, 25 Dec 2026 (before any shadow month, and before any live outcome)
+
+An audit found funds ranked among the stocks and NSE's weekend sessions missing (studies/v34_clean_data). Corrected
+before the shadow's first month-end (31 Dec 2026) and before any live event's window had ended:
+
+* Part A pools v29's 119 months **recomputed on the corrected data**: R3 − R0 is +1.3% a year, t 1.81 (was +0.8%,
+  t 1.25). The bars, the review dates and R3's definition do not change. The pooled t starts higher, so R3 may pass
+  sooner than "What to expect" says.
+* Part B's three sessions so far (22-24 Dec 2026) are computed again: LIQUIDBEES' L ▼, a cash fund, leaves; CHOLAFIN
+  and GVT&D's L ▼ of 22 Dec, crowded out by funds before, come in. The tested means a review compares with become
+  P +0.36% and L −0.24% (10 sessions). Nothing else changes, and no logged session is computed again after this.
+
 ## B. The live record of P ▲ and L ▼
 
 **What is logged.** From **22 Dec 2026**, the first session no study has read: every P ▲ and L ▼ that fires on an

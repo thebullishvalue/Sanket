@@ -130,4 +130,4 @@ def test_r3_is_promoted_only_when_all_three_hold(monkeypatch):
 def test_r3_running_numbers_reproduce_v29():
     r = F.r3_review(dates=pd.bdate_range("2026-12-01", "2026-12-23"))
     assert r["running"]["months_past"] == 119 and r["last_review"] is None and r["next_review"] == 2028
-    assert r["running"]["pooled_t"] == pytest.approx(1.25, abs=0.01)         # v29's 2017-26 bar
+    assert r["running"]["pooled_t"] == pytest.approx(1.81, abs=0.01)         # v29's 2017-26 months on v34's data

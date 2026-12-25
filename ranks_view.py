@@ -24,8 +24,8 @@ import ui.components as ui
 from ui.theme import _zero_unsigned, apply_chart_theme, chart_color, chart_rgba
 
 MODE = "Ranked Book"
-CONFIRMED = dict(ann=0.065, t=2.80, sharpe=0.86, worst=-0.11, years="9 of 11")          # v15: the top fifth, splits joined (v12.0.11)
-BOOK20 = dict(ann=0.123, t=2.20, sharpe=0.78, worst=-0.32, worst_2008=-0.73, years="8 of 11", book=0.270, u500=0.136)  # v16, splits joined (v12.0.11)
+CONFIRMED = dict(ann=0.067, t=3.08, sharpe=0.93, worst=-0.08, years="10 of 11")         # v15: the top fifth, on v34's corrected data
+BOOK20 = dict(ann=0.164, t=3.13, sharpe=1.11, worst=-0.36, worst_2008=-0.78, years="10 of 11", book=0.329, u500=0.141)  # v16, on v34's corrected data
 PERIOD_LABEL = {"design": "Design · 2007–16", "confirmation": "Confirmation · 2017–26", "second look": "Second look · 2017–26",
                 "live": "Live · since publication"}
 
@@ -427,7 +427,7 @@ def _shadow() -> None:
         ui.render_interpretation_card(
             "Why it is recorded",
             "<b>R3 was better, not proven.</b> On 2007–26 it beat the shipped ranking in every period and both books, but "
-            "on 2017–26 by +0.8% a year in the top 100 (t 1.25), short of the bar (t 2). studies/v29_rank_trend.<br><br>"
+            "on 2017–26 by +1.3% a year in the top 100 (t 1.81), short of the bar (t 2). studies/v29_rank_trend.<br><br>"
             "<b>Its rule is fixed, and so is the decision.</b> Every month from here is one it has never seen. At each "
             "February review, 2028 to 2032, R3 is promoted only if the 2017–26 months and the shadow's together give "
             "R3 − R0 a t of 2.5 (2.0 in 2032), and the shadow's own months are ahead in the top 100 and not behind in "
@@ -533,8 +533,9 @@ def _book20_tab(L: dict, E, last: dict, names: pd.Series) -> None:
         "To start: buy the 20 holdings above in equal amounts.<br><br>"
         "<b>The rule, not a selection.</b> Holding the 20 it names and trading only what it says is what was tested. No stops, "
         "no mid-month trades, no leverage.<br><br>"
-        "<b>The risk.</b> Twenty momentum stocks swing hard: the book fell 32% at worst in 2017–26 and 73% in 2008, and "
-        "2022–26 was only slightly ahead of the market. Size it as a part of your equity, for years. Gains are short-term "
+        "<b>The risk.</b> Twenty momentum stocks swing hard: the book fell 36% at worst in 2017–26 and 78% in 2008. "
+        "Its lead is uneven: 2024 and 2025 were level with the market, and over 2007–16 it led by +5.1% a year, "
+        "too little to tell from chance (t 0.8). Size it as a part of your equity, for years. Gains are short-term "
         "for tax; the record is before tax.", color="info")
 
 

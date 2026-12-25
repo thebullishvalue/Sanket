@@ -14,6 +14,11 @@ only that session's own rows (about 50 KB) and the history grows with the data, 
       names/YYYY/YYYY-MM-DD.parquet the ids whose symbol or name was new or changed that session (most days: none)
       dropped/YYYY-MM.parquet       written when a month leaves the window: id, n (the returns it held), so a stock's
                                     count of history stays exact after its rows are gone
+      funds.parquet                 id: the exchange-traded funds that earlier versions stored beside the stocks. They
+                                    are left out on reading (NSE lists them in the same series; nse_eq drops them now)
+      restored.parquet              rows that belong to stored sessions but were left out of them (v12.3.0: stocks whose
+                                    ISIN, or listing, was too new to judge when the store began, reduced to a count);
+                                    read in the place of the count
       aliases/YYYY-MM-DD.parquet    later, first: a stock that moved to a new ISIN (ranks.join_splits), recorded the
                                     night it is found, so the two stay one stock after the old ISIN's rows leave
                                     (YYYY-MM-DD_2.parquet, ... for a second find on the same session)
@@ -22,7 +27,7 @@ Reading folds them back into what ranks.Engine has always taken: a panel of the 
 returns it had before them (nh0), its latest symbol and name. Deleting a month's files (`roll`) keeps the checkout near
 KEEP_SESSIONS sessions; it never rewrites a file, so it adds nothing to history either.
 
-How far back: the Ranked Book needs three years, but the live log of P and L (live_signals.py, v12.2.0) computes them
+How far back: the Ranked Book needs three years, but the live log of P and L (forward.py, v12.2.0) computes them
 on the 1,665 calendar days the Signal Screen fetches, so the store keeps about 4.6 years. It was extended back once
 (`prepend`, from 2 May 2022) when that began.
 
@@ -88,6 +93,11 @@ def _read_sessions(root: Path) -> pd.DataFrame:
                               ("value", "float32"), ("close", "float32"))})
     t = ds.dataset(files, format="parquet", schema=SCHEMA).to_table()
     df = t.to_pandas(types_mapper={pa.int16(): pd.Int16Dtype()}.get)
+    f = root / "restored.parquet"
+    if f.exists():
+        x = pq.read_table(f, schema=SCHEMA).to_pandas(types_mapper={pa.int16(): pd.Int16Dtype()}.get)
+        x = x[x["date"].isin(df["date"].unique())]               # a month that left the window takes its rows with it
+        df = pd.concat([df, x], ignore_index=True).drop_duplicates(["date", "id"], keep="last")
     return df
 
 
@@ -137,6 +147,12 @@ def record_aliases(alias: dict, root: Path, when, log=print) -> int:
     return len(new)
 
 
+def funds(root: Path) -> set:
+    """The ids that are exchange-traded funds, not stocks: never read back."""
+    f = root / "funds.parquet"
+    return set(pd.read_parquet(f)["id"]) if f.exists() else set()
+
+
 def _remap(ids: pd.Series, m: dict) -> pd.Series:
     """ids with each key of m replaced by its value: one pass (Series.replace compares once per key)."""
     return ids.map(m).fillna(ids) if m else ids
@@ -148,12 +164,16 @@ def load(root: Path) -> tuple[pd.DataFrame, pd.DataFrame]:
     the store kept only as a count)."""
     base = pd.read_parquet(root / "base.parquet")
     df = _read_sessions(root)
+    fund = funds(root)
+    if fund:
+        base, df = base[~base["id"].isin(fund)], df[~df["id"].isin(fund)]
     kept = df["kept"].to_numpy(bool)
     ghost = df.loc[~kept & np.isfinite(df["ret"].astype(float).to_numpy()), "id"].value_counts()
     panel = df.loc[kept].drop(columns=["kept"]).reset_index(drop=True)
     gone = [pd.read_parquet(f) for f in sorted((root / "dropped").glob("*.parquet"))]
     gone = pd.concat(gone, ignore_index=True).groupby("id")["n"].sum() if gone else pd.Series(dtype=float)
     nm = _known_names(root, base)
+    nm, gone = nm[~nm.index.isin(fund)], gone[~gone.index.isin(fund)]
     b = base.set_index("id")[["nh0"]].astype(float)
     ids = b.index.union(nm.index).union(ghost.index).union(gone.index).union(pd.Index(panel["id"].unique()))
     b = b.reindex(ids).fillna(0.0)
@@ -202,8 +222,10 @@ def _rows(g: pd.DataFrame, d: pd.Timestamp, keep: set) -> pd.DataFrame:
     return rows
 
 
-def append(new: pd.DataFrame, root: Path, log=print) -> list[pd.Timestamp]:
-    """Store every session in `new` (nse_eq.session rows) that the store does not hold, oldest first. Never rewrites."""
+def append(new: pd.DataFrame, root: Path, log=print, fill: bool = False) -> list[pd.Timestamp]:
+    """Store every session in `new` (nse_eq.session rows) that the store does not hold, oldest first. Never rewrites.
+    `fill`: also a session missing between two that are held (the weekend sessions NSE held before v12.3.0 asked for
+    them); every count of history then includes it, as if it had been stored on its night."""
     if new is None or not len(new):
         return []
     have = set(stored(root))
@@ -214,8 +236,9 @@ def append(new: pd.DataFrame, root: Path, log=print) -> list[pd.Timestamp]:
     wrote = []
     for d, g in new.sort_values("date").groupby("date"):
         d = pd.Timestamp(d)
-        if d in have or (len(have) and d < max(have)):
-            continue                                     # held already, or older than the store (never back-filled)
+        inside = bool(have) and d < max(have)
+        if d in have or (inside and (not fill or d < min(have))):
+            continue                                     # held already, or older than the store
         g = g.drop_duplicates("id", keep="last").sort_values("id").reset_index(drop=True)
         rows = _rows(g, d, keep_ids(values, g))
         thin = ~rows["kept"]
@@ -223,7 +246,7 @@ def append(new: pd.DataFrame, root: Path, log=print) -> list[pd.Timestamp]:
         # names: only what is new or changed
         cur = g.set_index("id")[["symbol", "name"]].astype(str)
         old = names.reindex(cur.index)
-        diff = cur[(old["symbol"].astype(str) != cur["symbol"]) | (old["name"].astype(str) != cur["name"])]
+        diff = cur[old["symbol"].isna()] if inside else cur[(old["symbol"].astype(str) != cur["symbol"]) | (old["name"].astype(str) != cur["name"])]
         if len(diff):
             _write(diff.reset_index().assign(date=d), _names(root, d), NAMES_SCHEMA)
             names = pd.concat([names[~names.index.isin(diff.index)], diff])
@@ -245,8 +268,8 @@ def roll(root: Path, keep: int = KEEP_SESSIONS, log=print) -> list[str]:
         month = [d for d in days if d.to_period("M") == m]
         if len(days) - len(month) < keep or len(month) == len(days):
             break
-        parts = [pd.read_parquet(_sess(root, d), columns=["id", "ret"]) for d in month]
-        x = pd.concat(parts, ignore_index=True)
+        x = _read_sessions(root)
+        x = x.loc[x["date"].isin(month), ["id", "ret"]]
         n = x[np.isfinite(x["ret"].astype(float))].groupby("id").size().rename("n").reset_index()
         f = root / "dropped" / f"{m}.parquet"
         if f.exists():

@@ -1,5 +1,8 @@
 # v29: ranking on momentum and the trend tape together
 
+> **Corrected in v12.3.0.** Funds were ranked as stocks here, and NSE's weekend sessions were missing. The same code on
+> corrected data is in [`v34_clean_data`](../v34_clean_data/README.md); its figures are the ones the app quotes.
+
 v28 found that the trend tape separates better from worse names inside the Ranked Book's top fifth, but that a filter
 on the 20-name book's buys did not help. v29 asked, as `PROTOCOL.md` fixed before any number: does a ranking that
 uses the tape **with** momentum beat the ranking as shipped? Full tables: `out/results.md`; month rows: `out/*.csv`.

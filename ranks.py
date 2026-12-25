@@ -10,8 +10,8 @@ of two cross-sectional ranks:
 
 The book is the top fifth (about 100 names), equal-weight, bought at the close of the first session of the next
 month and held to the close of the first session of the month after. Tested on 2007-2016 (design) and confirmed on
-2017-2026 (sealed until then): +6.4% a year over the equal-weight U500 after 0.80% round-trip costs, t = 2.75 (+6.5%,
-t = 2.80, with split stocks joined: v12.0.11).
+2017-2026 (sealed until then): +6.7% a year over the equal-weight U500 after 0.80% round-trip costs, t = 3.08 (on v34's
+corrected data: splits joined, funds out, weekend sessions in; +6.4%, t = 2.75 as first published).
 
 This module is the research's arithmetic (studies/v15_ranks/research.py), restated for a panel that starts later
 than 2006: `nh0` carries each stock's count of returns before the panel's first session, so "252 sessions of
@@ -62,8 +62,8 @@ class Engine:
         app's bundle) ranks only month-ends whose whole 252-session window reads a market built from complete
         126-session liquidity medians: before that its universe, and so its residual momentum, can differ.
         today: the date it is (IST). The panel's newest month counts as ended - its last session a month-end - once a
-        later month has begun, or once that session is the month's last weekday (its close is published, nothing can
-        follow it in that month). Without it, a month ends only when a session of the next month is in the panel.
+        later month has begun, or once that session is the month's last weekday (its close is published; only a
+        special weekend session could still follow, and the month-end then moves to it). Without it, a month ends only when a session of the next month is in the panel.
         universe: {month-end date: set of ids} - rank only within it (e.g. the F&O stocks on that day); a session
         between month-ends uses the latest set. None: the U500 by liquidity, as the study."""
         self.P = P
@@ -335,10 +335,12 @@ def live(fetch: bool = True, today: "pd.Timestamp | None" = None, data: Path = D
             today = (today or pd.Timestamp.now(tz="Asia/Kolkata").tz_localize(None)).normalize()
             say(10, "Fetching NSE sessions", f"every session after {last:%d %b %Y}")
             new = nse_eq.sessions_after(last.date(), today.date(), progress=lambda k, n, d: say(
-                10 + int(40 * k / n), "Fetching NSE sessions", f"{d:%d %b %Y} · {k} of {n} weekdays"))
+                10 + int(40 * k / n), "Fetching NSE sessions", f"{d:%d %b %Y} · {k} of {n} days"))
             if len(new):
                 fetched = int(new["date"].nunique())
                 panel, base = extend(panel, base, new)
+            if new.attrs.get("unanswered"):
+                error = f"no answer for {new.attrs['unanswered']}"
         except Exception as exc:          # the bundle alone still ranks
             error = f"{type(exc).__name__}: {exc}"
     panel, base, alias = join_splits(panel, base)       # a split stock keeps its history (split_aliases)
@@ -442,7 +444,7 @@ def my_trades(E: "Engine", rank_df: pd.DataFrame, symbols: "list[str]", n: int =
 
 # ── the R3 shadow (studies/v29_rank_trend): momentum and the trend tape, recorded beside the book from Jan 2027 ─────────
 # v29 tested ranking on momentum 6-1, residual momentum and Sanket's trend tape, a third each (R3). It was better in
-# every period, but not by enough to pass (2017-26: +0.8% a year over the shipped ranking, t 1.25). Its rule was fixed
+# every period, but not by enough to pass (2017-26: +1.3% a year over the shipped ranking, t 1.81 on v34's data). Its rule was fixed
 # on 21 Dec 2026, so every month from the Dec 2026 month-end on is out of sample for it. The nightly refresh records
 # both rankings' books here; nothing in the book the app offers changes.
 SHADOW_FROM = pd.Timestamp("2026-12-31")   # R3's first month-end out of sample (traded 1 Jan 2027)
@@ -526,7 +528,7 @@ def update_shadow(E: "Engine", panel: pd.DataFrame, data: Path = DATA, log=print
     r20 = pd.read_parquet(data / "book20_record.parquet") if (data / "book20_record.parquet").exists() else pd.DataFrame()
     if len(r20):
         rows.append(pd.DataFrame({"book": "20", "ranking": "R0", "sig": r20["sig"], "entry": r20["entry"], "exit": r20["exit"],
-                                  "ret": r20["ret"], "bench": r20["bench"], "ex": r20["ex"], "turnover": r20["buys"]}))
+                                  "ret": r20["ret"], "bench": r20["bench"], "ex": r20["ex"], "turnover": (r20["buys"] + r20["sells"]) / r20["n"]}))
     if not f["state"].exists() and (data / "book20_state.parquet").exists():
         st = pd.read_parquet(data / "book20_state.parquet")
         if pd.Timestamp(st["last_sig"].iloc[0]) < SHADOW_FROM:
@@ -540,7 +542,7 @@ def update_shadow(E: "Engine", panel: pd.DataFrame, data: Path = DATA, log=print
         r = b3["record"]
         if len(r):
             rows.append(pd.DataFrame({"book": "20", "ranking": "R3", "sig": r["sig"], "entry": r["entry"], "exit": r["exit"],
-                                      "ret": r["ret"], "bench": r["bench"], "ex": r["ex"], "turnover": r["buys"]}))
+                                      "ret": r["ret"], "bench": r["bench"], "ex": r["ex"], "turnover": (r["buys"] + r["sells"]) / r["n"]}))
     new = pd.concat(rows, ignore_index=True) if rows else pd.DataFrame()
     new = new[new["sig"] >= SHADOW_FROM] if len(new) else new
     old = pd.read_parquet(f["record"]) if f["record"].exists() else pd.DataFrame(columns=new.columns if len(new) else [])

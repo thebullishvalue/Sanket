@@ -52,7 +52,8 @@ Method (each step exists to kill a specific way of fooling yourself)
 
 7. **Power stated, never assumed.** ``n_eff = (n_dates / horizon) x participation_ratio``,
    and a minimum detectable effect from it. When the MDE is larger than the biggest effect
-   this family of indicators has ever shown anywhere, the test is vacuous and says so.
+   this family of indicators has ever shown anywhere, an interval that straddles zero is
+   reported as underpowered, not as "no edge". One that excludes zero is reported as found.
 
 The events come from ``engine.compute_frame`` — the exact call the screener makes — so the
 study can never measure a rule the screener does not fire.
@@ -77,6 +78,10 @@ import engine as eng
 import ledger as lg
 
 # ── Bootstrap / power configuration ──────────────────────────────────────────────────────
+MIN_BLOCKS = 20        # blocks of whole dates behind an interval before it may decide anything: with fewer, the
+                       # bootstrap's interval is too narrow
+SIGMA_FLOOR = 0.001    # an h-bar volatility under 0.1% is a cash-like fund: a tick reads as many sigmas, so it is not scored
+SCORE_CAP = 10.0       # no real h-bar move is worth more than this many sigmas; beyond it is a data fault
 N_BOOTSTRAP = 2000     # percentile CI resamples. Vectorised, so this is milliseconds.
 CI_LEVEL = 0.95
 
@@ -237,14 +242,14 @@ def block_bootstrap_ci(scores: np.ndarray, date_codes: np.ndarray, n_dates: int,
     # bucket); the old `max(..., 1)` turned that into a claim of one block and then tried
     # to reshape n_dates values into a (1, block) frame. Reaching this with n_dates=5 and
     # block=10 raised ValueError and took the whole Edge Study down with it.
-    n_blocks = n_dates // block
-    if n_blocks < 2:
+    if n_dates // block < 2:
         return (float("nan"), float("nan"))
-    trim = n_blocks * block
-    bs = per_date_sum[:trim].reshape(n_blocks, block).sum(axis=1)
-    bc = per_date_cnt[:trim].reshape(n_blocks, block).sum(axis=1)
-    # Any dates past the last whole block are dropped from the resample rather than
-    # forming a short block with different variance.
+    # The dates past the last whole block form a short one: left out, the interval would describe a different
+    # sample from the mean printed beside it (and could miss it). Each draw divides by its own count.
+    n_blocks = -(-n_dates // block)
+    pad = n_blocks * block - n_dates
+    bs = np.pad(per_date_sum, (0, pad)).reshape(n_blocks, block).sum(axis=1)
+    bc = np.pad(per_date_cnt, (0, pad)).reshape(n_blocks, block).sum(axis=1)
     if bc.sum() <= 0:
         return (float("nan"), float("nan"))
 
@@ -285,6 +290,7 @@ class SideResult:
     net: float                # edge minus the cost charge, same units
     cost_charge: float
     mde: float                # smallest effect this power could resolve
+    blocks: float = 0.0       # blocks of `horizon` event dates behind the interval
 
     @property
     def significant(self) -> bool:
@@ -297,8 +303,14 @@ class SideResult:
         return bool(np.isfinite(self.ci_hi) and self.ci_hi < 0.0)
 
     @property
+    def thin(self) -> bool:
+        """Too little behind the interval for it to decide anything (MIN_EVENTS events, `blocks` >= MIN_BLOCKS)."""
+        return bool(self.n_events < MIN_EVENTS or self.blocks < MIN_BLOCKS)
+
+    @property
     def underpowered(self) -> bool:
-        return bool(self.n_events < MIN_EVENTS or self.mde > LARGEST_KNOWN_EFFECT)
+        """An interval that straddles zero here says nothing: an effect worth having could hide in it."""
+        return bool(self.thin or self.mde > LARGEST_KNOWN_EFFECT)
 
 
 # Verdict ladder. Order matters: the first matching rung wins.
@@ -368,16 +380,9 @@ class EdgeStudy:
         present = [r for r in (hold, disc, full) if r is not None]
         if not present:
             return ("UNDERPOWERED", "neutral", "no events measured for this side")
-        # Underpowered only if EVERY era we managed to measure is underpowered. Keying this
-        # off `full` alone would report a confirmed holdout as UNDERPOWERED whenever the
-        # full-era slice happened to drop out (e.g. too few in-era baseline bars).
-        if all(r.underpowered for r in present):
-            ref = max(present, key=lambda r: r.n_eff)
-            return ("UNDERPOWERED", "neutral",
-                    f"MDE {ref.mde:.3f} vs the largest effect this indicator family has "
-                    f"shown anywhere ({LARGEST_KNOWN_EFFECT:.3f}) · {ref.n_events} events, "
-                    f"n_eff {ref.n_eff:.0f}")
-        if hold is not None and hold.significant:
+        # What the interval found comes first. Low power is a reason not to read a straddle of zero as "no edge"; it is
+        # no reason to withhold an interval that excludes zero, unless there is too little behind it to trust one.
+        if hold is not None and hold.significant and not hold.thin:
             if hold.net > 0:
                 return ("CONFIRMED", "success",
                         f"holdout {hold.edge:+.3f} {_ci(hold)} "
@@ -385,7 +390,10 @@ class EdgeStudy:
             return ("GROSS ONLY", "warning",
                     f"holdout {hold.edge:+.3f} gross but {hold.net:+.3f} net after "
                     f"{self.cost_bps:.1f}bp")
-        if disc is not None and disc.significant:
+        if hold is not None and hold.anti and not hold.thin:
+            return ("ANTI-PREDICTS", "danger",
+                    f"holdout {hold.edge:+.3f} {_ci(hold)} — the interval excludes zero on the wrong side")
+        if disc is not None and disc.significant and not disc.thin:
             return ("DISCOVERY ONLY", "warning",
                     f"discovery {disc.edge:+.3f} {_ci(disc)} "
                     f"· holdout " + (f"{hold.edge:+.3f} {_ci(hold)}"
@@ -394,10 +402,14 @@ class EdgeStudy:
         # whichever era we did manage to measure. `present` is non-empty by the guard above,
         # so this cannot be None.
         ref = hold or full or present[0]
-        if ref.anti:
-            return ("ANTI-PREDICTS", "danger",
-                    f"{ref.era} {ref.edge:+.3f} {_ci(ref)} — "
-                    f"the interval excludes zero on the wrong side")
+        if ref.thin:
+            return ("UNDERPOWERED", "neutral",
+                    f"{ref.era}: {ref.n_events} events on {ref.n_dates} dates, too few for an interval to decide "
+                    f"({MIN_BLOCKS} separate {self.horizon}-bar blocks needed, {ref.blocks:.0f} here)")
+        if ref.underpowered:
+            return ("UNDERPOWERED", "neutral",
+                    f"{ref.era} {ref.edge:+.3f} {_ci(ref)}: this universe can only resolve {ref.mde:.3f} or more, and "
+                    f"the largest effect this family of signals has shown is {LARGEST_KNOWN_EFFECT:.3f}")
         return ("NO EDGE", "danger",
                 f"{ref.era} {ref.edge:+.3f} {_ci(ref)} · "
                 f"resolvable down to {ref.mde:.3f}")
@@ -458,7 +470,7 @@ def _score_events(ev: pd.DataFrame, baselines: dict, symbols: np.ndarray,
     ``baselines[sym]`` is that symbol's dated forward-return series. Each event's drift and
     sigma are the symbol's trailing ones as known at the event (:func:`_causal_stats`) —
     nothing from the event's future, inside or outside the era. Events whose sigma is
-    undefined or zero are dropped rather than divided by, which would manufacture infinite
+    undefined or under ``SIGMA_FLOOR`` are dropped rather than divided by, which would manufacture infinite
     scores on a flat instrument.
     """
     m = (ev["date"] >= lo) & (ev["date"] <= hi)
@@ -488,13 +500,14 @@ def _score_events(ev: pd.DataFrame, baselines: dict, symbols: np.ndarray,
         else:
             mu[k] = mc.reindex(dts[k], method="ffill").to_numpy(dtype=float)
 
-    keep = np.isfinite(mu) & np.isfinite(sg) & (sg > 0)
+    keep = np.isfinite(mu) & np.isfinite(sg) & (sg >= SIGMA_FLOOR)
     if not keep.any():
         return sub.iloc[0:0].assign(score=pd.Series(dtype=float), cost=pd.Series(dtype=float))
     sub = sub.loc[keep].copy()
     mu, sg = mu[keep], sg[keep]
     # Sign folding: positive score == the signal was right, for BOTH sides.
-    sub["score"] = sub["side"].to_numpy(dtype=float) * (sub["fwd"].to_numpy(dtype=float) - mu) / sg
+    sub["score"] = np.clip(sub["side"].to_numpy(dtype=float) * (sub["fwd"].to_numpy(dtype=float) - mu) / sg,
+                           -SCORE_CAP, SCORE_CAP)
     # Cost in the same vol units as the score: a round trip of `cost_bps` against this
     # symbol's own h-bar sigma. Stored per event so the charge reflects the actual mix of
     # instruments that fired, not a universe average.
@@ -535,6 +548,7 @@ def _measure_side(sub: pd.DataFrame, side_key: str, era: str, horizon: int,
         net=float(edge - cost_charge) if np.isfinite(cost_charge) else edge,
         cost_charge=cost_charge,
         mde=min_detectable_effect(n_eff, float(np.std(scores, ddof=1)) if scores.size > 1 else 1.0),
+        blocks=float(n_dates) / max(int(horizon), 1),
     )
 
 

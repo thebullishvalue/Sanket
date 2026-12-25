@@ -31,9 +31,10 @@ yfinance daily OHLC ────► │ ledger.py: risk σ · trend tape T · le
   than 100 or no longer in the universe, buy the best-ranked names not held with the proceeds, equal
   split, and leave the rest alone. Trades at the next session's close. The live state is the study's
   state rolled forward month by month (`data/ranks/book20_state.parquet`).
-- **Evidence**: chosen on 2007–16 among twelve variants; on 2017–26 +12.3% a year over the equal-weight
-  500 after 0.80% round-trip costs, t = 2.20 (split stocks joined, v12.0.11), positive in both halves;
-  worst fall 32% (73% in 2008).
+- **Evidence**: chosen on 2007–16 among twelve variants; on 2017–26 +16.4% a year over the equal-weight
+  500 after 0.80% round-trip costs, t = 3.13 (`studies/v34_clean_data`), positive in both halves;
+  worst fall 36% (78% in 2008). On 2007–16 +5.1%, t 0.8. v16's own size rule would now pick 30 names, sold at 60
+  (+10.2% a year, t 2.20 on 2017–26: it also passes).
 - **Data**: NSE's own end-of-day files (cm bhavcopy, UDiFF), keyed by ISIN, survivorship-free. The app
   ships about 4.6 years of sessions (close, return, traded value, and open/high/low as basis points from
   the close) in an append-only store (`ranks_store`, `data/ranks/sessions/`): one file per session, written
@@ -92,8 +93,8 @@ On the NSE's 500 most liquid stocks, daily, against the equal-weight market (`st
 
 | Set | 10 sessions (the hold), 2007–16 · 2017–26 | 21 sessions, 2007–16 · 2017–26 | Raw 21, 2017–26 | Read as |
 |---|---|---|---|---|
-| P ▲ | +0.75% (t 4.0) · +0.35% (t 2.6) | +1.38% (t 3.9) · +0.84% (t 3.4) | +1.9% | a strong stock on a short dip; about half beat the market |
-| L ▼ | −0.45% (t −3.2) · −0.29% (t −2.4) | −1.09% (t −4.4) · −0.69% (t −3.5) | +0.1% | lagging its peers, not falling |
+| P ▲ | +0.80% (t 4.6) · +0.36% (t 2.7) | +1.52% (t 5.1) · +0.83% (t 3.4) | +1.9% | a strong stock on a short dip; about half beat the market |
+| L ▼ | −0.39% (t −2.7) · −0.24% (t −1.8) | −0.95% (t −3.9) · −0.64% (t −3.3) | +0.2% | lagging its peers, not falling |
 
 At 0.80% a round trip (the Ranked Book's cost), P's 10-session edge does not cover the cost and its
 21-session edge about covers it. v26 (`studies/v26_pick`) found that P names with a strong trend and top-fifth
@@ -124,7 +125,10 @@ screen makes — so every warm-up applies to the study by construction. Two slic
 | 6 | Cost in the same vol units | The same bps costing 4× more on a low-vol name |
 | 7 | Power stated: `n_eff = (dates / h) × participation ratio`, and a minimum detectable effect | "No edge" from a test that could never have seen one |
 
-`UNDERPOWERED` (the MDE exceeds 0.036σ) is distinct from `NO EDGE`; on a 50-name universe both sets
+The interval decides first: one that excludes zero in the holdout is `CONFIRMED` (or `GROSS ONLY`, or
+`ANTI-PREDICTS`) if at least 20 separate 10-bar blocks of dates are behind it. `UNDERPOWERED` is an interval that
+straddles zero while the universe could not resolve 0.036σ, or one with too few dates; it is distinct from `NO EDGE`.
+NSE universes are charged 0.80% a round trip, the studies' cost; on a 50-name universe both sets
 usually read underpowered — the NSE record behind them used 500 names over twenty years. Streaming in
 chunks of 20 symbols, universes above 80 sampled with a fixed seed; measured once per universe per day.
 
@@ -154,6 +158,6 @@ indicator.
 - **Measured on NSE daily stocks only.** On other markets the Edge Study is the only evidence.
 - **The ledger needs history.** About 1,150 daily bars are fetched, so L can fire on roughly the last
   year and a half.
-- **The book is concentrated.** Twenty momentum stocks fell 73% in 2008 and 32% in 2017–26; it was only
-  slightly ahead of the market in 2022–26.
+- **The book is concentrated.** Twenty momentum stocks fell 78% in 2008 and 36% in 2017–26, and were
+  level with the market in 2024 and 2025.
 - **One split, not a walk-forward**, for every claim above; large universes are sampled for the study.

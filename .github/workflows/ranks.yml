@@ -11,20 +11,35 @@ on:
 permissions:
   contents: write
 
+concurrency:            # never two at once: both would store the same night
+  group: ranked-book-data
+  cancel-in-progress: false
+
 jobs:
   refresh:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install "pandas>=2.1" "numpy>=1.24" "pyarrow>=14" "requests>=2.31"
-      - run: python scripts/refresh_ranks.py
+      - run: pip install "pandas==2.3.3" "numpy==2.5.3" "pyarrow==26.0.1" "requests==2.34.2"
+      - id: refresh
+        run: python scripts/refresh_ranks.py
       - name: Commit the new sessions if any
         run: |
           git config user.name "sanket-data"
           git config user.email "sanket-data@users.noreply.github.com"
           git add data/ranks
           python scripts/check_bundle_growth.py
-          git diff --cached --quiet || (git commit -m "Ranked book data: NSE sessions to $(date -u +%Y-%m-%d)" && git push)
+          git diff --cached --quiet && exit 0
+          git commit -m "Ranked book data: NSE sessions to $(date -u +%Y-%m-%d)"
+          for k in 1 2 3; do git push && exit 0; git pull --rebase; sleep 5; done
+          exit 1
+      # after the commit, so what did arrive is kept: a failed run is what makes GitHub write to the owner
+      - name: Fail if NSE did not answer for a day
+        if: steps.refresh.outputs.unanswered != ''
+        run: |
+          echo "NSE did not answer for ${{ steps.refresh.outputs.unanswered }}; the next run asks again"
+          exit 1

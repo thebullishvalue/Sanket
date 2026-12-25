@@ -23,6 +23,7 @@ today = pd.Timestamp.now(tz="Asia/Kolkata").tz_localize(None).normalize()
 new = nse_eq.sessions_after(last.date(), today.date())
 print(f"store to {last:%d %b %Y}; NSE sessions since: {new['date'].nunique() if len(new) else 0}")
 RK.store.append(new, RK.DATA)
+unanswered = new.attrs.get("unanswered")
 # a split stock found tonight is recorded as one stock before any of its old rows can leave the window
 panel, base, _ = RK.load_bundle()
 _, _, alias = RK.join_splits(panel, base)
@@ -59,3 +60,10 @@ FW.log_signals(L["engine"], L["panel"])
 FW.log_outcomes(L["engine"], alias=L["alias"])
 lr = FW.live_record()
 print(f"live record: {lr['sessions']} session(s) logged, {lr['events']} event(s) since {FW.LIVE_FROM:%d %b %Y}")
+if unanswered:
+    # what came before it is stored and will be committed; the run still ends as failed, so GitHub reports it, and the
+    # next one asks for the day again before anything after it
+    print(f"INCOMPLETE: NSE did not answer for {unanswered}; nothing after it was stored")
+    if os.environ.get("GITHUB_OUTPUT"):
+        with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+            f.write(f"unanswered={unanswered}\n")

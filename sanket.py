@@ -4,8 +4,8 @@ Sanket — the ranked book and the two signals that held up. A Pragyam family me
 Two modes:
     Ranked Book    (ranks_view.py, ranks.py) the NSE top 500 ranked each month by momentum 6-1 and
                    residual momentum; a 20-name book that sells what falls out of the top 100 and buys
-                   the best-ranked not held. The one rule with a confirmed edge: +12.3% a year over the
-                   equal-weight 500 on 2017-26 after costs (studies/v16_practical).
+                   the best-ranked not held. The one rule with a confirmed edge: +16.4% a year over the
+                   equal-weight 500 on 2017-26 after costs (studies/v16_practical, v34_clean_data).
     Signal Screen  (engine.py, ledger.py, edge.py) a universe on one date through Pragyam's engine:
                    P ▲, a pull-back in a strong trend, and L ▼, a name lagging its peers; who is armed
                    for either; and each set's Edge Study verdict on the universe on screen
@@ -27,6 +27,7 @@ for _v in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS",
            "NUMEXPR_NUM_THREADS", "VECLIB_MAXIMUM_THREADS"):
     os.environ.setdefault(_v, "1")
 
+import hashlib
 import html
 import re
 import streamlit as st
@@ -36,7 +37,6 @@ import datetime
 import numpy as np
 import requests
 import io
-import urllib3
 import engine as eng
 import edge
 import forward as FW
@@ -55,7 +55,6 @@ import ui.components as ui
 
 
 # Disable SSL warnings
-urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 # Silence noisy warnings
 warnings.filterwarnings("ignore", category=RuntimeWarning)
@@ -74,7 +73,7 @@ st.set_page_config(
     initial_sidebar_state="auto",
 )
 
-VERSION = "v12.2.1"
+VERSION = "v12.3.0"
 
 
 # Bumped whenever the engine's OUTPUT changes for inputs that are otherwise identical.
@@ -640,10 +639,11 @@ def _study_sample(symbols: list, cap: int = _STUDY_SYMBOL_CAP) -> list:
     """
     if len(symbols) <= cap:
         return list(symbols)
-    seed = abs(hash(frozenset(symbols))) % (2 ** 32)
-    rng = np.random.default_rng(seed)
-    idx = rng.choice(len(symbols), size=cap, replace=False)
-    return [symbols[i] for i in sorted(idx)]
+    # hashlib, not hash(): Python salts str hashes per process, so hash() drew a new sample after every restart
+    pool = sorted(set(symbols))
+    seed = int.from_bytes(hashlib.sha256("\n".join(pool).encode()).digest()[:8], "big")
+    idx = np.random.default_rng(seed).choice(len(pool), size=min(cap, len(pool)), replace=False)
+    return [pool[i] for i in sorted(idx)]
 
 
 def _fetch_study_chunk(symbols: list, start, end, timeframe: str = "Daily"):
@@ -1319,7 +1319,7 @@ def get_fno_stock_list():
         # with an explicit ⚠ so the user knows the screened universe is not pure F&O.
         url = "https://archives.nseindia.com/content/indices/ind_nifty500list.csv"
         headers = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'}
-        response = requests.get(url, headers=headers, verify=False, timeout=10)
+        response = requests.get(url, headers=headers, timeout=10)
         if response.status_code == 200:
             csv_file = io.StringIO(response.text)
             stock_df = pd.read_csv(csv_file)
@@ -1388,13 +1388,13 @@ def get_index_stock_list(index):
             candidate_url = re.sub(r"https://[^/]+", f"https://{host}", url)
             try:
                 session = requests.Session()
-                session.get(f"https://{host}", headers=headers, verify=False, timeout=10)
-                response = session.get(candidate_url, headers=headers, verify=False, timeout=15)
+                session.get(f"https://{host}", headers=headers, timeout=10)
+                response = session.get(candidate_url, headers=headers, timeout=15)
                 if response.status_code == 403:
                     # Some egress paths are refused on the full browser string and accepted
                     # on the bare token — retry once with it before moving on.
                     response = session.get(candidate_url, headers={**headers, 'User-Agent': 'Mozilla/5.0'},
-                                           verify=False, timeout=15)
+                                           timeout=15)
                 response.raise_for_status()
                 stock_df = pd.read_csv(io.StringIO(response.text))
                 symbol_col = next((c for c in stock_df.columns if c.lower() == 'symbol'), None)
@@ -1584,7 +1584,9 @@ def fetch_batch_data(stock_list, end_date=None, days_back=300, include_live=True
     if end_date is None:
         end_date = _today_ist()
 
-    download_end = end_date + datetime.timedelta(days=5)
+    # to today, not the date looked back to: every read of a name stops at the analysis date, except "% Chng Since",
+    # which is the move from that date to now
+    download_end = max(end_date, _today_ist()) + datetime.timedelta(days=1)
     start_date = end_date - datetime.timedelta(days=days_back + 365)
 
     try:
@@ -1746,7 +1748,7 @@ def to_excel(df):
         # that is descriptive context — the distinction matters more than the ordering.
         legend = [
             ("— THE SIGNALS (P · pull-back ▲, L · lagging ▼) —", ""),
-            ("turn_buy / turn_sell", "Set P's ▲ / set L's ▼ on this bar. P · PULL-BACK — the trend tape at 1 or more while the surprise column crosses below zero: a strong stock on a short dip. NSE top 500, daily: +0.75% (2007-16) and +0.35% (2017-26) over the equal-weight market in the 10-session hold, +1.38% and +0.84% in 21; about half its signals beat the market. L · LAGGING — the column flips down below the midline, risk calm and not rising, the ladder and the trend down: −0.45% / −0.29% in 10 sessions and −1.09% / −0.69% in 21 against the market, the names roughly holding their price - lagging, not falling."),
+            ("turn_buy / turn_sell", "Set P's ▲ / set L's ▼ on this bar. P · PULL-BACK — the trend tape at 1 or more while the surprise column crosses below zero: a strong stock on a short dip. NSE top 500, daily: +0.80% (2007-16) and +0.36% (2017-26) over the equal-weight market in the 10-session hold, +1.52% and +0.83% in 21; about half its signals beat the market. L · LAGGING — the column flips down below the midline, risk calm and not rising, the ladder and the trend down: −0.39% / −0.24% in 10 sessions and −0.95% / −0.64% in 21 against the market, the names roughly holding their price - lagging, not falling."),
             ("P_Buy / L_Sell", "Set P's ▲ and set L's ▼ on this bar (P never fires ▼, L never ▲)."),
             ("PRG_Buy_Sets / PRG_Sell_Sets / Signal_Kind", "The set that fired: P or L."),
             ("PRG_Ready", "+1 when set P is armed (trend tape ≥ 1, the column at or above zero); −1 when set L is armed."),
@@ -1857,14 +1859,14 @@ _ENGINES = (
     ("P ▲ · Pull-back", "a strong stock on a short dip",
      "The trend tape — the 3-, 6- and 12-month move in units of the name's own risk — is at 1 or more, "
      "and the surprise column crosses below zero: a strong stock on a short dip.",
-     (("10-session hold", "+0.75% / +0.35% vs market"),
-      ("21 sessions", "+1.38% / +0.84% · 2007–16 / 2017–26"),
+     (("10-session hold", "+0.80% / +0.36% vs market"),
+      ("21 sessions", "+1.52% / +0.83% · 2007–16 / 2017–26"),
       ("Read as", "context · about half beat the market"))),
     ("L ▼ · Lagging", "behind its peers",
      "The surprise column flips down below the midline while risk is calm and not rising and the "
      "stretch ladder and the trend both point down.",
-     (("10-session hold", "−0.45% / −0.29% vs market"),
-      ("21 sessions", "−1.09% / −0.69% · 2007–16 / 2017–26"),
+     (("10-session hold", "−0.39% / −0.24% vs market"),
+      ("21 sessions", "−0.95% / −0.64% · 2007–16 / 2017–26"),
       ("Read as", "lagging peers, not falling"))),
     ("Edge Study", "tested on your universe",
      "Every run re-tests both sets on the universe on screen over about fifteen years, against the "
@@ -2018,7 +2020,7 @@ def run_screener_analysis(universe, selected_index, analysis_date, show_progress
     console.section(f"Signal analysis — {len(data_dict)} instruments")
     console.text(f"  {'#':>2} {'instrument':<14} {'trend':>6}  {'state':<12}")
 
-    results, failed, warming = [], [], 0
+    results, failed, warming, bars = [], [], 0, []
     target_dt = pd.to_datetime(analysis_date)
     for i, (ticker, df) in enumerate(data_dict.items()):
         try:
@@ -2032,6 +2034,7 @@ def run_screener_analysis(universe, selected_index, analysis_date, show_progress
             pos = df.index.get_indexer([target_dt], method="pad")[0]
             if pos < 5:
                 continue
+            bars.append(df.index[pos].date())
             last = df.iloc[pos]
             prev = df["Close"].iloc[pos - 1]
             pct_change = float((last["Close"] - prev) / prev * 100) if prev > 0 else 0.0
@@ -2067,6 +2070,8 @@ def run_screener_analysis(universe, selected_index, analysis_date, show_progress
     st.session_state["screener_run_stats"] = {
         "total_in_universe": len(stock_list), "data_fetched": len(data_dict), "analyzed": len(results),
         "failed": len(failed), "warming_up": warming,
+        # the session most names were read on: a holiday or a morning before the open snaps back to the last one
+        "bar_date": max(set(bars), key=bars.count) if bars else None,
     }
     _p(100 if (external_progress_slot is None or progress_offset + progress_scale >= 100) else 95,
        "Analysis Complete", f"{len(results)} symbols")
@@ -2177,13 +2182,13 @@ def _dash_cell() -> str:
 #: What each set's triangle means — the tooltip an event cell carries for the set that fired it.
 _SET_TIPS = {
     ("P", 1): "P ▲ - a pull-back in a strong trend: the trend tape at 1 or more while the surprise column "
-              "crossed below zero. NSE top 500, daily, over the equal-weight market: +0.75% (2007-16) and "
-              "+0.35% (2017-26) in the 10-session hold, +1.38% and +0.84% in 21. About half its signals beat "
+              "crossed below zero. NSE top 500, daily, over the equal-weight market: +0.80% (2007-16) and "
+              "+0.36% (2017-26) in the 10-session hold, +1.52% and +0.83% in 21. About half its signals beat "
               "the market, and at 0.80% a round trip the 10-session edge does not cover the cost: "
               "context, not a trade.",
     ("L", -1): "L ▼ - lagging: the surprise column flipped negative below the midline, risk calm and not rising, "
-               "the ladder and the trend down. NSE top 500, against the market: −0.45% / −0.29% in 10 sessions, "
-               "−1.09% / −0.69% in 21 (2007-16 / 2017-26), but the names roughly held their price - lagging, "
+               "the ladder and the trend down. NSE top 500, against the market: −0.39% / −0.24% in 10 sessions, "
+               "−0.95% / −0.64% in 21 (2007-16 / 2017-26), but the names roughly held their price - lagging, "
                "not falling.",
 }
 
@@ -2671,9 +2676,9 @@ _SIGNAL_TYPE_REFERENCE = [
     ("P ▲ · Pull-back", "emerald",
      "Fires when the trend tape — the 3-, 6- and 12-month move in units of the name's own risk — is at 1 or "
      "more and the surprise column (the 10-bar move against its forecast) crosses below zero: a strong "
-     "stock on a short dip. On the NSE top 500, daily, it beat the equal-weight market by +0.75% (2007–16) "
-     "and +0.35% (2017–26) over the 10-session hold, t 4.0 and 2.6, and by +1.38% and +0.84% over 21 "
-     "sessions, t 3.9 and 3.4. One signal is close to a coin flip: about half beat the market, the median "
+     "stock on a short dip. On the NSE top 500, daily, it beat the equal-weight market by +0.80% (2007–16) "
+     "and +0.36% (2017–26) over the 10-session hold, t 4.6 and 2.7, and by +1.52% and +0.83% over 21 "
+     "sessions, t 5.1 and 3.4. One signal is close to a coin flip: about half beat the market, the median "
      "by −0.12%. At 0.80% a round trip (the Ranked Book's cost) the 10-session edge does not "
      "cover the cost, and the 21-session one about covers it: context, not a trade. Strong-trend names with "
      "top-fifth momentum did better, but as well on days with no P (studies/v26_pick) — that edge is the "
@@ -2681,8 +2686,8 @@ _SIGNAL_TYPE_REFERENCE = [
     ("L ▼ · Lagging", "rose",
      "Fires when the surprise column flips negative with the close below the midline, risk calm (the "
      "bottom third of its 500-bar range) and not rising, and the stretch ladder and the trend tape both "
-     "down. Same stocks: −0.45% (2007–16) and −0.29% (2017–26) against the market over 10 sessions, "
-     "t −3.2 and −2.4, and −1.09% and −0.69% over 21, t −4.4 and −3.5 — but the names roughly held their "
+     "down. Same stocks: −0.39% (2007–16) and −0.24% (2017–26) against the market over 10 sessions, "
+     "t −2.7 and −1.8 (the later one is weak), and −0.95% and −0.64% over 21, t −3.9 and −3.3 — but the names roughly held their "
      "price: a name lagging its peers, not one about to fall."),
     ("Edge Study · tested on your universe", "amber",
      "Every run tests both sets on the universe on screen: about 15 years of events, each measured "
@@ -3071,6 +3076,16 @@ def main():
         console.end_run("FAILED" if st.session_state.get("run_error") else None)
 
     results_df = st.session_state.get("results_df")
+    # The page speaks of the run it shows, not of what the rail says now: changing the index or the date without
+    # running again used to put the new name over the old rows, in the header and in the exported files.
+    _meta = st.session_state.get("screener_meta") or {}
+    _rail = (universe, selected_index, analysis_date)
+    if results_df is not None and _meta:
+        universe, selected_index, analysis_date = _meta["universe"], _meta["selected_index"], _meta["analysis_date"]
+        if (universe, selected_index) != _rail[:2]:
+            sid = _engine_settings(universe, selected_index)
+            st.session_state["engine_settings"] = sid
+    _stale = results_df is not None and bool(_meta) and (universe, selected_index, analysis_date) != _rail
     study = _edge_cache_get(_edge_key(universe, selected_index, "Daily", sid))
     _mv_label, _mv_kind = _board_state(study)
     _cb_universe = selected_index or universe
@@ -3085,20 +3100,30 @@ def main():
         return
 
     _run_stats = st.session_state.get("screener_run_stats", {}) or {}
-    _date_str = analysis_date.strftime("%d %b %Y") if hasattr(analysis_date, "strftime") else str(analysis_date)
+    _bar_date = _run_stats.get("bar_date") or analysis_date      # the session on screen, which a holiday puts before the date
+    _date_str = _bar_date.strftime("%d %b %Y") if hasattr(_bar_date, "strftime") else str(_bar_date)
     _cb_meta = [("As of", _date_str)]
     if _run_stats.get("analyzed"):
         _cb_meta.insert(0, ("Symbols", f"{_run_stats['analyzed']} / {_run_stats.get('total_in_universe', '—')}"))
     ui.render_top_bar(target=_cb_universe, status_label=_mv_label, status_tone=_mv_kind, meta_items=_cb_meta)
     _notices = []
+    if _stale:
+        _now = " · ".join([str(_rail[1] or _rail[0]), f"{_rail[2]:%d %b %Y}" if hasattr(_rail[2], "strftime") else str(_rail[2])])
+        _notices.append({"kind": "info", "title": "Not run yet",
+                         "body": f"The rail now reads {html.escape(_now)}. The page still shows "
+                                 f"{html.escape(str(_cb_universe))}: press RUN SCREEN to read the new selection."})
     if st.session_state.get("run_error"):
         _notices.append({"kind": "warning", "title": "Run failed", "body": html.escape(str(st.session_state["run_error"]))})
     if _run_stats.get("warming_up"):
         _notices.append({"kind": "info", "title": "Warming up",
                          "body": f"{_run_stats['warming_up']} symbol(s) skipped — fewer than {sid.min_bars} daily bars."})
-    if _run_stats.get("failed"):
-        _notices.append({"kind": "warning", "title": "Incomplete fetch",
-                         "body": f"{_run_stats['failed']} symbol(s) could not be fetched; the screen shows the rest."})
+    _missing = max(int(_run_stats.get("total_in_universe") or 0) - int(_run_stats.get("data_fetched") or 0), 0)
+    if _missing or _run_stats.get("failed"):
+        _parts = ([f"no prices came back for {_missing} symbol(s)"] if _missing else []) + (
+            [f"{_run_stats['failed']} could not be analysed"] if _run_stats.get("failed") else [])
+        _body = " and ".join(_parts)
+        _notices.append({"kind": "warning", "title": "Incomplete run",
+                         "body": f"{_body[0].upper()}{_body[1:]}; the screen shows the rest."})
     if study is None:
         _notices.append({"kind": "info", "title": "Not yet tested",
                          "body": "The Edge Study has not measured this universe yet. Signals fire as usual."})
@@ -3113,11 +3138,11 @@ def main():
     with tab_signals:
         _render_signals_tab(results_df, study, "Daily", _run_stats.get("analyzed", len(results_df)),
                             _run_stats.get("total_in_universe", len(results_df)), _date_str, _mv_label,
-                            selected_index, analysis_date, _run_stats.get("warming_up", 0), sid)
+                            selected_index, _bar_date, _run_stats.get("warming_up", 0), sid)
     with tab_watch:
         _render_watch_tab(results_df, study, "Daily", key="sd-watch")
     with tab_raw:
-        _render_system_data_tab(results_df, analysis_date, universe=universe, selected_index=selected_index,
+        _render_system_data_tab(results_df, _bar_date, universe=universe, selected_index=selected_index,
                                 sid=sid, study=study)
     render_footer()
 
