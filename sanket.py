@@ -51,7 +51,7 @@ from nsepython import nse_get_advances_declines
 from logger import console, capture_library_output
 
 # UI — Obsidian Quant Terminal System
-from ui.theme import inject_css, kept_appearance, progress_bar
+from ui.theme import inject_css, keep_day, kept_appearance, progress_bar
 import ui.components as ui
 
 
@@ -74,7 +74,7 @@ st.set_page_config(
     initial_sidebar_state="auto",
 )
 
-VERSION = "v12.5.0"
+VERSION = "v12.5.1"
 
 
 # Bumped whenever the engine's OUTPUT changes for inputs that are otherwise identical.
@@ -842,6 +842,7 @@ def theme_choice() -> str:
 # makes the whole script agree on one value for the whole run.
 st.session_state["theme"] = "light" if theme_choice() == "Paper" else "dark"
 inject_css(theme=st.session_state["theme"])
+keep_day("sanket_date", "sb_analysis_date", _today_ist(), _today_ist() - datetime.timedelta(days=3652))
 
 
 def _render_appearance_control() -> None:
@@ -1909,7 +1910,8 @@ def render_sidebar() -> SidebarState:
                                   "Commodities": "Global Commodities", "Currency": "Major FX Pairs",
                                   "Crypto": "Digital Assets", "Global Macro": "Global Macro Bonds"}.get(universe)
             st.markdown('<div class="sidebar-title">Date</div>', unsafe_allow_html=True)
-            analysis_date = st.date_input("Date", _today_ist(), max_value=_today_ist(), key="sb_analysis_date",
+            analysis_date = st.date_input("Date", min_value=_today_ist() - datetime.timedelta(days=3652),
+                                          max_value=_today_ist(), key="sb_analysis_date",
                                           label_visibility="collapsed")
             run_clicked = st.button("RUN SCREEN", type="primary", width='stretch')
         sid = _engine_settings(universe, selected_index)

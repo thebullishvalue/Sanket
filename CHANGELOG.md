@@ -20,6 +20,11 @@ Entries read `[version] · date — release title`.
   −6.9% and −4.9%. Behind the plain U500 at every hold. Its Pragyam edge comes from buying only on breadth washouts,
   which Sanket's monthly book does not do. Nothing changes. `studies/v32_trend_reversal/`.
 
+## [v12.5.1] · 2026-12-25 — Where you left it
+### Changed
+- **A refresh keeps the Signal Screen's date**, and so does a visit to the Ranked Book. It lasts until the end
+  of the day it was chosen on: tomorrow the app opens on tomorrow's date, not on an old one.
+
 ## [v12.5.0] · 2026-12-25 — the December look
 ### Changed
 - **Turning an iPad leaves no blank.** A row of figures that did not fit left the page empty beside it. It now
