@@ -51,7 +51,7 @@ from nsepython import nse_get_advances_declines
 from logger import console, capture_library_output
 
 # UI — Obsidian Quant Terminal System
-from ui.theme import inject_css, progress_bar
+from ui.theme import inject_css, kept_appearance, progress_bar
 import ui.components as ui
 
 
@@ -74,7 +74,7 @@ st.set_page_config(
     initial_sidebar_state="auto",
 )
 
-VERSION = "v12.4.0"
+VERSION = "v12.5.0"
 
 
 # Bumped whenever the engine's OUTPUT changes for inputs that are otherwise identical.
@@ -826,7 +826,7 @@ def theme_choice() -> str:
     control as its default is an error rather than a fallback.
     """
     choice = st.session_state.get(_THEME_CHOICE)
-    return choice if choice in APPEARANCES else APPEARANCES[0]
+    return choice if choice in APPEARANCES else kept_appearance(APPEARANCES)
 
 
 # ─── Resolve the theme BEFORE anything is styled ──────────────────────────
@@ -2360,7 +2360,7 @@ def _sect_row(ncols: int, color: str, label: str, meta: str = "") -> str:
             f'{m}</td></tr>')
 
 
-_SIGNED = re.compile(r"(?<![\w.])-(?=\d)")
+_SIGNED = re.compile(r"(?<![\w.])-(?=[₹$€£]?\d)")
 #: A printed zero carries no sign ("+0.00%" -> "0.00%"), as it takes no colour.
 _ZERO_SIGN = re.compile(r"(?<![\w.])[+\u2212-](0(?:\.0+)?)(?![\d.])")
 
@@ -2797,39 +2797,38 @@ def _render_system_data_tab(results_df, analysis_date, universe=None, selected_i
     buy_df = results_df[_side == 'Buy'] if _side is not None else results_df.iloc[0:0]
     sell_df = results_df[_side == 'Sell'] if _side is not None else results_df.iloc[0:0]
 
-    dl1, dl2, dl3 = st.columns(3)
-    with dl1:
+    with ui.panel("sysdata-exports", context=f"Exports · {len(results_df)} symbols · Excel"):
+        foot = ui.panel_foot("sysdata-exports", "Every computed column, and a Legend sheet defining each one.")
+    with foot:
         st.download_button(
-            "↓ Full Report (Excel)",
+            "Full report (Excel)",
             data=to_excel(results_df),
             file_name=build_download_filename("snapshot", universe=universe,
                                               selected_index=selected_index,
                                               dates=analysis_date, ext="xlsx"),
             mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-            width='stretch', key="sysdata_dl_full", on_click="ignore",
+            key="sysdata_dl_full", on_click="ignore",
             help=(f"All {len(results_df)} symbols with every computed column, and a Legend "
                   "sheet defining each one."),
         )
-    with dl2:
         st.download_button(
-            "▲ Pull-backs (Excel)",
+            "Pull-backs (Excel)",
             data=to_excel(buy_df),
             file_name=build_download_filename("long", universe=universe,
                                               selected_index=selected_index,
                                               dates=analysis_date, ext="xlsx"),
             mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-            width='stretch', key="sysdata_dl_buy", on_click="ignore", disabled=len(buy_df) == 0,
+            key="sysdata_dl_buy", on_click="ignore", disabled=len(buy_df) == 0,
             help=f"{len(buy_df)} symbols firing P ▲ on this bar.",
         )
-    with dl3:
         st.download_button(
-            "▼ Laggards (Excel)",
+            "Laggards (Excel)",
             data=to_excel(sell_df),
             file_name=build_download_filename("short", universe=universe,
                                               selected_index=selected_index,
                                               dates=analysis_date, ext="xlsx"),
             mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-            width='stretch', key="sysdata_dl_sell", on_click="ignore", disabled=len(sell_df) == 0,
+            key="sysdata_dl_sell", on_click="ignore", disabled=len(sell_df) == 0,
             help=f"{len(sell_df)} symbols firing L ▼ on this bar.",
         )
 
