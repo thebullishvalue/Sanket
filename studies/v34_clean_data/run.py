@@ -65,6 +65,7 @@ def panel():
         P.columns = P.columns.astype(str)
         P.to_parquet(os.path.join(DST, f"panel_{name}.parquet"))
     D.sort_values("date").groupby("id")["symbol"].last().to_frame("symbol").to_parquet(os.path.join(DST, "panel_names.parquet"))
+    pd.DataFrame({"later": list(link), "first": list(link.values())}).to_csv(os.path.join(HERE, "out", "splits.csv"), index=False)
     pd.Series(sorted(funds), name="symbol").to_frame().to_csv(os.path.join(HERE, "out", "funds.csv"), index=False)
 
 
