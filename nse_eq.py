@@ -9,6 +9,7 @@ bonuses and rights on the ex-date, traded value, ISIN and name; and its open, hi
 from __future__ import annotations
 
 import io
+import re
 import time
 import zipfile
 from datetime import date, timedelta
@@ -21,6 +22,37 @@ H = {"User-Agent": "sanket/10 (end-of-day research)"}
 URL = "https://nsearchives.nseindia.com/content/cm/BhavCopy_NSE_CM_0_0_0_{d:%Y%m%d}_F_0000.csv.zip"
 JUMP = 0.40          # a daily move beyond this is a data error, as in the study
 RATIOS = ("openr", "highr", "lowr")
+
+
+_SPLIT = re.compile(r"(\d+(?:\.\d+)?)[\s/.-]*(?:PER SHARE\s*|EACH\s*|PER\s*)?TO\s*(?:FACE VALUE\s*)?(?:RS|RE)?[\s.]*(\d+(?:\.\d+)?)", re.I)
+_BONUS = re.compile(r"\bBON(?:US)?(?![A-Z])\D{0,30}?(\d+)\s*:\s*(\d+)", re.I)
+_IS_SPLIT = re.compile(r"SPLI?T|FACE VALU\w+ SPL|\bSPL\b(?!\W*(?:&\s*FIN\s*)?DIV)|SUB-?\s?DIV|CONSOL", re.I)
+
+
+def action_factor(subject) -> float:
+    """The price factor of one corporate action as NSE words it: a bonus of a:b leaves b / (a + b) of the price, a
+    face-value split (or a consolidation) from X to Y leaves Y / X. 1.0 for anything else: dividends stay in the
+    return, as in every study here, and a rights issue or a demerger is listed without a ratio that gives its price."""
+    t, f = str(subject or ""), 1.0
+    if not re.search(r"\bDEB|PREFERENCE|\bNCD|\bNCRPS|\bDVR", t, re.I):     # those leave the share count alone
+        for a, b in _BONUS.findall(t):
+            if int(a) and int(b):
+                f *= int(b) / (int(a) + int(b))
+    k = _IS_SPLIT.search(t)
+    m = _SPLIT.search(t[k.start():]) if k else None
+    if m and float(m[1]) > 0 and float(m[2]) > 0:
+        f *= float(m[2]) / float(m[1])
+    return f
+
+
+def day_return(close, prev, factor=1.0):
+    """The day's return on NSE's prices. NSE's previous close is the raw one, never adjusted for a bonus or a split
+    (1,164 of 1,164 since 2006: studies/v35_splits), so on an ex-date it is multiplied by that day's price factor. A
+    factor that leaves a move beyond JUMP does not fit the price and is not used; a move beyond JUMP is dropped."""
+    raw = close / prev - 1.0
+    adj = close / (prev * factor) - 1.0
+    ret = adj.where((factor != 1.0) & (adj.abs() <= JUMP), raw)
+    return ret.where(ret.abs() <= JUMP)
 
 
 class Unanswered(Exception):
