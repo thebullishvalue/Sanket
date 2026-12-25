@@ -51,7 +51,7 @@ from nsepython import nse_get_advances_declines
 from logger import console, capture_library_output
 
 # UI — Obsidian Quant Terminal System
-from ui.theme import inject_css, keep_day, kept_appearance, progress_bar
+from ui.theme import inject_css, keep_day, keep_pick, kept_appearance, progress_bar
 import ui.components as ui
 
 
@@ -74,7 +74,7 @@ st.set_page_config(
     initial_sidebar_state="auto",
 )
 
-VERSION = "v12.5.1"
+VERSION = "v12.5.2"
 
 
 # Bumped whenever the engine's OUTPUT changes for inputs that are otherwise identical.
@@ -1888,6 +1888,9 @@ class SidebarState:
 
 def render_sidebar() -> SidebarState:
     """The rail: the mode first (the app opens on the Signal Screen), then that mode's controls."""
+    keep_pick("sanket_universe", "sb_universe", UNIVERSE_OPTIONS, UNIVERSE_OPTIONS[0])
+    keep_pick("sanket_india", "sb_india_index", INDEX_LIST, "NIFTY 50")
+    keep_pick("sanket_us", "sb_us_index", US_INDEX_LIST, "DOW JONES")
     with st.sidebar:
         ui.render_nav_brand("SANKET", "संकेत · ranked book · signals")
         st.markdown('<div class="sidebar-title">Mode</div>', unsafe_allow_html=True)
@@ -1900,11 +1903,9 @@ def render_sidebar() -> SidebarState:
             st.markdown('<div class="sidebar-title">Universe</div>', unsafe_allow_html=True)
             universe = st.selectbox("Universe", UNIVERSE_OPTIONS, key="sb_universe", label_visibility="collapsed")
             if universe == "India Indexes":
-                selected_index = st.selectbox("Index", INDEX_LIST, index=INDEX_LIST.index("NIFTY 50"),
-                                              key="sb_india_index", label_visibility="collapsed")
+                selected_index = st.selectbox("Index", INDEX_LIST, key="sb_india_index", label_visibility="collapsed")
             elif universe == "US Indexes":
-                selected_index = st.selectbox("Index", US_INDEX_LIST, index=US_INDEX_LIST.index("DOW JONES"),
-                                              key="sb_us_index", label_visibility="collapsed")
+                selected_index = st.selectbox("Index", US_INDEX_LIST, key="sb_us_index", label_visibility="collapsed")
             else:
                 selected_index = {"Global Indexes": "Global Benchmark Indexes", "ETF Index": "NSE ETF Universe",
                                   "Commodities": "Global Commodities", "Currency": "Major FX Pairs",
