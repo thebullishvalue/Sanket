@@ -3,8 +3,10 @@
     SANKET_STORE=<dir> python3 studies/v15_ranks/fetch.py [start YYYY-MM-DD] [end YYYY-MM-DD]
 
 Survivorship-free by construction: the file lists every EQ-series stock that traded that day, including the ones that
-later delisted. One slim parquet per session in $SANKET_STORE/eq; a session with no file (a holiday) leaves a .none
-marker so it is not asked for again.
+later delisted. One slim parquet per session in $SANKET_STORE/eq; a session with no file (a holiday, 404) leaves a .none
+marker so it is not asked for again; a download that failed leaves nothing, so the next run asks again.
+Every calendar day is asked for: NSE holds sessions on some weekends (Muhurat, Budget days, disaster-recovery drills),
+and the next session's PREVCLOSE is that day's close, so a skipped one loses its return for good.
 
     to 5 Jul 2024   cm bhavcopy   OHLC, PREVCLOSE (NSE adjusts it for splits, bonuses and rights on the ex-date), qty,
                                   value, trades, ISIN (ISIN from about 2011)
@@ -29,6 +31,10 @@ MTO = "https://nsearchives.nseindia.com/archives/equities/mto/MTO_{d:%d%m%Y}.DAT
 UDIFF_FROM = date(2024, 7, 8)
 
 
+class Failed(Exception):
+    """NSE did not answer: not the same as a holiday."""
+
+
 def _get(url, s):
     for k in range(4):
         try:
@@ -40,7 +46,7 @@ def _get(url, s):
         except requests.RequestException:
             pass
         time.sleep(2 ** k)
-    return None
+    raise Failed(url)
 
 
 def _unzip(raw):
@@ -95,11 +101,14 @@ def one(d: date) -> str:
     if os.path.exists(p) or os.path.exists(p[:-8] + ".none"):
         return "have"
     s = requests.Session()
-    b = bhav(d, s)
+    try:
+        b = bhav(d, s)
+        m = delivery(d, s) if b is not None else None
+    except Failed:
+        return "failed"
     if b is None:
         open(p[:-8] + ".none", "w").close()
         return "none"
-    m = delivery(d, s)
     if m is not None:
         b = b.merge(m, on="symbol", how="left")
     b.insert(0, "date", pd.Timestamp(d))
@@ -112,8 +121,8 @@ def one(d: date) -> str:
 if __name__ == "__main__":
     start = date.fromisoformat(sys.argv[1]) if len(sys.argv) > 1 else date(2006, 1, 2)
     end = date.fromisoformat(sys.argv[2]) if len(sys.argv) > 2 else date.today()
-    days = [d.date() for d in pd.bdate_range(start, end)]
-    n = {"ok": 0, "none": 0, "have": 0}
+    days = [d.date() for d in pd.date_range(start, end)]
+    n = {"ok": 0, "none": 0, "have": 0, "failed": 0}
     with ThreadPoolExecutor(4) as ex:
         for i, r in enumerate(ex.map(one, days)):
             n[r] += 1
