@@ -20,6 +20,17 @@ Entries read `[version] · date — release title`.
   −6.9% and −4.9%. Behind the plain U500 at every hold. Its Pragyam edge comes from buying only on breadth washouts,
   which Sanket's monthly book does not do. Nothing changes. `studies/v32_trend_reversal/`.
 
+## [v12.2.1] · 2026-12-25 — the corner, lined up
+### The corner, lined up
+- The read card's corner lines up at tablet width. With the rail open on a tablet, the corner (the record
+  chip, what to do, and why) wrapped under the signal to the left edge, right-aligned inside its own width:
+  the chip sat centred over left-set prose. It now keeps to the right edge, as on a desktop. Desktop and phone
+  are unchanged.
+- Aarambh joins the family. The README's family table lists twelve applications, Aarambh among them: fair
+  value for the NIFTY 50 PE, how unusual the gap is, and what that has been worth.
+
+---
+
 ## [v12.2.0] · 2026-12-24 — the forward record
 ### What the live data may decide, written down first
 - studies/v31_forward/PROTOCOL.md fixes two decisions before any forward number exists. **R3 or R0:** v29's
