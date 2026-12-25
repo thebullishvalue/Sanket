@@ -8,7 +8,7 @@ marker so it is not asked for again; a download that failed leaves nothing, so t
 Every calendar day is asked for: NSE holds sessions on some weekends (Muhurat, Budget days, disaster-recovery drills),
 and the next session's PREVCLOSE is that day's close, so a skipped one loses its return for good.
 
-    to 5 Jul 2024   cm bhavcopy   OHLC, PREVCLOSE (NSE adjusts it for splits, bonuses and rights on the ex-date), qty,
+    to 5 Jul 2024   cm bhavcopy   OHLC, PREVCLOSE (raw on a bonus or split day too: corrected in v35_splits), qty,
                                   value, trades, ISIN (ISIN from about 2011)
     from 8 Jul 2024 UDiFF CM      the same fields
     every session   MTO           delivered quantity and its share of traded quantity

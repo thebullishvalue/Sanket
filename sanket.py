@@ -4,8 +4,8 @@ Sanket — the ranked book and the two signals that held up. A Pragyam family me
 Two modes:
     Ranked Book    (ranks_view.py, ranks.py) the NSE top 500 ranked each month by momentum 6-1 and
                    residual momentum; a 20-name book that sells what falls out of the top 100 and buys
-                   the best-ranked not held. The one rule with a confirmed edge: +16.4% a year over the
-                   equal-weight 500 on 2017-26 after costs (studies/v16_practical, v34_clean_data).
+                   the best-ranked not held. The one rule with a confirmed edge: +16.3% a year over the
+                   equal-weight 500 on 2017-26 after costs (studies/v16_practical, v35_splits).
     Signal Screen  (engine.py, ledger.py, edge.py) a universe on one date through Pragyam's engine:
                    P ▲, a pull-back in a strong trend, and L ▼, a name lagging its peers; who is armed
                    for either; and each set's Edge Study verdict on the universe on screen
@@ -37,6 +37,7 @@ import datetime
 import numpy as np
 import requests
 import io
+import bars
 import engine as eng
 import edge
 import forward as FW
@@ -73,7 +74,7 @@ st.set_page_config(
     initial_sidebar_state="auto",
 )
 
-VERSION = "v12.3.0"
+VERSION = "v12.4.0"
 
 
 # Bumped whenever the engine's OUTPUT changes for inputs that are otherwise identical.
@@ -404,7 +405,7 @@ def _board_state(study) -> tuple:
     if best in ("GROSS ONLY", "DISCOVERY ONLY"):
         return (f"{best} · {' '.join(where)}", "warning")
     if best == "UNDERPOWERED":
-        return ("TOO FEW NAMES TO CONFIRM HERE", "neutral")
+        return ("TOO LITTLE DATA TO CONFIRM HERE", "neutral")
     return ("NOT CONFIRMED HERE", "neutral")
 
 
@@ -671,17 +672,9 @@ def _fetch_study_chunk(symbols: list, start, end, timeframe: str = "Daily"):
                 continue
             if f.empty or f["Close"].isnull().all():
                 continue
-            f = f.dropna(subset=["Close"])
-            f.index = pd.to_datetime(f.index)
-            if f.index.tz is not None:
-                f.index = f.index.tz_convert(None)
-            out[t] = f
+            out[t] = bars.clean(f, nse_share=bars.is_nse(t) and t not in _NSE_FUNDS)
     elif isinstance(raw, pd.DataFrame) and len(symbols) == 1:
-        f = raw.dropna(subset=["Close"])
-        f.index = pd.to_datetime(f.index)
-        if f.index.tz is not None:
-            f.index = f.index.tz_convert(None)
-        out[symbols[0]] = f
+        out[symbols[0]] = bars.clean(raw, nse_share=bars.is_nse(symbols[0]) and symbols[0] not in _NSE_FUNDS)
     return out
 
 
@@ -895,20 +888,18 @@ INDEX_LIST = [
 ]
 
 # Broad-market + sectoral index instruments (traded as tickers, not constituents)
+# Every ticker on the lists below was checked on 25 Dec 2026: those Yahoo no longer serves, or keeps a single day of
+# (Nifty Midcap 100, Media and Private Bank among them), are off the lists, since a name needs 300 bars to be read.
 BENCHMARK_INDEXES_LIST = [
     # Broad market — NSE
     "^NSEI",           # Nifty 50
     "^NSMIDCP",        # Nifty Next 50
-    "NIFTY_100.NS",    # Nifty 100
-    "NIFTY_200.NS",    # Nifty 200
-    "NIFTY_500.NS",    # Nifty 500
+    "^CNX100",    # Nifty 100
+    "^CNX200",    # Nifty 200
+    "^CRSLDX",    # Nifty 500
     "^NSEMDCP50",      # Nifty Midcap 50
-    "NIFTY_MIDCAP_100.NS",    # Nifty Midcap 100
-    "NIFTY_MIDCAP_150.NS",    # Nifty Midcap 150
-    "NIFTY_MID_SELECT.NS",    # Nifty Midcap Select
-    "NIFTYSMLCAP50.NS",       # Nifty Smallcap 50
-    "NIFTY_SMALLCAP_100.NS",  # Nifty Smallcap 100
-    "NIFTY_SMALLCAP_250.NS",  # Nifty Smallcap 250
+    "NIFTYMIDCAP150.NS",    # Nifty Midcap 150
+    "NIFTYSMLCAP250.NS",  # Nifty Smallcap 250
     # Volatility
     "^INDIAVIX",       # India VIX
     # Broad market — BSE
@@ -918,7 +909,7 @@ BENCHMARK_INDEXES_LIST = [
     "BSE-500.BO",      # BSE 500
     # Sectoral — NSE
     "^NSEBANK",        # Nifty Bank
-    "^CNXFIN",         # Nifty Financial Services
+    "NIFTY_FIN_SERVICE.NS",         # Nifty Financial Services
     "^CNXIT",          # Nifty IT
     "^CNXAUTO",        # Nifty Auto
     "^CNXFMCG",        # Nifty FMCG
@@ -928,8 +919,6 @@ BENCHMARK_INDEXES_LIST = [
     "^CNXENERGY",      # Nifty Energy
     "^CNXINFRA",       # Nifty Infrastructure
     "^CNXPSUBANK",     # Nifty PSU Bank
-    "NIFTY_PRIVATE_BANK.NS",  # Nifty Private Bank
-    "^CNXMEDIA",       # Nifty Media
 ]
 
 BASE_URL = "https://archives.nseindia.com/content/indices/"
@@ -1016,9 +1005,8 @@ COMMODITY_MAP = {
     "Cotton": "CT=F",
     "Coffee": "KC=F",
     "Sugar": "SB=F",
-    "Cocoa": "CC=F",
     "Orange Juice": "OJ=F",
-    "Lumber": "LBS=F",
+    "Lumber": "LBR=F",
     "Live Cattle": "LE=F",
     "Lean Hogs": "HE=F",
     "Feeder Cattle": "GF=F",
@@ -1044,7 +1032,7 @@ CURRENCY_MAP = {
     "GBP/AUD": "GBPAUD=X",
     "USD/SGD": "USDSGD=X",
     "USD/HKD": "USDHKD=X",
-    "USD/CNH": "USDCNH=X",
+    "USD/CNY": "CNY=X",
     "USD/ZAR": "USDZAR=X",
     "USD/MXN": "USDMXN=X",
     "USD/TRY": "USDTRY=X",
@@ -1064,13 +1052,13 @@ CRYPTO_MAP = {
     "Tron": "TRX-USD",
     "Chainlink": "LINK-USD",
     "Polkadot": "DOT-USD",
-    "Polygon (POL)": "POL-USD",
+    "Polygon (POL)": "POL28321-USD",
     "Litecoin": "LTC-USD",
     "Bitcoin Cash": "BCH-USD",
     "Shiba Inu": "SHIB-USD",
     "Avalanche": "AVAX-USD",
     "Near Protocol": "NEAR-USD",
-    "Uniswap": "UNI-USD",
+    "Uniswap": "UNI7083-USD",
     "Stellar": "XLM-USD",
     "Ethereum Classic": "ETC-USD",
     "Monero": "XMR-USD",
@@ -1131,9 +1119,7 @@ GLOBAL_MACRO_MAP = {
     "International Treasury (ex-US)":    "IGOV",
     "International Treasury SPDR":       "BWX",
     "International Corporate Bonds":     "IBND",
-    "Eurozone Government Bond":          "IEGA.L",
     "Eurozone Corporate Bond (IG)":      "IEAC.L",
-    "Germany Govt Bonds (Bunds/Long)":   "BUNL.L",
     "Germany Short-Term (Schatz)":       "SDEU.L",
     "UK Gilts":                          "IGLT.L",
     "UK Gilts (Inflation-Linked)":       "INXG.L",
@@ -1171,9 +1157,6 @@ GLOBAL_INDEXES_MAP = {
     "TSX Composite (Canada)":            "^GSPTSE",
     "IPC (Mexico)":                      "^MXX",
     "Bovespa (Brazil)":                  "^BVSP",
-    "Merval (Argentina)":                "^MERV",
-    "IPSA (Chile)":                      "^IPSA",
-    "COLCAP (Colombia)":                 "^COLCAP",
     # ── Europe ─────────────────────────────────────────────────────────────────
     "FTSE 100 (UK)":                     "^FTSE",
     "DAX (Germany)":                     "^GDAXI",
@@ -1182,24 +1165,18 @@ GLOBAL_INDEXES_MAP = {
     "FTSE MIB (Italy)":                  "FTSEMIB.MI",
     "AEX (Netherlands)":                 "^AEX",
     "SMI (Switzerland)":                 "^SSMI",
-    "OMX Stockholm 30 (Sweden)":         "^OMXS30",
-    "Oslo Bors All-Share (Norway)":      "^OSEAX",
+    "OMX Stockholm 30 (Sweden)":         "^OMX",
+    "OBX 25 (Norway)":                   "OBX.OL",
     "OMX Copenhagen 25 (Denmark)":       "^OMXC25",
     "ATX (Austria)":                     "^ATX",
     "BEL 20 (Belgium)":                  "^BFX",
-    "WIG 20 (Poland)":                   "^WIG20",
     "BIST 100 (Turkey)":                 "XU100.IS",
-    "PSI 20 (Portugal)":                 "^PSI20",
-    "ASE General (Greece)":              "^ATG",
+    "PSI 20 (Portugal)":                 "PSI20.LS",
+    "ASE General (Greece)":              "GD.AT",
     "OMX Helsinki 25 (Finland)":         "^OMXH25",
-    "PX (Czech Republic)":               "^PX",
-    "BUX (Hungary)":                     "^BUX",
-    "MOEX (Russia)":                     "IMOEX.ME",
     # ── Asia-Pacific ───────────────────────────────────────────────────────────
     "Nikkei 225 (Japan)":                "^N225",
-    "TOPIX (Japan)":                     "^TOPX",
     "Shanghai Composite (China)":        "000001.SS",
-    "CSI 300 (China)":                   "000300.SS",
     "Hang Seng (Hong Kong)":             "^HSI",
     "KOSPI (South Korea)":               "^KS11",
     "KOSDAQ (South Korea)":              "^KQ11",
@@ -1210,20 +1187,14 @@ GLOBAL_INDEXES_MAP = {
     "All Ordinaries (Australia)":        "^AORD",
     "STI (Singapore)":                   "^STI",
     "KLCI (Malaysia)":                   "^KLSE",
-    "SET Composite (Thailand)":          "^SET",
     "Jakarta Composite (Indonesia)":     "^JKSE",
-    "PSEi (Philippines)":                "PSEi.PS",
     "NZX 50 (New Zealand)":              "^NZ50",
-    "VN-Index (Vietnam)":                "^VNINDEX",
-    "KSE 100 (Pakistan)":                "^KSE",
     # ── Middle East & Africa ───────────────────────────────────────────────────
     "TA-125 (Israel)":                   "^TA125.TA",
-    "Tadawul (Saudi Arabia)":            "^TASI.SR",
-    "DFM General (UAE)":                 "^DFMGI",
-    "QE Index (Qatar)":                  "^QSI",
-    "JSE All-Share (South Africa)":      "J203.JO",
-    "EGX 30 (Egypt)":                    "^CASE",
 }
+
+#: NSE funds and bond funds on the lists above: Yahoo's daily bars for these lose sessions (bars.with_hourly)
+_NSE_FUNDS = frozenset(ETF_LIST) | {t for t in GLOBAL_MACRO_MAP.values() if t.endswith('.NS')}
 
 # Asset Name Lookup for friendly display (Reverse map tickers to names)
 ASSET_NAME_LOOKUP = {v: k for k, v in {**COMMODITY_MAP, **CURRENCY_MAP, **CRYPTO_MAP, **GLOBAL_MACRO_MAP, **GLOBAL_INDEXES_MAP}.items()}
@@ -1579,6 +1550,19 @@ def _universe_symbols(universe, selected_index):
     return list(syms) if syms else None
 
 
+def _fund_hours(tickers: list) -> dict:
+    """Six months of hourly bars for NSE funds, whose daily bars Yahoo drops now and then (bars.with_hourly)."""
+    if not tickers:
+        return {}
+    try:
+        raw = yf.download(tickers, period="6mo", interval="1h", progress=False, auto_adjust=True, group_by="ticker", threads=True)
+        have = set(raw.columns.get_level_values(0))
+        return {t: raw.xs(t, level=0, axis=1) for t in tickers if t in have}
+    except Exception as e:                      # the daily bars still stand on their own
+        console.detail(f"Hourly bars for NSE funds failed: {type(e).__name__}: {e}")
+        return {}
+
+
 @st.cache_data(ttl=300, show_spinner=False)
 def fetch_batch_data(stock_list, end_date=None, days_back=300, include_live=True):
     if end_date is None:
@@ -1603,72 +1587,44 @@ def fetch_batch_data(stock_list, end_date=None, days_back=300, include_live=True
         if all_data.empty:
             return None, "No data returned"
             
-        _ohlc_cols = ['Open', 'High', 'Low', 'Close']
-
-        def _clean_ticker_df(tdf):
-            """Drop rows where all core OHLC columns are NaN; keep rows with partial data."""
-            core = [c for c in _ohlc_cols if c in tdf.columns]
-            if core:
-                tdf = tdf.dropna(subset=core, how='all')
-            return tdf
-
         if isinstance(all_data, pd.DataFrame) and isinstance(all_data.columns, pd.MultiIndex):
             data_dict = {}
             for ticker in stock_list:
                 try:
                     ticker_df = all_data.xs(ticker, level=0, axis=1)
                     if not ticker_df.empty and not ticker_df['Close'].isnull().all():
-                        data_dict[ticker] = _clean_ticker_df(ticker_df.copy())
+                        data_dict[ticker] = bars.plain_index(ticker_df.dropna(subset=['Close']))
                 except KeyError:
                     pass
         elif isinstance(all_data, dict):
-            data_dict = {t: _clean_ticker_df(df.copy()) for t, df in all_data.items()
+            data_dict = {t: bars.plain_index(df.dropna(subset=['Close'])) for t, df in all_data.items()
                          if not df.empty and not df['Close'].isnull().all()}
         else:
              return None, "Unexpected data structure"
 
         if include_live and end_date == _today_ist() and data_dict:
-            sample_df = list(data_dict.values())[0]
-            sample_df.index = pd.to_datetime(sample_df.index)
-            if sample_df.index.tz is not None:
-                sample_df.index = sample_df.index.tz_convert(None)
-
             _ist_today = _today_ist()
-            # NOTE: `sample_df` is only the first ticker — used as a cheap hint for
-            # whether a live append is worth attempting. The actual today-already-present
-            # check is done PER TICKER below, by calendar date, because (a) tickers can be
-            # heterogeneous (some already have today's bar, some not) and (b) yfinance live
-            # 1d bars are stamped with an intraday time while historical daily bars are
-            # stamped 00:00:00 — an exact-timestamp .difference() would therefore append a
-            # SECOND "today" row next to the 00:00 one, double-counting today and shifting
-            # every rolling window (including the oscillator) by a bar.
-            _hint_has_today = any(idx.date() == _ist_today for idx in sample_df.index)
+            # Asked for when any name lacks today's bar, and added only where a name lacks it, by calendar date: live
+            # bars carry a time and daily ones do not, so matching the timestamps would add a second "today".
+            _hint_has_today = all(f.index[-1].date() >= _ist_today for f in data_dict.values() if len(f))
             if not _hint_has_today:
                 try:
                     live_data = yf.download(list(data_dict.keys()), period="1d", progress=False, auto_adjust=True, group_by='ticker')
                     if not live_data.empty:
                         for ticker in data_dict.keys():
                             try:
-                                live_ticker = live_data.xs(ticker, level=0, axis=1)
-                                if not live_ticker.empty and not live_ticker['Close'].isnull().all():
-                                    hist_df = data_dict[ticker]
-                                    hist_df.index = pd.to_datetime(hist_df.index)
-                                    if hist_df.index.tz is not None: hist_df.index = hist_df.index.tz_convert(None)
-                                    live_ticker.index = pd.to_datetime(live_ticker.index)
-                                    if live_ticker.index.tz is not None: live_ticker.index = live_ticker.index.tz_convert(None)
-                                    # Normalize the live bar to midnight and keep only calendar
-                                    # dates not already present in history — date-based, so an
-                                    # intraday-stamped live bar can't duplicate a 00:00 daily bar.
-                                    live_norm = live_ticker.copy()
-                                    live_norm.index = live_norm.index.normalize()
-                                    hist_dates = set(hist_df.index.normalize())
-                                    keep = live_norm[~live_norm.index.isin(hist_dates)]
-                                    if len(keep) > 0:
-                                        data_dict[ticker] = pd.concat([hist_df, keep]).sort_index()
+                                live = bars.plain_index(live_data.xs(ticker, level=0, axis=1).dropna(subset=['Close']))
+                                hist = data_dict[ticker]
+                                live = live[live.index > hist.index[-1]] if len(hist) else live
+                                if len(live):
+                                    data_dict[ticker] = pd.concat([hist, live])
                             except KeyError:
                                 pass
                 except Exception as e:
                     console.detail(f"Live-data append failed: {type(e).__name__}: {e}")
+        hourly = _fund_hours([t for t in data_dict if t in _NSE_FUNDS])
+        data_dict = {t: bars.clean(f, nse_share=bars.is_nse(t) and t not in _NSE_FUNDS, hourly=hourly.get(t))
+                     for t, f in data_dict.items()}
         return data_dict, f"✓ Downloaded {len(data_dict)} tickers"
     except Exception as e:
         return None, f"Download error: {e}"
@@ -1748,7 +1704,7 @@ def to_excel(df):
         # that is descriptive context — the distinction matters more than the ordering.
         legend = [
             ("— THE SIGNALS (P · pull-back ▲, L · lagging ▼) —", ""),
-            ("turn_buy / turn_sell", "Set P's ▲ / set L's ▼ on this bar. P · PULL-BACK — the trend tape at 1 or more while the surprise column crosses below zero: a strong stock on a short dip. NSE top 500, daily: +0.80% (2007-16) and +0.36% (2017-26) over the equal-weight market in the 10-session hold, +1.52% and +0.83% in 21; about half its signals beat the market. L · LAGGING — the column flips down below the midline, risk calm and not rising, the ladder and the trend down: −0.39% / −0.24% in 10 sessions and −0.95% / −0.64% in 21 against the market, the names roughly holding their price - lagging, not falling."),
+            ("turn_buy / turn_sell", "Set P's ▲ / set L's ▼ on this bar. P · PULL-BACK — the trend tape at 1 or more while the surprise column crosses below zero: a strong stock on a short dip. NSE top 500, daily: +0.77% (2007-16) and +0.40% (2017-26) over the equal-weight market in the 10-session hold, +1.49% and +0.88% in 21; about half its signals beat the market. L · LAGGING — the column flips down below the midline, risk calm and not rising, the ladder and the trend down: −0.42% / −0.25% in 10 sessions and −0.99% / −0.65% in 21 against the market, the names roughly holding their price - lagging, not falling."),
             ("P_Buy / L_Sell", "Set P's ▲ and set L's ▼ on this bar (P never fires ▼, L never ▲)."),
             ("PRG_Buy_Sets / PRG_Sell_Sets / Signal_Kind", "The set that fired: P or L."),
             ("PRG_Ready", "+1 when set P is armed (trend tape ≥ 1, the column at or above zero); −1 when set L is armed."),
@@ -1859,14 +1815,14 @@ _ENGINES = (
     ("P ▲ · Pull-back", "a strong stock on a short dip",
      "The trend tape — the 3-, 6- and 12-month move in units of the name's own risk — is at 1 or more, "
      "and the surprise column crosses below zero: a strong stock on a short dip.",
-     (("10-session hold", "+0.80% / +0.36% vs market"),
-      ("21 sessions", "+1.52% / +0.83% · 2007–16 / 2017–26"),
+     (("10-session hold", "+0.77% / +0.40% vs market"),
+      ("21 sessions", "+1.49% / +0.88% · 2007–16 / 2017–26"),
       ("Read as", "context · about half beat the market"))),
     ("L ▼ · Lagging", "behind its peers",
      "The surprise column flips down below the midline while risk is calm and not rising and the "
      "stretch ladder and the trend both point down.",
-     (("10-session hold", "−0.39% / −0.24% vs market"),
-      ("21 sessions", "−0.95% / −0.64% · 2007–16 / 2017–26"),
+     (("10-session hold", "−0.42% / −0.25% vs market"),
+      ("21 sessions", "−0.99% / −0.65% · 2007–16 / 2017–26"),
       ("Read as", "lagging peers, not falling"))),
     ("Edge Study", "tested on your universe",
      "Every run re-tests both sets on the universe on screen over about fifteen years, against the "
@@ -1951,7 +1907,7 @@ def render_sidebar() -> SidebarState:
             else:
                 selected_index = {"Global Indexes": "Global Benchmark Indexes", "ETF Index": "NSE ETF Universe",
                                   "Commodities": "Global Commodities", "Currency": "Major FX Pairs",
-                                  "Crypto": "Digital Assets (Top 20)", "Global Macro": "Global Macro Bonds"}.get(universe)
+                                  "Crypto": "Digital Assets", "Global Macro": "Global Macro Bonds"}.get(universe)
             st.markdown('<div class="sidebar-title">Date</div>', unsafe_allow_html=True)
             analysis_date = st.date_input("Date", _today_ist(), max_value=_today_ist(), key="sb_analysis_date",
                                           label_visibility="collapsed")
@@ -1966,6 +1922,28 @@ def render_sidebar() -> SidebarState:
 # ══════════════════════════════════════════════════════════════════════════════
 # MAIN SCREENER FUNCTION
 # ══════════════════════════════════════════════════════════════════════════════
+
+def _still_forming(universe, bar_date) -> bool:
+    """Is the bar on screen one its market has not closed yet? Its events can still come and go before the close."""
+    now = datetime.datetime.now(_IST)
+    if bar_date is None or bar_date < now.date() - datetime.timedelta(days=1):
+        return False
+    if universe in ("India Indexes", "ETF Index"):
+        return bar_date == now.date() and now.time() < datetime.time(15, 45)
+    # elsewhere the day ends in New York, or at midnight UTC for coins: 02:30 and 05:30 IST the next morning
+    end = datetime.time(5, 30) if universe == "Crypto" else datetime.time(2, 45)
+    return bar_date >= now.date() or now.time() < end
+
+
+def _fix_text(fixes: list, most: int = 6) -> str:
+    """'VEDL 30 Apr 2026 (a −65% step read as flat); 25 funds 18 Dec 2026 (built from hourly prices)'"""
+    by: dict = {}
+    for sym, d, what in fixes:
+        by.setdefault((d, what), []).append(sym)
+    out = [f"{', '.join(v) if len(v) <= 3 else f'{len(v)} names'} {d:%d %b %Y} ({what})"
+           for (d, what), v in sorted(by.items(), key=lambda x: x[0][0], reverse=True)]
+    return re.sub(r"-(?=\d)", "−", "; ".join(out[:most]) + (f"; and {len(out) - most} more" if len(out) > most else ""))
+
 
 def run_screener_analysis(universe, selected_index, analysis_date, show_progress=True, external_progress_slot=None,
                           progress_offset=0, progress_scale=100, sid=None, study=None):
@@ -2020,7 +1998,7 @@ def run_screener_analysis(universe, selected_index, analysis_date, show_progress
     console.section(f"Signal analysis — {len(data_dict)} instruments")
     console.text(f"  {'#':>2} {'instrument':<14} {'trend':>6}  {'state':<12}")
 
-    results, failed, warming, bars = [], [], 0, []
+    results, failed, warming, seen, fixes = [], [], 0, [], []
     target_dt = pd.to_datetime(analysis_date)
     for i, (ticker, df) in enumerate(data_dict.items()):
         try:
@@ -2032,9 +2010,12 @@ def run_screener_analysis(universe, selected_index, analysis_date, show_progress
             df = eng.add_features(df, sid)
             # The bar on or before the analysis date (a holiday snaps back to the last session).
             pos = df.index.get_indexer([target_dt], method="pad")[0]
-            if pos < 5:
+            if pos < sid.min_bars - 1:                   # on a past date: the history up to that date counts, not to now
+                warming += 1
                 continue
-            bars.append(df.index[pos].date())
+            fixes += [(ticker.replace(".NS", ""), d, what) for d, what in data_dict[ticker].attrs.get("fixed", [])
+                      if df.index[max(pos - 252, 0)] <= d <= df.index[pos]]
+            seen.append(df.index[pos].date())
             last = df.iloc[pos]
             prev = df["Close"].iloc[pos - 1]
             pct_change = float((last["Close"] - prev) / prev * 100) if prev > 0 else 0.0
@@ -2053,6 +2034,7 @@ def run_screener_analysis(universe, selected_index, analysis_date, show_progress
                 "Price": round(float(last["Close"]), 2), "PctChange": round(pct_change, 2), "RetVol20": retvol20,
             }
             row.update(eng.snapshot(df, pos, sid))
+            row["Bar_Date"] = df.index[pos].date()
             results.append(row)
             tt = last.get("LG_Trend")
             console.detail(f"{i + 1:>2} {ticker:<14} {float(tt) if pd.notna(tt) else float('nan'):+6.2f}  "
@@ -2060,6 +2042,11 @@ def run_screener_analysis(universe, selected_index, analysis_date, show_progress
         except Exception as e:
             console.failure(f"Analysis Failed: {ticker}", str(e))
             failed.append(ticker)
+    # the session most names were read on: a holiday or a morning before the open snaps back to the last one. A name whose
+    # own last bar is more than a week older is not trading (or Yahoo stopped serving it): its "today" would be weeks ago
+    bar_date = max(set(seen), key=seen.count) if seen else None
+    stale = [r["SimpleName"] for r in results if (bar_date - r["Bar_Date"]).days > 7]
+    results = [r for r in results if (bar_date - r["Bar_Date"]).days <= 7]
     console.end_phase("SIGNAL SCREEN")
     console.summary("Run summary", {
         "Universe": universe, "Universe Index": selected_index, "Total Symbols": len(stock_list),
@@ -2070,8 +2057,7 @@ def run_screener_analysis(universe, selected_index, analysis_date, show_progress
     st.session_state["screener_run_stats"] = {
         "total_in_universe": len(stock_list), "data_fetched": len(data_dict), "analyzed": len(results),
         "failed": len(failed), "warming_up": warming,
-        # the session most names were read on: a holiday or a morning before the open snaps back to the last one
-        "bar_date": max(set(bars), key=bars.count) if bars else None,
+        "bar_date": bar_date, "stale": stale, "fixes": fixes, "forming": _still_forming(universe, bar_date),
     }
     _p(100 if (external_progress_slot is None or progress_offset + progress_scale >= 100) else 95,
        "Analysis Complete", f"{len(results)} symbols")
@@ -2182,13 +2168,13 @@ def _dash_cell() -> str:
 #: What each set's triangle means — the tooltip an event cell carries for the set that fired it.
 _SET_TIPS = {
     ("P", 1): "P ▲ - a pull-back in a strong trend: the trend tape at 1 or more while the surprise column "
-              "crossed below zero. NSE top 500, daily, over the equal-weight market: +0.80% (2007-16) and "
-              "+0.36% (2017-26) in the 10-session hold, +1.52% and +0.83% in 21. About half its signals beat "
+              "crossed below zero. NSE top 500, daily, over the equal-weight market: +0.77% (2007-16) and "
+              "+0.40% (2017-26) in the 10-session hold, +1.49% and +0.88% in 21. About half its signals beat "
               "the market, and at 0.80% a round trip the 10-session edge does not cover the cost: "
               "context, not a trade.",
     ("L", -1): "L ▼ - lagging: the surprise column flipped negative below the midline, risk calm and not rising, "
-               "the ladder and the trend down. NSE top 500, against the market: −0.39% / −0.24% in 10 sessions, "
-               "−0.95% / −0.64% in 21 (2007-16 / 2017-26), but the names roughly held their price - lagging, "
+               "the ladder and the trend down. NSE top 500, against the market: −0.42% / −0.25% in 10 sessions, "
+               "−0.99% / −0.65% in 21 (2007-16 / 2017-26), but the names roughly held their price - lagging, "
                "not falling.",
 }
 
@@ -2676,9 +2662,9 @@ _SIGNAL_TYPE_REFERENCE = [
     ("P ▲ · Pull-back", "emerald",
      "Fires when the trend tape — the 3-, 6- and 12-month move in units of the name's own risk — is at 1 or "
      "more and the surprise column (the 10-bar move against its forecast) crosses below zero: a strong "
-     "stock on a short dip. On the NSE top 500, daily, it beat the equal-weight market by +0.80% (2007–16) "
-     "and +0.36% (2017–26) over the 10-session hold, t 4.6 and 2.7, and by +1.52% and +0.83% over 21 "
-     "sessions, t 5.1 and 3.4. One signal is close to a coin flip: about half beat the market, the median "
+     "stock on a short dip. On the NSE top 500, daily, it beat the equal-weight market by +0.77% (2007–16) "
+     "and +0.40% (2017–26) over the 10-session hold, t 4.4 and 3.1, and by +1.49% and +0.88% over 21 "
+     "sessions, t 5.0 and 3.7. One signal is close to a coin flip: about half beat the market, the median "
      "by −0.12%. At 0.80% a round trip (the Ranked Book's cost) the 10-session edge does not "
      "cover the cost, and the 21-session one about covers it: context, not a trade. Strong-trend names with "
      "top-fifth momentum did better, but as well on days with no P (studies/v26_pick) — that edge is the "
@@ -2686,8 +2672,8 @@ _SIGNAL_TYPE_REFERENCE = [
     ("L ▼ · Lagging", "rose",
      "Fires when the surprise column flips negative with the close below the midline, risk calm (the "
      "bottom third of its 500-bar range) and not rising, and the stretch ladder and the trend tape both "
-     "down. Same stocks: −0.39% (2007–16) and −0.24% (2017–26) against the market over 10 sessions, "
-     "t −2.7 and −1.8 (the later one is weak), and −0.95% and −0.64% over 21, t −3.9 and −3.3 — but the names roughly held their "
+     "down. Same stocks: −0.42% (2007–16) and −0.25% (2017–26) against the market over 10 sessions, "
+     "t −2.9 and −1.9 (the later one is weak), and −0.99% and −0.65% over 21, t −4.0 and −3.3 — but the names roughly held their "
      "price: a name lagging its peers, not one about to fall."),
     ("Edge Study · tested on your universe", "amber",
      "Every run tests both sets on the universe on screen: about 15 years of events, each measured "
@@ -3116,14 +3102,25 @@ def main():
         _notices.append({"kind": "warning", "title": "Run failed", "body": html.escape(str(st.session_state["run_error"]))})
     if _run_stats.get("warming_up"):
         _notices.append({"kind": "info", "title": "Warming up",
-                         "body": f"{_run_stats['warming_up']} symbol(s) skipped — fewer than {sid.min_bars} daily bars."})
+                         "body": f"{_run_stats['warming_up']} {'symbol' if _run_stats['warming_up'] == 1 else 'symbols'} "
+                                 f"skipped: fewer than {sid.min_bars} daily bars up to the date."})
     _missing = max(int(_run_stats.get("total_in_universe") or 0) - int(_run_stats.get("data_fetched") or 0), 0)
     if _missing or _run_stats.get("failed"):
-        _parts = ([f"no prices came back for {_missing} symbol(s)"] if _missing else []) + (
+        _parts = ([f"no prices came back for {_missing} {'symbol' if _missing == 1 else 'symbols'}"] if _missing else []) + (
             [f"{_run_stats['failed']} could not be analysed"] if _run_stats.get("failed") else [])
         _body = " and ".join(_parts)
         _notices.append({"kind": "warning", "title": "Incomplete run",
                          "body": f"{_body[0].upper()}{_body[1:]}; the screen shows the rest."})
+    if _run_stats.get("forming"):
+        _notices.append({"kind": "info", "title": "Session still open",
+                         "body": "The latest bar is not closed yet, so a signal on it can still appear or go before the close."})
+    if _run_stats.get("stale"):
+        _st = _run_stats["stale"]
+        _notices.append({"kind": "warning", "title": "No recent prices",
+                         "body": html.escape(f"{', '.join(_st[:6])}{' and others' if len(_st) > 6 else ''}: the last bar is over a "
+                                             "week older than the rest, so left out.")})
+    if _run_stats.get("fixes"):
+        _notices.append({"kind": "info", "title": "Prices put right", "body": html.escape(_fix_text(_run_stats["fixes"]))})
     if study is None:
         _notices.append({"kind": "info", "title": "Not yet tested",
                          "body": "The Edge Study has not measured this universe yet. Signals fire as usual."})

@@ -1,10 +1,12 @@
 """NSE's end-of-day equity file for one session: the ranked book's live data.
 
 The UDiFF CM bhavcopy (from 8 Jul 2024): every EQ-series company share's close (the series also lists exchange-traded
-funds, whose ISINs begin INF: they are not stocks and are dropped), the previous close NSE adjusts for splits,
-bonuses and rights on the ex-date, traded value, ISIN and name; and its open, high and low as ratios to the close
+funds, whose ISINs begin INF: they are not stocks and are dropped), the previous close, traded value, ISIN and name; and its open, high and low as ratios to the close
 (the trend tape's risk reads them: studies/v29_rank_trend). The same source and fields the study's archive used
 (studies/v15_ranks/fetch.py), so a day fetched here is a day the study would have read.
+
+NSE's previous close is the raw one, on a bonus or split day too. Those days' factors come from NSE's own daily list of
+corporate actions, the "bc" file of the same archive (studies/v35_splits), and the return is taken on the adjusted price.
 """
 from __future__ import annotations
 
@@ -20,6 +22,7 @@ import requests
 
 H = {"User-Agent": "sanket/10 (end-of-day research)"}
 URL = "https://nsearchives.nseindia.com/content/cm/BhavCopy_NSE_CM_0_0_0_{d:%Y%m%d}_F_0000.csv.zip"
+PR = "https://nsearchives.nseindia.com/archives/equities/bhavcopy/pr/PR{d:%d%m%y}.zip"
 JUMP = 0.40          # a daily move beyond this is a data error, as in the study
 RATIOS = ("openr", "highr", "lowr")
 
@@ -69,26 +72,50 @@ def ratios(o, h, lo, c) -> pd.DataFrame:
                          "lowr": (lo / c).where(ok & (lo <= c * 1.0001) & (lo > 0))})
 
 
+def _get(s: requests.Session, url: str) -> bytes | None:
+    """The zip at `url`; None if NSE has no such file. Raises Unanswered when NSE does not answer."""
+    for k in range(3):
+        try:
+            r = s.get(url, headers=H, timeout=30)
+            if r.status_code == 404:
+                return None
+            if r.status_code == 200 and r.content[:2] == b"PK":
+                return r.content
+        except requests.RequestException:
+            pass
+        time.sleep(2 ** k)
+    raise Unanswered(f"NSE did not answer for {url.rsplit('/', 1)[-1]}")
+
+
+def factors(d: date, s: requests.Session) -> pd.Series:
+    """symbol -> price factor of the bonuses and splits whose ex-date is `d`. Each evening's file lists the ex-dates ahead
+    too, so where the day's own is not out yet the latest of the four days before it answers."""
+    for back in range(5):
+        raw = _get(s, PR.format(d=d - timedelta(days=back)))
+        if raw is None:
+            continue
+        z = zipfile.ZipFile(io.BytesIO(raw))
+        f = next((n for n in z.namelist() if n.lower().startswith("bc") and n.lower().endswith(".csv")), None)
+        if f is None:
+            continue
+        x = pd.read_csv(z.open(f), dtype=str, encoding="latin1", skipinitialspace=True).rename(columns=lambda c: c.strip())
+        ex = x["EX_DT"].fillna("").str.strip()
+        ex = pd.to_datetime(ex, format="%Y-%m-%d", errors="coerce").fillna(pd.to_datetime(ex, format="%d/%m/%Y", errors="coerce"))
+        x = x[(ex.dt.date == d) & x["SERIES"].str.strip().isin(["EQ", "BE"])]
+        x = pd.DataFrame({"symbol": x["SYMBOL"].str.strip(), "what": x["PURPOSE"].fillna("").str.strip()}).drop_duplicates()
+        return x["what"].map(action_factor).astype(float).groupby(x["symbol"]).prod()
+    raise Unanswered(f"NSE has no list of corporate actions for {d:%d %b %Y}")
+
+
 def session(d: date, s: requests.Session | None = None) -> pd.DataFrame | None:
     """One session's rows (date, id, symbol, name, ret, value, close, openr, highr, lowr), None for a day with no
     session (NSE has no file for it). Every calendar day is worth asking about: NSE trades on some weekends (Muhurat, a
     Budget day, a drill), and the next session's previous close is that weekend's own. Raises Unanswered when NSE does
     not answer, so a failed download is never taken for a holiday."""
     s = s or requests.Session()
-    raw = None
-    for k in range(3):
-        try:
-            r = s.get(URL.format(d=d), headers=H, timeout=30)
-            if r.status_code == 404:
-                return None
-            if r.status_code == 200 and r.content[:2] == b"PK":
-                raw = r.content
-                break
-        except requests.RequestException:
-            pass
-        time.sleep(2 ** k)
+    raw = _get(s, URL.format(d=d))
     if raw is None:
-        raise Unanswered(f"NSE did not answer for {d:%d %b %Y}")
+        return None
     z = zipfile.ZipFile(io.BytesIO(raw))
     x = pd.read_csv(z.open(z.namelist()[0]), skipinitialspace=True)
     if (pd.to_datetime(x["TradDt"], errors="coerce").dt.date != d).any():
@@ -96,11 +123,12 @@ def session(d: date, s: requests.Session | None = None) -> pd.DataFrame | None:
     x = x[x["SctySrs"].astype(str).str.strip() == "EQ"]
     x = x[~x["ISIN"].astype(str).str.strip().str.startswith("INF")]        # funds: not stocks
     close, prev = pd.to_numeric(x["ClsPric"], errors="coerce"), pd.to_numeric(x["PrvsClsgPric"], errors="coerce")
-    ret = close / prev - 1.0
+    f = x["TckrSymb"].astype(str).str.strip().map(factors(d, s)).fillna(1.0)
+    ret = day_return(close, prev, f)
     isin = x["ISIN"].astype(str).str.strip()
     out = pd.DataFrame({"date": pd.Timestamp(d), "id": np.where(isin.str.startswith("INE"), isin, "SYM:" + x["TckrSymb"].astype(str)),
                         "symbol": x["TckrSymb"].astype(str).str.strip(), "name": x["FinInstrmNm"].astype(str).str.strip(),
-                        "ret": ret.where(ret.abs() <= JUMP), "value": pd.to_numeric(x["TtlTrfVal"], errors="coerce"), "close": close})
+                        "ret": ret, "value": pd.to_numeric(x["TtlTrfVal"], errors="coerce"), "close": close})
     out = pd.concat([out, ratios(x["OpnPric"], x["HghPric"], x["LwPric"], close).set_index(out.index)], axis=1)
     return out.drop_duplicates("id", keep="last").reset_index(drop=True)
 

@@ -24,8 +24,8 @@ import ui.components as ui
 from ui.theme import _zero_unsigned, apply_chart_theme, chart_color, chart_rgba
 
 MODE = "Ranked Book"
-CONFIRMED = dict(ann=0.067, t=3.08, sharpe=0.93, worst=-0.08, years="10 of 11")         # v15: the top fifth, on v34's corrected data
-BOOK20 = dict(ann=0.164, t=3.13, sharpe=1.11, worst=-0.36, worst_2008=-0.78, years="10 of 11", book=0.329, u500=0.141)  # v16, on v34's corrected data
+CONFIRMED = dict(ann=0.070, t=3.23, sharpe=0.97, worst=-0.09, years="9 of 11")         # v15: the top fifth, on v35's corrected data
+BOOK20 = dict(ann=0.163, t=3.18, sharpe=1.13, worst=-0.36, worst_2008=-0.79, years="10 of 11", book=0.334, u500=0.146)  # v16, on v35's corrected data
 PERIOD_LABEL = {"design": "Design · 2007–16", "confirmation": "Confirmation · 2017–26", "second look": "Second look · 2017–26",
                 "live": "Live · since publication"}
 
@@ -120,8 +120,10 @@ def _summary(g: pd.DataFrame) -> dict:
                 months=len(x), total=float(cum[-1] - 1))
 
 
-def _rebalance_hint(now: pd.Timestamp) -> str:
-    end = (now + pd.offsets.MonthEnd(0)).normalize()
+def _next_rebalance(sig: pd.Timestamp) -> str:
+    """The last weekday of the month after the one last ranked. Not counted from today or by adding a month to `sig`: when
+    a month's last session is before its last day (29 Jan 2027), both name the ranking that is already done."""
+    end = (sig.to_period("M") + 1).to_timestamp(how="end").normalize()
     while end.weekday() >= 5:
         end -= pd.Timedelta(days=1)
     return end.strftime("%d %b %Y")
@@ -216,7 +218,7 @@ def _book_tab(L, E, last, book, entered, left, names) -> None:
          dict(label="This month-end", value=f"{len(entered)} in · {len(left)} out", color_class="info",
               subtext="effective at the next session's close",
               tooltip="The month's last session has closed, so this month's top 100 is set.")),
-        dict(label="Next rebalance", value=_rebalance_hint(_now_ist() if entry is not None else sig + pd.offsets.MonthEnd(1)),
+        dict(label="Next rebalance", value=_next_rebalance(sig),
              subtext="ranked at the close of the month's last session; traded at the next close",
              tooltip="The book changes once a month. Mid-month moves change the Universe tab's ranks, not the book."),
         dict(label="Edge 2017–26", value=f"{_pct(CONFIRMED['ann'])} / yr", color_class="success",
@@ -366,7 +368,7 @@ def _record_tab(L: dict) -> None:
             "<b>It fades and it crashes.</b> 2024–26 was flat. On 2007–16 the rule lost about 29% to the universe in 2009, "
             "when the market rebounded from its crash and the previous year's losers led.<br><br>"
             "<b>Costs are stated.</b> 0.80% a round trip on about 3.5 replacements of the book a year; paying less keeps more "
-            "(gross +9.2% a year in 2017–26).<br><br>"
+            "(gross +9.8% a year in 2017–26).<br><br>"
             "<b>It is momentum,</b> the most documented effect in equities, measured here on every NSE stock since 2006 "
             "(delistings included), with its rules fixed before the test. studies/v15_ranks holds the protocol, the data "
             "and every number.", color="neutral")
@@ -427,7 +429,7 @@ def _shadow() -> None:
         ui.render_interpretation_card(
             "Why it is recorded",
             "<b>R3 was better, not proven.</b> On 2007–26 it beat the shipped ranking in every period and both books, but "
-            "on 2017–26 by +1.3% a year in the top 100 (t 1.81), short of the bar (t 2). studies/v29_rank_trend.<br><br>"
+            "on 2017–26 by +1.3% a year in the top 100 (t 1.92), short of the bar (t 2). studies/v29_rank_trend.<br><br>"
             "<b>Its rule is fixed, and so is the decision.</b> Every month from here is one it has never seen. At each "
             "February review, 2028 to 2032, R3 is promoted only if the 2017–26 months and the shadow's together give "
             "R3 − R0 a t of 2.5 (2.0 in 2032), and the shadow's own months are ahead in the top 100 and not behind in "
@@ -458,7 +460,7 @@ def _book20_tab(L: dict, E, last: dict, names: pd.Series) -> None:
              subtext=(f"at the next session's close · keep {len(t['keep'])}" if pending
                       else f"traded {t['entry']:%d %b %Y} · kept {len(t['keep'])}"),
              tooltip="Ranked at the close of the month's last session; traded at the close of the next one."),
-        dict(label="Next rebalance", value=_rebalance_hint(_now_ist() if not pending else last["sig"] + pd.offsets.MonthEnd(1)),
+        dict(label="Next rebalance", value=_next_rebalance(last["sig"]),
              subtext="about 4 sells and 4 buys a month on average", tooltip="The book changes once a month."),
         dict(label="Edge 2017–26", value=f"{_pct(BOOK20['ann'])} / yr", color_class="success",
              subtext=f"over the top 500 · t {BOOK20['t']:.2f} · {BOOK20['years']} years up",
@@ -485,16 +487,17 @@ def _book20_tab(L: dict, E, last: dict, names: pd.Series) -> None:
 
     ids = list(w.sort_values(ascending=False).index)
     r = rank_now.reindex(ids)
-    bought_ret = []
+    bought_ret, bought_on = [], []            # bought at the close of the session after the ranking
     for i in ids:
         sg = since.get(i)
         k = E.P.dates.searchsorted(sg) + 1 if sg is not None else None
         bought_ret.append(np.exp(E.C[E.latest, E.P.ids.get_loc(i)] - E.C[k, E.P.ids.get_loc(i)]) - 1
-                          if (k is not None and k <= E.latest and i in set(t["keep"])) else np.nan)
+                          if (k is not None and k <= E.latest) else np.nan)
+        bought_on.append(f"{E.P.dates[k]:%d %b %Y}" if k is not None and k <= E.latest else "next close")
     view = pd.DataFrame({
         "Symbol": [E.P.names.get(i, i) for i in ids], "Company": [str(names.get(i, "")).title()[:32] for i in ids],
         "Weight": [f"{100 * w[i]:.1f}%" for i in ids], "Rank": r["rank"].astype("Int64").to_numpy(),
-        "Bought": [f"{since[i]:%b %Y}" if i in set(t["keep"]) or not pending else "next close" for i in ids],
+        "Bought": bought_on,
         "Since bought": [_pct(x) for x in bought_ret],
         "Status": ["Sell" if i in set(t["sell"]) else "Buy" if i in set(t["buy"]) else "Keep" for i in ids] if pending else
                   ["New" if i in set(t["buy"]) else "Held" for i in ids],
@@ -533,8 +536,8 @@ def _book20_tab(L: dict, E, last: dict, names: pd.Series) -> None:
         "To start: buy the 20 holdings above in equal amounts.<br><br>"
         "<b>The rule, not a selection.</b> Holding the 20 it names and trading only what it says is what was tested. No stops, "
         "no mid-month trades, no leverage.<br><br>"
-        "<b>The risk.</b> Twenty momentum stocks swing hard: the book fell 36% at worst in 2017–26 and 78% in 2008. "
-        "Its lead is uneven: 2024 and 2025 were level with the market, and over 2007–16 it led by +5.1% a year, "
+        "<b>The risk.</b> Twenty momentum stocks swing hard: the book fell 36% at worst in 2017–26 and 79% in 2008. "
+        "Its lead is uneven: 2024 and 2025 were level with the market, and over 2007–16 it led by +5.6% a year, "
         "too little to tell from chance (t 0.8). Size it as a part of your equity, for years. Gains are short-term "
         "for tax; the record is before tax.", color="info")
 

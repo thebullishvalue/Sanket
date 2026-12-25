@@ -63,6 +63,16 @@ before the shadow's first month-end (31 Dec 2026) and before any live event's wi
   and GVT&D's L ▼ of 22 Dec, crowded out by funds before, come in. The tested means a review compares with become
   P +0.36% and L −0.24% (10 sessions). Nothing else changes, and no logged session is computed again after this.
 
+## Second amendment, 25 Dec 2026 (before any shadow month, and before any live outcome)
+
+NSE's previous close is not adjusted for bonuses and splits, as every study here had assumed (studies/v35_splits).
+Corrected the same day:
+
+* Part A pools v29's 119 months recomputed with those returns put right: R3 − R0 is +1.3% a year, t 1.92 (was t 1.81).
+  The bars, the review dates and R3's definition do not change.
+* Part B's three sessions were computed again: the same 23 events. The tested means a review compares with become
+  P +0.40% and L −0.25% (10 sessions).
+
 ## B. The live record of P ▲ and L ▼
 
 **What is logged.** From **22 Dec 2026**, the first session no study has read: every P ▲ and L ▼ that fires on an

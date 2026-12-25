@@ -36,9 +36,9 @@ LIVE_DAYS = 1665                            # the Signal Screen's depth: 1,300 c
 HS = (10, 21)                               # the screen's hold, and v27's second horizon
 SETS = {"P": "P_Buy", "L": "L_Sell"}
 REVIEW_YEARS = (2028, 2029, 2030, 2031, 2032)
-TESTED = {("P", 10): 0.0036, ("P", 21): 0.0083, ("L", 10): -0.0024, ("L", 21): -0.0064}   # v34 (v27 on corrected data), 2017-26: the record quoted
+TESTED = {("P", 10): 0.0040, ("P", 21): 0.0088, ("L", 10): -0.0025, ("L", 21): -0.0065}   # v35 (v27 on corrected data), 2017-26: the record quoted
 R3_BAR = {2028: 2.5, 2029: 2.5, 2030: 2.5, 2031: 2.5, 2032: 2.0}
-V29 = ROOT / "studies" / "v34_clean_data" / "out"      # v29's months on corrected data
+V29 = ROOT / "studies" / "v35_splits" / "out"      # v29's months on corrected data
 V29_CUT = pd.Timestamp("2016-12-31")        # v29's second look: books entered after this
 SET_NAMES = {"P": "P ▲", "L": "L ▼"}
 

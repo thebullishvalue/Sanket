@@ -20,6 +20,32 @@ Entries read `[version] · date — release title`.
   −6.9% and −4.9%. Behind the plain U500 at every hold. Its Pragyam edge comes from buying only on breadth washouts,
   which Sanket's monthly book does not do. Nothing changes. `studies/v32_trend_reversal/`.
 
+## [v12.4.0] · 2026-12-25 — bonuses and splits counted, and Yahoo's faults caught
+A second audit, this time from using the app and checking its prices against NSE.
+
+### The Ranked Book
+- **A bonus or split is no longer a loss.** NSE's "previous close" is not adjusted for them (1,164 of 1,164 such days since
+  2006). TRENT's 1:2 bonus on 4 Jun 2026 was read as −33% on a flat day, and larger splits lost the day altogether. The
+  factor now comes from NSE's own daily list of corporate actions (`nse_eq.factors`), every night and in the app.
+- **What was stored is put right**: 330 days of 288 stocks (`data/ranks/adjusted.parquet`, `scripts/fix_store_v12_4.py`; the
+  stored sessions themselves are unchanged). TDPOWERSYS is held where RATNAVEER was; TRENT ranks 196th, not 297th.
+- **The studies were run again** (`studies/v35_splits`, its protocol written first). The 20-name book: +16.3% a year over the
+  equal-weight 500 in 2017–26, t 3.18 (was +16.4%, 3.13). The top 100: +7.0%, t 3.23. P +0.40% / +0.88% and L −0.25% /
+  −0.65% over 10 / 21 sessions. No verdict changes, and every figure in the app and docs is the new one.
+- The live record's three sessions were computed again before any had an outcome: the same 23 events.
+- **Next rebalance** could show the rebalance just done when a month's last session was not its last day (29 Jan 2027).
+- **Holdings** give the day each name was bought, not the month it was ranked, and names bought this month show their return.
+
+### The Signal Screen
+- **Yahoo's faults are caught before anything is read** (`bars.py`), and the screen says which prices it put right: days
+  without a close (blank prices on every index on 25 Dec), misprints, sessions missing from NSE funds (18 and 21 Dec, filled
+  from hourly prices) and steps of over 40% in an NSE share, such as VEDL's demerger (−65%), read as flat, as P and L were tested.
+- **Names whose prices stopped are left out**, and named, instead of shown as today's.
+- **"Session still open"** says when the latest bar has not closed, so a signal on it can still go.
+- **The lists were cleaned**: tickers Yahoo no longer serves (17 of 56 on Global, 7 of 30 on Benchmark, more on others) were
+  replaced or dropped.
+- A large universe without enough events now reads "Too little data to confirm here", not "Too few names".
+
 ## [v12.3.0] · 2026-12-25 — the audit's faults, put right
 The whole system was audited on 25 Dec 2026. These are its findings for Sanket, fixed.
 

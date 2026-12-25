@@ -31,12 +31,12 @@ yfinance daily OHLC ────► │ ledger.py: risk σ · trend tape T · le
   than 100 or no longer in the universe, buy the best-ranked names not held with the proceeds, equal
   split, and leave the rest alone. Trades at the next session's close. The live state is the study's
   state rolled forward month by month (`data/ranks/book20_state.parquet`).
-- **Evidence**: chosen on 2007–16 among twelve variants; on 2017–26 +16.4% a year over the equal-weight
-  500 after 0.80% round-trip costs, t = 3.13 (`studies/v34_clean_data`), positive in both halves;
-  worst fall 36% (78% in 2008). On 2007–16 +5.1%, t 0.8. v16's own size rule would now pick 30 names, sold at 60
-  (+10.2% a year, t 2.20 on 2017–26: it also passes).
+- **Evidence**: chosen on 2007–16 among twelve variants; on 2017–26 +16.3% a year over the equal-weight
+  500 after 0.80% round-trip costs, t = 3.18 (`studies/v35_splits`), positive in both halves;
+  worst fall 36% (79% in 2008). On 2007–16 +5.6%, t 0.8. v16's own size rule would now pick 30 names, sold at 60
+  (+11.1% a year, t 2.46 on 2017–26: it also passes).
 - **Data**: NSE's own end-of-day files (cm bhavcopy, UDiFF), keyed by ISIN, survivorship-free. The app
-  ships about 4.6 years of sessions (close, return, traded value, and open/high/low as basis points from
+  ships about 4.4 years of sessions (close, return, traded value, and open/high/low as basis points from
   the close) in an append-only store (`ranks_store`, `data/ranks/sessions/`): one file per session, written
   once and never changed, with small ledgers for names, recorded splits and months that left the window.
   `scripts/refresh_ranks.py` adds sessions nightly and `ranks.live()` fetches any published since. A night
@@ -93,8 +93,8 @@ On the NSE's 500 most liquid stocks, daily, against the equal-weight market (`st
 
 | Set | 10 sessions (the hold), 2007–16 · 2017–26 | 21 sessions, 2007–16 · 2017–26 | Raw 21, 2017–26 | Read as |
 |---|---|---|---|---|
-| P ▲ | +0.80% (t 4.6) · +0.36% (t 2.7) | +1.52% (t 5.1) · +0.83% (t 3.4) | +1.9% | a strong stock on a short dip; about half beat the market |
-| L ▼ | −0.39% (t −2.7) · −0.24% (t −1.8) | −0.95% (t −3.9) · −0.64% (t −3.3) | +0.2% | lagging its peers, not falling |
+| P ▲ | +0.77% (t 4.4) · +0.40% (t 3.1) | +1.49% (t 5.0) · +0.88% (t 3.7) | +1.9% | a strong stock on a short dip; about half beat the market |
+| L ▼ | −0.42% (t −2.9) · −0.25% (t −1.9) | −0.99% (t −4.0) · −0.65% (t −3.3) | +0.2% | lagging its peers, not falling |
 
 At 0.80% a round trip (the Ranked Book's cost), P's 10-session edge does not cover the cost and its
 21-session edge about covers it. v26 (`studies/v26_pick`) found that P names with a strong trend and top-fifth
@@ -158,6 +158,6 @@ indicator.
 - **Measured on NSE daily stocks only.** On other markets the Edge Study is the only evidence.
 - **The ledger needs history.** About 1,150 daily bars are fetched, so L can fire on roughly the last
   year and a half.
-- **The book is concentrated.** Twenty momentum stocks fell 78% in 2008 and 36% in 2017–26, and were
+- **The book is concentrated.** Twenty momentum stocks fell 79% in 2008 and 36% in 2017–26, and were
   level with the market in 2024 and 2025.
 - **One split, not a walk-forward**, for every claim above; large universes are sampled for the study.

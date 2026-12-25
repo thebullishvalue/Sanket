@@ -1,7 +1,7 @@
 # v27: the Signal Screen's P and L records, re-measured
 
 > **Corrected in v12.3.0.** Funds were ranked as stocks here, and NSE's weekend sessions were missing. The same code on
-> corrected data is in [`v34_clean_data`](../v34_clean_data/README.md); its figures are the ones the app quotes.
+> corrected data is in [`v35_splits`](../v35_splits/README.md), after [`v34_clean_data`](../v34_clean_data/README.md); its figures are the ones the app quotes.
 
 The Signal Screen quoted v23's figures for its two sets (`engine.SET_RECORD`). v23 measured them with the Indicator
 terminal's port of the engine, on v15's panel, where a stock that split got a new ISIN and restarted with no history.

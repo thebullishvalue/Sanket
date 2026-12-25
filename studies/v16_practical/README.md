@@ -1,7 +1,7 @@
 # v16: a book a person can run - 20 names, about 4 trades a month
 
 > **Corrected in v12.3.0.** Funds were ranked as stocks here, and NSE's weekend sessions were missing. The same code on
-> corrected data is in [`v34_clean_data`](../v34_clean_data/README.md); its figures are the ones the app quotes.
+> corrected data is in [`v35_splits`](../v35_splits/README.md), after [`v34_clean_data`](../v34_clean_data/README.md); its figures are the ones the app quotes.
 
 > **Re-run with split stocks joined (Dec 2026, Sanket v12.0.11).** v15's panel keyed stocks by ISIN, and NSE issues a
 > new ISIN on a face-value split, so a stock that split restarted with no history and could not rank for a year. With

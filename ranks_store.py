@@ -19,6 +19,8 @@ only that session's own rows (about 50 KB) and the history grows with the data, 
       restored.parquet              rows that belong to stored sessions but were left out of them (v12.3.0: stocks whose
                                     ISIN, or listing, was too new to judge when the store began, reduced to a count);
                                     read in the place of the count
+      adjusted.parquet              date, id, ret: the day's return on a bonus or split day stored before v12.4.0, which
+                                    took NSE's raw previous close for an adjusted one; read in the place of the stored
       aliases/YYYY-MM-DD.parquet    later, first: a stock that moved to a new ISIN (ranks.join_splits), recorded the
                                     night it is found, so the two stay one stock after the old ISIN's rows leave
                                     (YYYY-MM-DD_2.parquet, ... for a second find on the same session)
@@ -98,6 +100,12 @@ def _read_sessions(root: Path) -> pd.DataFrame:
         x = pq.read_table(f, schema=SCHEMA).to_pandas(types_mapper={pa.int16(): pd.Int16Dtype()}.get)
         x = x[x["date"].isin(df["date"].unique())]               # a month that left the window takes its rows with it
         df = pd.concat([df, x], ignore_index=True).drop_duplicates(["date", "id"], keep="last")
+    f = root / "adjusted.parquet"
+    if f.exists():
+        x = pd.read_parquet(f).rename(columns={"ret": "adj"})
+        df = df.merge(x, on=["date", "id"], how="left")
+        df["ret"] = df["adj"].where(df["adj"].notna() & df["kept"].astype(bool), df["ret"]).astype("float32")
+        df = df.drop(columns="adj")
     return df
 
 

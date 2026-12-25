@@ -182,3 +182,11 @@ def test_a_restored_row_leaves_with_its_month_and_is_still_counted(root):
     p, _ = store.load(root)
     assert p["date"].min() > D[3] and "INE000R01011" not in set(p["id"])
     assert history(root).eq(before.reindex(history(root).index)).all()
+
+
+def test_a_corrected_bonus_day_is_read_in_place_of_the_stored_one():
+    import ranks as RK
+    panel, _ = store.load(RK.DATA)
+    j = panel[(panel["id"] == "INE849A01020")].set_index("date")["ret"]      # TRENT, 1:2 bonus on 4 Jun 2026
+    if pd.Timestamp("2026-06-04") in j.index:
+        assert abs(float(j[pd.Timestamp("2026-06-04")])) < 0.01              # stored as -33%

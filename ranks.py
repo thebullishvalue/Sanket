@@ -10,8 +10,8 @@ of two cross-sectional ranks:
 
 The book is the top fifth (about 100 names), equal-weight, bought at the close of the first session of the next
 month and held to the close of the first session of the month after. Tested on 2007-2016 (design) and confirmed on
-2017-2026 (sealed until then): +6.7% a year over the equal-weight U500 after 0.80% round-trip costs, t = 3.08 (on v34's
-corrected data: splits joined, funds out, weekend sessions in; +6.4%, t = 2.75 as first published).
+2017-2026 (sealed until then): +7.0% a year over the equal-weight U500 after 0.80% round-trip costs, t = 3.23 (on v35's
+corrected data: splits joined and in the returns, funds out, weekend sessions in; +6.4%, t = 2.75 as first published).
 
 This module is the research's arithmetic (studies/v15_ranks/research.py), restated for a panel that starts later
 than 2006: `nh0` carries each stock's count of returns before the panel's first session, so "252 sessions of
@@ -262,9 +262,8 @@ def split_aliases(spans: pd.DataFrame, dates: pd.DatetimeIndex) -> dict:
 
 def join_splits(panel: pd.DataFrame, base: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
     """Fold each later ISIN of a split stock into its first (split_aliases): its rows take the first id, its count of
-    earlier returns is added to the first's, and the first takes its symbol and name (the latest). On the new ISIN's first
-    session NSE's previous close is the old, unadjusted price, so that one return reads as a move beyond nse_eq.JUMP (±40%) and is
-    already dropped (a flat day); every other return is the stock's own.
+    earlier returns is added to the first's, and the first takes its symbol and name (the latest). The return
+    on the new ISIN's first session is taken on NSE's split factor like any other (nse_eq.day_return).
     Returns (panel, base, {later id: first id})."""
     if not len(panel):
         return panel, base, {}
@@ -444,7 +443,7 @@ def my_trades(E: "Engine", rank_df: pd.DataFrame, symbols: "list[str]", n: int =
 
 # ── the R3 shadow (studies/v29_rank_trend): momentum and the trend tape, recorded beside the book from Jan 2027 ─────────
 # v29 tested ranking on momentum 6-1, residual momentum and Sanket's trend tape, a third each (R3). It was better in
-# every period, but not by enough to pass (2017-26: +1.3% a year over the shipped ranking, t 1.81 on v34's data). Its rule was fixed
+# every period, but not by enough to pass (2017-26: +1.3% a year over the shipped ranking, t 1.92 on v35's data). Its rule was fixed
 # on 21 Dec 2026, so every month from the Dec 2026 month-end on is out of sample for it. The nightly refresh records
 # both rankings' books here; nothing in the book the app offers changes.
 SHADOW_FROM = pd.Timestamp("2026-12-31")   # R3's first month-end out of sample (traded 1 Jan 2027)

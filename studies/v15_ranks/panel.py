@@ -3,7 +3,7 @@
     SANKET_STORE=<dir> python3 studies/v15_ranks/panel.py
 
 Reads $SANKET_STORE/eq/*.parquet (fetch.py), writes $SANKET_STORE/panel_*.parquet (date x id, float32):
-    ret    close / prev_close - 1 (NSE adjusts prev_close for splits, bonuses and rights); beyond +-40% dropped
+    ret    close / prev_close - 1 (prev_close is raw, not adjusted for bonuses and splits: corrected in v35_splits); beyond +-40% dropped
     value  traded value, rupees
     close  the session's close (for the price floor)
     deliv  delivery %

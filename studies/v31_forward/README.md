@@ -17,7 +17,7 @@ keeps the record.
   that depth: 385 sessions from NSE's archive, every stock's count of history checked against the store
   before anything was written. The book was unchanged by it (holdings, weights, trades, ranking, records).
 
-**Corrected on 25 Dec 2026** (PROTOCOL.md, Amendment): R3 − R0 pooled is +1.3% a year, t 1.81; the live log holds
+**Corrected on 25 Dec 2026** (PROTOCOL.md, Amendment): R3 − R0 pooled is +1.3% a year, t 1.92; the live log holds
 22-24 Dec, 23 events. As first written:
 
 Where things stood on 24 Dec 2026: R3 − R0 pooled over v29's 119 months, +0.8% a year, t 1.25, no shadow

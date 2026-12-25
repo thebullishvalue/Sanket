@@ -28,14 +28,14 @@ months. To start, buy the 20 holdings shown in equal amounts.
 | **Universe · 500** | Every name in the NSE top 500 with its rank, whether it is in the top 100, and whether it is in the book; searchable |
 | **Record** | Either book, every month since 2007: design (2007–16), second look (2017–26), live; and the R3 shadow |
 
-**The record.** Chosen on 2007–16, then +16.4% a year over the equal-weight 500 on 2017–26 after
-0.80% round-trip costs (t = 3.1), 10 of 11 years ahead. The lead is uneven: 2024 and 2025 were level with the market,
-and 2007–16 led by +5.1% a year, too little to tell from chance (t 0.8). The book's worst fall was 36% in 2017–26 and
-78% in 2008. Size it as a part of your equity,
+**The record.** Chosen on 2007–16, then +16.3% a year over the equal-weight 500 on 2017–26 after
+0.80% round-trip costs (t = 3.2), 10 of 11 years ahead. The lead is uneven: 2024 and 2025 were level with the market,
+and 2007–16 led by +5.6% a year, too little to tell from chance (t 0.8). The book's worst fall was 36% in 2017–26 and
+79% in 2008. Size it as a part of your equity,
 for years. No stops: v18 tested 76 exit rules and none improved it.
 
 **The R3 shadow.** v29 tested ranking on momentum and Sanket's trend tape together (R3): better in every
-period, but not by enough to pass (+1.3% a year in the top 100 on 2017–26, t 1.81). Its rule is fixed, so
+period, but not by enough to pass (+1.3% a year in the top 100 on 2017–26, t 1.92). Its rule is fixed, so
 from the Dec 2026 month-end the nightly refresh records R3's books beside the shipped ones (Record ·
 Shadow · R3). The book you trade does not change. Whether it should is decided by a rule written down in
 advance (studies/v31_forward): at the first NSE session of each February from 2028 to 2032, R3 switches in
@@ -55,8 +55,11 @@ Pragyam's engine, and two events are read from it.
 
 | Set | Fires on one closed bar when… | vs the market, NSE top 500, 2007–16 · 2017–26 |
 |:---|:---|:---|
-| **P ▲ · pull-back** | the trend tape is at 1 or more, and the surprise column crosses below zero | +0.80% · +0.36% over the 10-session hold; +1.52% · +0.83% over 21 |
-| **L ▼ · lagging** | the column flips below zero with the close below the midline, risk calm and not rising, the stretch ladder and the trend tape down | −0.39% · −0.24% over 10; −0.95% · −0.64% over 21 — the names roughly held their price |
+| **P ▲ · pull-back** | the trend tape is at 1 or more, and the surprise column crosses below zero | +0.77% · +0.40% over the 10-session hold; +1.49% · +0.88% over 21 |
+| **L ▼ · lagging** | the column flips below zero with the close below the midline, risk calm and not rising, the stretch ladder and the trend tape down | −0.42% · −0.25% over 10; −0.99% · −0.65% over 21 — the names roughly held their price |
+
+**Notices.** *Prices put right* names any bar Yahoo had wrong and what was done; *No recent prices* names what was left
+out because its prices stopped; *Session still open* means a signal on the latest bar can still appear or go.
 
 **Read P as context, not a trade**: about half its signals beat the market (the median by −0.12%), and at
 0.80% a round trip its 10-session edge does not cover the cost. Strong-trend names with top-fifth

@@ -18,13 +18,13 @@ THE TWO SETS (ledger.py has the exact rules)
 ────────────
     P · PULL-BACK  ▲ the trend tape at 1 or more while the surprise column crosses below zero:
                    a strong stock on a short dip. NSE top 500, daily, over the equal-weight
-                   market, 2007-16 / 2017-26: +0.80% / +0.36% over the 10-session hold (t 4.6 / 2.7),
-                   +1.52% / +0.83% over 21 (t 5.1 / 3.4). About half its signals beat the market,
+                   market, 2007-16 / 2017-26: +0.77% / +0.40% over the 10-session hold (t 4.4 / 3.1),
+                   +1.49% / +0.88% over 21 (t 5.0 / 3.7). About half its signals beat the market,
                    and at 0.80% a round trip the 10-session edge does not cover the cost
-                   (studies/v20_bottoms, v23_signals, v26_pick; records from v27_set_records, on v34's corrected data).
+                   (studies/v20_bottoms, v23_signals, v26_pick; records from v27_set_records, on v35's corrected data).
     L · LAGGING    ▼ the column flips down below the midline, risk calm and not rising, the
-                   ladder and the trend down. −0.39% / −0.24% over 10 sessions (t −2.7 / −1.8),
-                   −0.95% / −0.64% over 21 (t −3.9 / −3.3), but the names roughly held their
+                   ladder and the trend down. −0.42% / −0.25% over 10 sessions (t −2.9 / −1.9),
+                   −0.99% / −0.65% over 21 (t −4.0 / −3.3), but the names roughly held their
                    price: lagging, not falling.
     READY          a set's conditions in place but the trigger, the column at or above zero.
 
@@ -105,9 +105,9 @@ SET_CONDITIONS = {
 # What each set has measured, and where (studies/v27_set_records, v26_pick): the line a reader needs
 # beside it. Quoted at the screen's own 10-session hold first, then 21 sessions.
 SET_RECORD = {
-    "P": "NSE top 500, daily, over the market: +0.80% / +0.36% in the 10-session hold, +1.52% / +0.83% in 21 "
+    "P": "NSE top 500, daily, over the market: +0.77% / +0.40% in the 10-session hold, +1.49% / +0.88% in 21 "
          "(2007-16 / 2017-26) · about half its signals beat the market",
-    "L": "NSE top 500, daily, against the market: −0.39% / −0.24% in 10 sessions, −0.95% / −0.64% in 21 "
+    "L": "NSE top 500, daily, against the market: −0.42% / −0.25% in 10 sessions, −0.99% / −0.65% in 21 "
          "(2007-16 / 2017-26) - lagging, not falling",
 }
 
@@ -131,7 +131,7 @@ class EngineSettings:
     @property
     def study_sig(self) -> tuple:
         """The Edge Study's identity."""
-        return self.params_sig + (f"c{self.cost_bps:g}", "m2")       # m2: the 12.3.0 measurement (edge.py)
+        return self.params_sig + (f"c{self.cost_bps:g}", "m3")       # m3: v12.4.0, on cleaned bars (bars.py)
 
     @property
     def trigger_label(self) -> str:
