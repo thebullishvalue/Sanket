@@ -74,7 +74,7 @@ st.set_page_config(
     initial_sidebar_state="auto",
 )
 
-VERSION = "v12.6.0"
+VERSION = "v12.6.1"
 
 
 # Bumped whenever the engine's OUTPUT changes for inputs that are otherwise identical.
@@ -405,7 +405,7 @@ def _board_state(study) -> tuple:
     if best in ("GROSS ONLY", "DISCOVERY ONLY"):
         return (f"{best} · {' '.join(where)}", "warning")
     if best == "UNDERPOWERED":
-        return ("TOO LITTLE DATA TO CONFIRM HERE", "neutral")
+        return ("TOO LITTLE DATA HERE", "neutral")
     return ("NOT CONFIRMED HERE", "neutral")
 
 
@@ -537,9 +537,9 @@ def _render_edge_study_panel(sid: eng.EngineSettings, study) -> None:
                        "Hit %": 1, "n_eff": 0, "Resolves \u2265": 4},
         footer=_glossary({
             "Slice": "Each set on the one side it fires, measured on the same symbols and dates. P ▲: the "
-                     "trend tape at 1 or more, the column crossing below zero - a pull-back in a strong trend. "
+                     "trend tape at 1 or more, the column crossing below zero: a pull-back in a strong trend. "
                      "L ▼: the column flips down below the midline, risk calm and not rising, the ladder and "
-                     "the trend down - a name lagging its peers. Each set is judged on its own rows.",
+                     "the trend down: a name lagging its peers. Each set is judged on its own rows.",
             "Edge (vol)": "Average 10-bar return after an event minus the same-day average of the other names on "
                           "screen, in units of the instrument's volatility, before costs. This is the score every "
                           "verdict reads.",
@@ -1751,7 +1751,7 @@ def _glossary(defs: "dict[str, str]") -> str:
     """Render ``{column: explanation}`` as the panel-footer definition list."""
     if not defs:
         return ""
-    return ('<div class="panel-specs">' + "".join(
+    return ('<div class="panel-specs glossary">' + "".join(
         f'<div class="lookback-row"><span class="lbl">{html.escape(str(k))}</span>'
         f'<span class="val">{html.escape(str(v))}</span></div>'
         for k, v in defs.items()) + "</div>")
@@ -1805,7 +1805,7 @@ def render_footer():
     st.markdown(f"""
     <div class="app-footer">
         <div class="content">
-            © {ist.year} <strong>Sanket</strong> &nbsp;·&nbsp; @thebullishvalue &nbsp;·&nbsp; {VERSION} &nbsp;·&nbsp; {ist.strftime("%Y-%m-%d %H:%M:%S IST")}
+            © {ist.year} <strong>Sanket</strong>&nbsp;&nbsp;·&nbsp; @thebullishvalue&nbsp;&nbsp;·&nbsp; {VERSION}&nbsp;&nbsp;·&nbsp; {ist.strftime("%Y-%m-%d %H:%M:%S IST")}
         </div>
     </div>
     """, unsafe_allow_html=True)
@@ -2178,7 +2178,7 @@ _SET_TIPS = {
               "context, not a trade.",
     ("L", -1): "L ▼ - lagging: the surprise column flipped negative below the midline, risk calm and not rising, "
                "the ladder and the trend down. NSE top 500, against the market: −0.42% / −0.25% in 10 sessions, "
-               "−0.99% / −0.65% in 21 (2007-16 / 2017-26), but the names roughly held their price - lagging, "
+               "−0.99% / −0.65% in 21 (2007-16 / 2017-26), but the names roughly held their price: lagging, "
                "not falling.",
 }
 
@@ -2567,7 +2567,7 @@ def _build_watch_table_html(df: pd.DataFrame, side: str = 'buy', study=None) -> 
     buy = _is_buy_side(side)
     rows = []
     if df.empty:
-        rows.append(f'<tr><td class="empty" colspan="{_NCOLS}">— nothing on this side\'s watch —</td></tr>')
+        rows.append(f'<tr><td class="empty" colspan="{_NCOLS}">Nothing on this side\'s watch</td></tr>')
     for _, row in df.iterrows():
         symbol = html.escape(str(row.get('DisplayName', row.get('Symbol', ''))))
         price = float(row.get('Price', 0) or 0)

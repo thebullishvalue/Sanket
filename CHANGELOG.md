@@ -20,6 +20,21 @@ Entries read `[version] · date — release title`.
   −6.9% and −4.9%. Behind the plain U500 at every hold. Its Pragyam edge comes from buying only on breadth washouts,
   which Sanket's monthly book does not do. Nothing changes. `studies/v32_trend_reversal/`.
 
+## [v12.6.1] · 2026-12-27 — A second look
+### Changed
+- The glossary's terms and meanings stand in two clear columns, and an empty side of the watchlist says so.
+- The status in the header is short enough for the narrowest phone: "Too little data here".
+- **The family skill** has what this pass taught.
+
+### Fixed
+- **On a phone the rail closes when you press Run.** It stayed open over the page, so the result was hidden behind it.
+- Back leaves a page in one press. Each choice kept in the address had added a step.
+- **A figure is never cut in two.** On a 1280px laptop a long rupee amount dropped its last digit to a second line, and on
+  a phone its sign stood alone above it. The row now takes the size at which its longest figure fits.
+- A line never starts with a dot, and a plus or minus stays with its rupees.
+- Greek letters keep their case in headings: σ had become Σ, which means a sum.
+- A table one or two rows longer than its panel is shown whole, and an empty cell reads "—".
+
 ## [v12.6.0] · 2026-12-27 — Clear Sight
 ### Changed
 - **Easier to read, in both appearances.** Text stands at 7:1 or more against what it sits on (it was 4.5:1).

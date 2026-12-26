@@ -108,7 +108,7 @@ SET_RECORD = {
     "P": "NSE top 500, daily, over the market: +0.77% / +0.40% in the 10-session hold, +1.49% / +0.88% in 21 "
          "(2007-16 / 2017-26) · about half its signals beat the market",
     "L": "NSE top 500, daily, against the market: −0.42% / −0.25% in 10 sessions, −0.99% / −0.65% in 21 "
-         "(2007-16 / 2017-26) - lagging, not falling",
+         "(2007-16 / 2017-26) · lagging, not falling",
 }
 
 
@@ -358,7 +358,7 @@ def compute_ranking(df: pd.DataFrame, settings: EngineSettings | None = None, st
     rdy = _f("PRG_Ready", 0.0)
     reasons = []
     for i in range(len(df)):
-        t = f"trend tape {tr[i]:+.1f}" if np.isfinite(tr[i]) else "trend tape not read yet"
+        t = f"trend tape {tr[i] if abs(tr[i]) >= 0.05 else 0:{'+' if abs(tr[i]) >= 0.05 else ''}.1f}" if np.isfinite(tr[i]) else "trend tape not read yet"
         if tb[i]:
             reasons.append(f"▲ P · a pull-back in a strong trend: {t}, the column just crossed below zero")
         elif ts[i]:
