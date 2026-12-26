@@ -74,7 +74,7 @@ st.set_page_config(
     initial_sidebar_state="auto",
 )
 
-VERSION = "v12.5.2"
+VERSION = "v12.6.0"
 
 
 # Bumped whenever the engine's OUTPUT changes for inputs that are otherwise identical.
@@ -525,12 +525,13 @@ def _render_edge_study_panel(sid: eng.EngineSettings, study) -> None:
     ui.render_set_board(_set_board_cards(None, study, events=False))
     _basis = ("scored against the same-day average of the other names" if study.score_basis == "peer"
               else "scored against each name's own past (too few names for peers)")
-    ui.render_note(f"**{study.n_symbols_studied}** names, {study.start} to {study.end} · {_basis} · "
-                   f"**{study.part_ratio:.1f}** independent names per date · held out from {study.split_date}.")
+    _span = f"{pd.Timestamp(study.start):%d %b %Y} to {pd.Timestamp(study.end):%d %b %Y}"
+    ui.render_note(f"**{study.n_symbols_studied}** names, {_span} · {_basis} · "
+                   f"**{study.part_ratio:.1f}** independent names per date · held out from {pd.Timestamp(study.split_date):%d %b %Y}.")
 
     ui.render_table_panel(
         pd.DataFrame(rows), key="edge-results",
-        context=f"{study.n_symbols_studied} symbols · {study.start} to {study.end}",
+        context=f"{study.n_symbols_studied} symbols · {_span}",
         show_index=False, label_col="Slice", max_height=560,
         col_precision={"Edge (vol)": 4, "CI low": 4, "CI high": 4, "Drift-free": 4, "Net": 4,
                        "Hit %": 1, "n_eff": 0, "Resolves \u2265": 4},
