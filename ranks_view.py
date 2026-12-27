@@ -21,7 +21,7 @@ import streamlit as st
 import forward as FW
 import ranks as RK
 import ui.components as ui
-from ui.theme import _zero_unsigned, apply_chart_theme, chart_color, chart_rgba
+from ui.theme import _zero_unsigned, apply_chart_theme, chart_color, chart_rgba, one_stays
 
 MODE = "Ranked Book"
 CONFIRMED = dict(ann=0.070, t=3.23, sharpe=0.97, worst=-0.09, years="9 of 11")         # v15: the top fifth, on v35's corrected data
@@ -307,8 +307,9 @@ def _universe_tab(E, book, prov, names, in_book: set) -> None:
 
 
 def _record_tab(L: dict) -> None:
-    pick = st.segmented_control("Book", ["Book · 20", "Top 100", "Shadow · R3"], default="Book · 20", key="ranks_rec_pick",
-                                label_visibility="collapsed", on_change=_stay(3)) or "Book · 20"
+    pick = st.segmented_control("Book", ["Book · 20", "Top 100", "Shadow · R3"], key="ranks_rec_pick",
+                                label_visibility="collapsed",
+                                on_change=one_stays("ranks_rec_pick", "Book · 20", _stay(3))) or "Book · 20"
     if pick == "Book · 20" and L.get("book") is not None:
         _record20(L["book"]["record"])
         return

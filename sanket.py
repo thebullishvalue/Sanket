@@ -51,7 +51,7 @@ from nsepython import nse_get_advances_declines
 from logger import console, capture_library_output
 
 # UI — Obsidian Quant Terminal System
-from ui.theme import inject_css, keep_day, keep_pick, kept_appearance, progress_bar
+from ui.theme import inject_css, one_stays, keep_day, keep_pick, kept_appearance, progress_bar
 import ui.components as ui
 
 
@@ -74,7 +74,7 @@ st.set_page_config(
     initial_sidebar_state="auto",
 )
 
-VERSION = "v12.6.4"
+VERSION = "v12.7.0"
 
 
 # Bumped whenever the engine's OUTPUT changes for inputs that are otherwise identical.
@@ -856,7 +856,7 @@ def _render_appearance_control() -> None:
         st.markdown('<div class="sidebar-title">Appearance</div>', unsafe_allow_html=True)
         _mode = st.segmented_control(
             "Appearance", list(APPEARANCES), key="theme_mode",
-            default=theme_choice(), label_visibility="collapsed",
+            on_change=one_stays("theme_mode", theme_choice()), label_visibility="collapsed",
             help="Slate — dark, for working. Paper — light, for reading and print.",
         )
         # Mirror the widget into the DURABLE key, and rerun so the stylesheet at
