@@ -34,25 +34,31 @@ import streamlit as st
 import pandas as pd
 import yfinance as yf
 import datetime
+import time
 import numpy as np
 import requests
 import io
-import bars
-import engine as eng
-import edge
-import forward as FW
-import ledger as lg
-import ranks_view as RV
-import warnings
-import logging
-from dataclasses import dataclass
-from typing import Optional
-from nsepython import nse_get_advances_declines
-from logger import console, capture_library_output
+import boot
 
-# UI — Obsidian Quant Terminal System
-from ui.theme import inject_css, one_stays, keep_day, keep_pick, kept_appearance, progress_bar
-import ui.components as ui
+for attempt in boot.attempts():
+    with attempt:
+        import bars
+        import engine as eng
+        import edge
+        import forward as FW
+        import ledger as lg
+        import ranks_view as RV
+        import warnings
+        import logging
+        from dataclasses import dataclass
+        from typing import Optional
+        from nsepython import nse_get_advances_declines
+        from logger import console, capture_library_output
+
+        # UI — Obsidian Quant Terminal System
+        from ui import usage
+        from ui.theme import inject_css, one_stays, keep_day, keep_pick, kept_appearance, progress_bar
+        import ui.components as ui
 
 
 # Disable SSL warnings
@@ -74,7 +80,7 @@ st.set_page_config(
     initial_sidebar_state="auto",
 )
 
-VERSION = "v12.7.1"
+VERSION = "v12.8.0"
 
 
 # Bumped whenever the engine's OUTPUT changes for inputs that are otherwise identical.
@@ -98,6 +104,11 @@ ENGINE_SIG = "prg10"
 
 # IST timezone offset — used wherever "today" matters for data or display
 _IST = datetime.timezone(datetime.timedelta(hours=5, minutes=30))
+
+def _missed(what: str, e: Exception, instead: str = "the next source") -> None:
+    """A source that did not answer: which, why, and what the app uses in its place."""
+    console.event("source", "failed", what, why=f"{type(e).__name__}: {e}", instead=instead)
+
 
 def _today_ist() -> datetime.date:
     """Return the current calendar date in IST (UTC+5:30)."""
@@ -660,7 +671,7 @@ def _fetch_study_chunk(symbols: list, start, end, timeframe: str = "Daily"):
         raw = yf.download(symbols, start=start, end=end, progress=False,
                           auto_adjust=True, group_by="ticker", threads=True)
     except Exception as e:
-        console.detail(f"Edge study: chunk fetch failed ({type(e).__name__}: {e})")
+        _missed("edge study history", e, "the study without these names")
         return {}
     if raw is None or (hasattr(raw, "empty") and raw.empty):
         return {}
@@ -1235,7 +1246,7 @@ def get_fno_stock_list():
             if symbols_ns:
                 return symbols_ns, f"✓ Fetched {len(symbols_ns)} F&O securities (NseKit)"
     except Exception as e:
-        console.detail(f"F&O source 0 (NseKit) failed: {type(e).__name__}: {e}")
+        _missed("F&O list from NseKit", e)
 
     try:
         url = "https://www.nseindia.com/api/equity-stockIndices?index=SECURITIES%20IN%20F%26O"
@@ -1261,7 +1272,7 @@ def get_fno_stock_list():
                     symbols_ns = _dedupe_preserve_order([str(s) + ".NS" for s in symbols])
                     return symbols_ns, f"✓ Fetched {len(symbols_ns)} F&O securities"
     except Exception as e:
-        console.detail(f"F&O source 1 (NSE JSON) failed: {type(e).__name__}: {e}")
+        _missed("F&O list from NSE", e)
 
     try:
         # NOTE: nse_get_advances_declines() hits the SAME "SECURITIES IN F&O" endpoint
@@ -1284,7 +1295,7 @@ def get_fno_stock_list():
                 if symbols_ns:
                     return symbols_ns, f"✓ Fetched {len(symbols_ns)} F&O securities"
     except Exception as e:
-        console.detail(f"F&O source 2 (advances/declines) failed: {type(e).__name__}: {e}")
+        _missed("F&O list from NSE, second way", e, "the NIFTY 500 file")
 
     try:
         # Last-resort fallback. NOTE: NIFTY 500 is a DIFFERENT, ~2.5x larger universe
@@ -1305,7 +1316,7 @@ def get_fno_stock_list():
                 return symbols_ns, (f"⚠ F&O endpoint unavailable — using NIFTY 500 superset "
                                     f"({len(symbols_ns)} stocks, not pure F&O)")
     except Exception as e:
-        console.detail(f"F&O source 3 (NSE archive CSV) failed: {type(e).__name__}: {e}")
+        _missed("NIFTY 500 file", e, "no list")
 
     return None, "Failed to fetch F&O list from all sources"
 
@@ -1340,7 +1351,7 @@ def get_index_stock_list(index):
                     symbols_ns = [str(s) + ".NS" for s in symbols]
                     return symbols_ns, f"✓ Fetched {len(symbols_ns)} constituents (NSE API)"
     except Exception as e:
-        console.detail(f"Index source 1 (NSE JSON API) failed for '{index}': {type(e).__name__}: {e}")
+        _missed(f"{index} members from NSE", e, "NSE's archive")
 
     # --- Source 2: NSE archives CSV ---
     # NSE is migrating its archive host from archives.nseindia.com to the newer
@@ -1379,7 +1390,7 @@ def get_index_stock_list(index):
                     if symbols_ns:
                         return symbols_ns, f"✓ Fetched {len(symbols_ns)} constituents (NSE archive · {host})"
             except Exception as e:
-                console.detail(f"Index source 2 (NSE archive CSV · {host}) failed for '{index}': {type(e).__name__}: {e}")
+                _missed(f"{index} members from {host}", e)
 
     # --- Source 3: Wikipedia fallback ---
     wiki_result = _fetch_index_from_wikipedia(index)
@@ -1561,7 +1572,7 @@ def _fund_hours(tickers: list) -> dict:
         have = set(raw.columns.get_level_values(0))
         return {t: raw.xs(t, level=0, axis=1) for t in tickers if t in have}
     except Exception as e:                      # the daily bars still stand on their own
-        console.detail(f"Hourly bars for NSE funds failed: {type(e).__name__}: {e}")
+        _missed("hourly bars for NSE funds", e, "the daily bars alone")
         return {}
 
 
@@ -1623,7 +1634,7 @@ def fetch_batch_data(stock_list, end_date=None, days_back=300, include_live=True
                             except KeyError:
                                 pass
                 except Exception as e:
-                    console.detail(f"Live-data append failed: {type(e).__name__}: {e}")
+                    _missed("today's bar", e, "bars to the last close")
         hourly = _fund_hours([t for t in data_dict if t in _NSE_FUNDS])
         data_dict = {t: bars.clean(f, nse_share=bars.is_nse(t) and t not in _NSE_FUNDS, hourly=hourly.get(t))
                      for t, f in data_dict.items()}
@@ -2044,7 +2055,7 @@ def run_screener_analysis(universe, selected_index, analysis_date, show_progress
             console.detail(f"{i + 1:>2} {ticker:<14} {float(tt) if pd.notna(tt) else float('nan'):+6.2f}  "
                            f"{str(last.get('PRG_State', '—')):<12}")
         except Exception as e:
-            console.failure(f"Analysis Failed: {ticker}", str(e))
+            console.failure(f"Analysis Failed: {ticker}", f"{type(e).__name__}: {e}")
             failed.append(ticker)
     # the session most names were read on: a holiday or a morning before the open snaps back to the last one. A name whose
     # own last bar is more than a week older is not trading (or Yahoo stopped serving it): its "today" would be weeks ago
@@ -2705,7 +2716,8 @@ def _live_record_cached(stamp: tuple) -> dict:
 def _live_verdicts() -> dict:
     try:
         lr = _live_record_cached(_live_stamp())
-    except Exception:                       # the record is context; a read failure never blocks the screen
+    except Exception as e:                  # the record is context; a read failure never blocks the screen
+        usage.event("source", "failed", "live record", once=True, why=f"{type(e).__name__}: {e}", instead="the screen without it")
         return {}
     last = lr.get("last_review") or {}
     return {s: v["verdict"] for s, v in last.get("sets", {}).items() if v["verdict"] != "no conclusion"}
@@ -2721,6 +2733,7 @@ def _render_live_record() -> None:
     try:
         lr = _live_record_cached(_live_stamp())
     except Exception as exc:
+        usage.event("source", "failed", "live record", once=True, why=f"{type(exc).__name__}: {exc}", instead="a line saying so")
         st.caption(f"Live record unavailable: {type(exc).__name__}")
         return
     nxt = lr["next_review"]
@@ -2801,12 +2814,19 @@ def _render_system_data_tab(results_df, analysis_date, universe=None, selected_i
     buy_df = results_df[_side == 'Buy'] if _side is not None else results_df.iloc[0:0]
     sell_df = results_df[_side == 'Sell'] if _side is not None else results_df.iloc[0:0]
 
+    _visit = st.session_state.get("_usage_id", "")
+
+    def _file(frame, what: str) -> bytes:
+        """Built when its button is pressed: three workbooks used to be made on every run of the page."""
+        console.event("export", "ok", what, session=_visit, page="Signal Screen", rows=len(frame))
+        return to_excel(frame)
+
     with ui.panel("sysdata-exports", context=f"Exports · {len(results_df)} symbols · Excel"):
         foot = ui.panel_foot("sysdata-exports", "Every computed column, and a Legend sheet defining each one.")
     with foot:
         st.download_button(
             "Full report (Excel)",
-            data=to_excel(results_df),
+            data=lambda: _file(results_df, "full report as Excel"),
             file_name=build_download_filename("snapshot", universe=universe,
                                               selected_index=selected_index,
                                               dates=analysis_date, ext="xlsx"),
@@ -2817,7 +2837,7 @@ def _render_system_data_tab(results_df, analysis_date, universe=None, selected_i
         )
         st.download_button(
             "Pull-backs (Excel)",
-            data=to_excel(buy_df),
+            data=lambda: _file(buy_df, "pull-backs as Excel"),
             file_name=build_download_filename("long", universe=universe,
                                               selected_index=selected_index,
                                               dates=analysis_date, ext="xlsx"),
@@ -2827,7 +2847,7 @@ def _render_system_data_tab(results_df, analysis_date, universe=None, selected_i
         )
         st.download_button(
             "Laggards (Excel)",
-            data=to_excel(sell_df),
+            data=lambda: _file(sell_df, "laggards as Excel"),
             file_name=build_download_filename("short", universe=universe,
                                               selected_index=selected_index,
                                               dates=analysis_date, ext="xlsx"),
@@ -2999,8 +3019,17 @@ def main():
     st.session_state["_first_render_done"] = True
     capture_library_output()
     console.banner("Sanket", VERSION, "Ranked book · signals", {"Signals": eng.TRIGGER_PROSE})
+    usage.begin()
+    usage.view(mode=MODE_LABEL.get(st.session_state.get("sb_mode"), st.session_state.get("sb_mode")), theme=theme_choice())
 
     sbs = render_sidebar()
+    mode = sbs.mode
+
+    with usage.drawing("Ranked Book" if mode == RV.MODE else "Signal Screen"):
+        _draw(sbs)
+
+
+def _draw(sbs: SidebarState) -> None:
     mode, universe, selected_index, analysis_date, sid = sbs.mode, sbs.universe, sbs.selected_index, \
         sbs.analysis_date, sbs.sid
 
@@ -3013,11 +3042,12 @@ def main():
             console.header("Sanket · Ranked book", VERSION)
             console.main_header("Run inputs", {"Universe": "NSE top 500", "Book": "20 names, monthly",
                                                "Trigger": "Refresh book" if sbs.run_clicked else "opened"})
-            _slot = st.empty()
+            _slot, _t0 = st.empty(), time.perf_counter()
             try:
                 _L = RV.compute(progress=lambda pct, label, sub="": progress_bar(_slot, pct, label, sub))
-            except Exception:
+            except Exception as e:
                 _slot.empty()
+                usage.event("run", "failed", "ranked book", since=_t0, why=f"{type(e).__name__}: {e}")
                 console.end_run("FAILED")     # the run closes in the terminal; the page shows the error
                 raise
             _bk = _L["engine"].books()
@@ -3025,7 +3055,10 @@ def main():
                                      f"fetched · latest {_L['last_session']:%d %b %Y}")
             console.item("Book", f"ranked {_bk[-1]['sig']:%d %b %Y}" if _bk else "no month ranked yet")
             if _L.get("fetch_error"):
-                console.warning(f"NSE unreachable: {_L['fetch_error']}")
+                usage.event("source", "failed", "NSE sessions", why=_L["fetch_error"],
+                            instead=f"the bundle to {_L['bundle_last']:%d %b %Y}")
+            usage.event("run", "ok", "ranked book", since=_t0, by="refresh" if sbs.run_clicked else "opened",
+                        to=f"{_L['last_session']:%d %b %Y}", ranked=f"{_bk[-1]['sig']:%d %b %Y}" if _bk else None)
             console.end_run(None)          # a fetch failure is a counted warning; the bundle still ranks
             _slot.empty()
         st.session_state["active_universe"], st.session_state["active_timeframe"] = "NSE top 500", "Daily"
@@ -3043,7 +3076,7 @@ def main():
         console.main_header("Run inputs", {"Universe": universe, "Index": selected_index, "Date": analysis_date})
         # The Edge Study first: every verdict on the page reads from it. It reuses a same-day
         # measurement, re-measures once the date rolls, and never blocks the screen if it fails.
-        _slot = st.empty()
+        _slot, _t0 = st.empty(), time.perf_counter()
         _had = _edge_cache_get(_edge_key(universe, selected_index, "Daily", sid)) is not None
         _measures = _edge_study_will_measure(universe, selected_index, "Daily", sid)
         study = ensure_edge_study(universe, selected_index, "Daily", sid, progress_slot=_slot,
@@ -3063,6 +3096,13 @@ def main():
         st.session_state["screener_meta"] = {"universe": universe, "selected_index": selected_index,
                                              "analysis_date": analysis_date, "timeframe": "Daily"}
         console.end_run("FAILED" if st.session_state.get("run_error") else None)
+        _stats = st.session_state.get("screener_run_stats") or {}
+        if results_df is None or not len(results_df):
+            usage.event("run", "failed", selected_index or universe, since=_t0, asof=f"{analysis_date:%d %b %Y}",
+                        why=st.session_state.get("run_error") or "no name could be read")
+        else:
+            usage.event("run", "ok", selected_index or universe, since=_t0, asof=f"{analysis_date:%d %b %Y}",
+                        read=f"{len(results_df)} of {_stats.get('total_in_universe', '?')}", failed=_stats.get("failed") or None)
 
     results_df = st.session_state.get("results_df")
     # The page speaks of the run it shows, not of what the rail says now: changing the index or the date without

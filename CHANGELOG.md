@@ -20,6 +20,15 @@ Entries read `[version] · date — release title`.
   −6.9% and −4.9%. Behind the plain U500 at every hold. Its Pragyam edge comes from buying only on breadth washouts,
   which Sanket's monthly book does not do. Nothing changes. `studies/v32_trend_reversal/`.
 
+## [v12.8.0] · 2026-12-28
+### Added
+- **The terminal says what was done with the app**, one line for each thing, always in the same columns: time, session, page,
+  event, result, time taken, facts. Visits, pages, settings, runs and how many names were read, the store, downloads and
+  failures. A click that changes nothing adds no line, and nothing private is written.
+### Fixed
+- **An update no longer breaks a page that is open.** Streamlit dropped the app's code file by file while pages were still
+  reading it, and a page could fail with a KeyError. Changed code is now read all at once, one page at a time.
+
 ## [v12.7.1] · 2026-12-27
 ### Fixed
 - **Record: a year is filed under the period most of its months belong to.** 2016 was marked by its last month alone.
