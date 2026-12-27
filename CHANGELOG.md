@@ -20,6 +20,13 @@ Entries read `[version] · date — release title`.
   −6.9% and −4.9%. Behind the plain U500 at every hold. Its Pragyam edge comes from buying only on breadth washouts,
   which Sanket's monthly book does not do. Nothing changes. `studies/v32_trend_reversal/`.
 
+## [v12.6.2] · 2026-12-27
+### Fixed
+- An error or a warning has no coloured edge, like the other messages. Four kinds had kept theirs.
+- **Charts group figures as the page does.** A scale or a hover reads 1,30,000, not 130,000.
+- A chosen item in a list shows its whole name where there is room, and a message stands level in its box.
+- **The family skill** has what Samhita's pass taught.
+
 ## [v12.6.1] · 2026-12-27 — A second look
 ### Changed
 - The glossary's terms and meanings stand in two clear columns, and an empty side of the watchlist says so.
