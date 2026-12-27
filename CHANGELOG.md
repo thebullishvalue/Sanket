@@ -20,6 +20,18 @@ Entries read `[version] · date — release title`.
   −6.9% and −4.9%. Behind the plain U500 at every hold. Its Pragyam edge comes from buying only on breadth washouts,
   which Sanket's monthly book does not do. Nothing changes. `studies/v32_trend_reversal/`.
 
+## [v12.7.1] · 2026-12-27
+### Fixed
+- **Record: a year is filed under the period most of its months belong to.** 2016 was marked by its last month alone.
+- Ranges of years take a dash (2007–16), the analysis date reads 27 Dec 2026, and notes no longer cite files of the repository.
+- **Wide tables**: a text column that starts past the edge of the frame runs on one line. Wrapped, it made every row tall for words nobody
+  could see yet.
+- **A date or a figure is not split at the end of a line.** "to 29 / Dec" and "₹2.72 / L" were. Now the whole of it moves down.
+- A list in the cards of the start screen breaks after its dot. A line could begin with one.
+- The date field reads day first (15/09/2026), as the rest of the page does.
+- The signal board runs on Python 3.10 and 3.11, as the README says. One line needed 3.12.
+- The upload box is as tall as its words, which had run out of it.
+
 ## [v12.7.0] · 2026-12-27
 ### Fixed
 - **A finger passing over a chart scrolls the page.** It zoomed the chart instead, and the page stood still. A tap shows the

@@ -5,7 +5,7 @@ Two modes:
     Ranked Book    (ranks_view.py, ranks.py) the NSE top 500 ranked each month by momentum 6-1 and
                    residual momentum; a 20-name book that sells what falls out of the top 100 and buys
                    the best-ranked not held. The one rule with a confirmed edge: +16.3% a year over the
-                   equal-weight 500 on 2017-26 after costs (studies/v16_practical, v35_splits).
+                   equal-weight 500 on 2017–26 after costs (studies/v16_practical, v35_splits).
     Signal Screen  (engine.py, ledger.py, edge.py) a universe on one date through Pragyam's engine:
                    P ▲, a pull-back in a strong trend, and L ▼, a name lagging its peers; who is armed
                    for either; and each set's Edge Study verdict on the universe on screen
@@ -74,7 +74,7 @@ st.set_page_config(
     initial_sidebar_state="auto",
 )
 
-VERSION = "v12.7.0"
+VERSION = "v12.7.1"
 
 
 # Bumped whenever the engine's OUTPUT changes for inputs that are otherwise identical.
@@ -512,7 +512,7 @@ def _render_edge_study_panel(sid: eng.EngineSettings, study) -> None:
                 "Drift-free": (lambda d: d.edge if d is not None else np.nan)(study.get_drift(key, era)),
                 "Net": r.net, "Hit %": r.hit,
                 "Events": r.n_events, "Dates": r.n_dates,
-                "n_eff": r.n_eff, "Resolves ≥": r.mde,
+                "N eff": r.n_eff, "Resolves ≥": r.mde,
                 "Significant": "yes" if r.significant else ("ANTI" if r.anti else "no"),
             })
     if not rows:
@@ -534,7 +534,7 @@ def _render_edge_study_panel(sid: eng.EngineSettings, study) -> None:
         context=f"{study.n_symbols_studied} symbols · {_span}",
         show_index=False, label_col="Slice", max_height=560,
         col_precision={"Edge (vol)": 4, "CI low": 4, "CI high": 4, "Drift-free": 4, "Net": 4,
-                       "Hit %": 1, "n_eff": 0, "Resolves \u2265": 4},
+                       "Hit %": 1, "N eff": 0, "Resolves \u2265": 4},
         footer=_glossary({
             "Slice": "Each set on the one side it fires, measured on the same symbols and dates. P ▲: the "
                      "trend tape at 1 or more, the column crossing below zero: a pull-back in a strong trend. "
@@ -550,9 +550,9 @@ def _render_edge_study_panel(sid: eng.EngineSettings, study) -> None:
             "Net": f"Edge minus the cost charge at {sid.cost_bps:.1f} bp, in the same vol units "
                    f"via each instrument's own h-bar sigma.",
             "Hit %": "Share of events where the name beat its peers in the signal's direction. 50% is the no-edge line.",
-            "n_eff": "Independent observations = (dates / horizon) × participation ratio. Not the "
+            "N eff": "Independent observations = (dates / horizon) × participation ratio. Not the "
                      "event count — overlapping returns and a correlated cross-section both reduce it.",
-            "Resolves \u2265": "Minimum detectable effect at this power (1.96·\u03c3/\u221an_eff). A "
+            "Resolves \u2265": "Minimum detectable effect at this power (1.96·\u03c3/\u221aN eff). A "
                           "'no edge' verdict only means anything when this is smaller than the "
                           "effect you would care about.",
         }),
@@ -1706,7 +1706,7 @@ def to_excel(df):
         # that is descriptive context — the distinction matters more than the ordering.
         legend = [
             ("— THE SIGNALS (P · pull-back ▲, L · lagging ▼) —", ""),
-            ("turn_buy / turn_sell", "Set P's ▲ / set L's ▼ on this bar. P · PULL-BACK — the trend tape at 1 or more while the surprise column crosses below zero: a strong stock on a short dip. NSE top 500, daily: +0.77% (2007-16) and +0.40% (2017-26) over the equal-weight market in the 10-session hold, +1.49% and +0.88% in 21; about half its signals beat the market. L · LAGGING — the column flips down below the midline, risk calm and not rising, the ladder and the trend down: −0.42% / −0.25% in 10 sessions and −0.99% / −0.65% in 21 against the market, the names roughly holding their price - lagging, not falling."),
+            ("turn_buy / turn_sell", "Set P's ▲ / set L's ▼ on this bar. P · PULL-BACK — the trend tape at 1 or more while the surprise column crosses below zero: a strong stock on a short dip. NSE top 500, daily: +0.77% (2007–16) and +0.40% (2017–26) over the equal-weight market in the 10-session hold, +1.49% and +0.88% in 21; about half its signals beat the market. L · LAGGING — the column flips down below the midline, risk calm and not rising, the ladder and the trend down: −0.42% / −0.25% in 10 sessions and −0.99% / −0.65% in 21 against the market, the names roughly holding their price - lagging, not falling."),
             ("P_Buy / L_Sell", "Set P's ▲ and set L's ▼ on this bar (P never fires ▼, L never ▲)."),
             ("PRG_Buy_Sets / PRG_Sell_Sets / Signal_Kind", "The set that fired: P or L."),
             ("PRG_Ready", "+1 when set P is armed (trend tape ≥ 1, the column at or above zero); −1 when set L is armed."),
@@ -1753,7 +1753,7 @@ def _glossary(defs: "dict[str, str]") -> str:
         return ""
     return ('<div class="panel-specs glossary">' + "".join(
         f'<div class="lookback-row"><span class="lbl">{html.escape(str(k))}</span>'
-        f'<span class="val">{html.escape(str(v))}</span></div>'
+        f'<span class="val">{ui._glue(html.escape(str(v)))}</span></div>'
         for k, v in defs.items()) + "</div>")
 
 
@@ -1912,7 +1912,7 @@ def render_sidebar() -> SidebarState:
                                   "Commodities": "Global Commodities", "Currency": "Major FX Pairs",
                                   "Crypto": "Digital Assets", "Global Macro": "Global Macro Bonds"}.get(universe)
             st.markdown('<div class="sidebar-title">Date</div>', unsafe_allow_html=True)
-            analysis_date = st.date_input("Date", min_value=_today_ist() - datetime.timedelta(days=3652),
+            analysis_date = st.date_input("Date", format="DD/MM/YYYY", min_value=_today_ist() - datetime.timedelta(days=3652),
                                           max_value=_today_ist(), key="sb_analysis_date",
                                           label_visibility="collapsed")
             run_clicked = st.button("RUN SCREEN", type="primary", width='stretch')
@@ -2172,13 +2172,13 @@ def _dash_cell() -> str:
 #: What each set's triangle means — the tooltip an event cell carries for the set that fired it.
 _SET_TIPS = {
     ("P", 1): "P ▲ - a pull-back in a strong trend: the trend tape at 1 or more while the surprise column "
-              "crossed below zero. NSE top 500, daily, over the equal-weight market: +0.77% (2007-16) and "
-              "+0.40% (2017-26) in the 10-session hold, +1.49% and +0.88% in 21. About half its signals beat "
+              "crossed below zero. NSE top 500, daily, over the equal-weight market: +0.77% (2007–16) and "
+              "+0.40% (2017–26) in the 10-session hold, +1.49% and +0.88% in 21. About half its signals beat "
               "the market, and at 0.80% a round trip the 10-session edge does not cover the cost: "
               "context, not a trade.",
     ("L", -1): "L ▼ - lagging: the surprise column flipped negative below the midline, risk calm and not rising, "
                "the ladder and the trend down. NSE top 500, against the market: −0.42% / −0.25% in 10 sessions, "
-               "−0.99% / −0.65% in 21 (2007-16 / 2017-26), but the names roughly held their price: lagging, "
+               "−0.99% / −0.65% in 21 (2007–16 / 2017–26), but the names roughly held their price: lagging, "
                "not falling.",
 }
 
@@ -2634,7 +2634,7 @@ def _build_watch_table_html(df: pd.DataFrame, side: str = 'buy', study=None) -> 
 
 #: The watch groups, with what each measured on the NSE's 500 most liquid stocks, daily, 2007-26
 #: (v11; studies/v23_signals): the share firing its set on the next bar and within 10 bars. Names
-#: not ready: ~0.0-0.3% on the next bar, ~4-5% within 10.
+#: not ready: ~0.0–0.3% on the next bar, ~4–5% within 10.
 _WATCH_GROUPS = (
     ("Ready · P ▲ pull-back", "the trend tape at 1 or more, the column at or above zero", "~10% next bar · ~57% in 10"),
     ("Ready · L ▼ lagging", "risk calm and not rising, the ladder and the trend down, the column at or above zero",
@@ -2671,7 +2671,7 @@ _SIGNAL_TYPE_REFERENCE = [
      "sessions, t 5.0 and 3.7. One signal is close to a coin flip: about half beat the market, the median "
      "by −0.12%. At 0.80% a round trip (the Ranked Book's cost) the 10-session edge does not "
      "cover the cost, and the 21-session one about covers it: context, not a trade. Strong-trend names with "
-     "top-fifth momentum did better, but as well on days with no P (studies/v26_pick) — that edge is the "
+     "top-fifth momentum did better, but as well on days with no P — that edge is the "
      "Ranked Book's. The same mark Anumaan draws from v2.8."),
     ("L ▼ · Lagging", "rose",
      "Fires when the surprise column flips negative with the close below the midline, risk calm (the "
@@ -2781,7 +2781,7 @@ def _render_live_record() -> None:
             "from 2030, one that falls short of its tested mean with a t of 2 is marked <i>weaker live than tested</i>. "
             "No rule changes because of it; a study is opened.<br><br>"
             "<b>L depends on its history:</b> its bands are learned over every bar it sees, so at this depth it agrees "
-            "with the tested full-history L on about 88–90% of events (P on all). studies/v31_forward.",
+            "with the tested full-history L on about 88–90% of events (P on all).",
             color="neutral")
 
 
@@ -2871,7 +2871,7 @@ def _render_system_data_tab(results_df, analysis_date, universe=None, selected_i
                              icon="cpu", accent="violet")
     ui.render_kv_table({
         "Universe": f"{universe or '—'}" + (f" · {selected_index}" if selected_index else ""),
-        "Analysis date": str(analysis_date or "—"),
+        "Analysis date": f"{pd.Timestamp(analysis_date):%d %b %Y}" if analysis_date else "—",
         "Bars": "daily",
         "Signal sets": "P ▲ · L ▼ — both fire, each measured apart",
         "Hold horizon": f"{sid.horizon} bars",
@@ -2976,7 +2976,7 @@ def _render_watch_tab(results_df, study, timeframe, key: str = "watch") -> None:
                      "color_class": tone if len(w) else "neutral", "tooltip": what})
     ui.render_kpi_strip(kpis, max_cols=2, key=f"{key}-strip")
     ui.render_note("Each card shows how often names in that group fired their set on the NSE top 500 — on the "
-                   "next bar, and within 10 (names not ready: ~0.0-0.3% and ~4-5%). A watch is a heads-up, not an entry.")
+                   "next bar, and within 10 (names not ready: ~0.0–0.3% and ~4–5%). A watch is a heads-up, not an entry.")
     for w, side_key, label in ((wl, 'buy', "▲ Ready for P"), (ws, 'sell', "▼ Ready for L")):
         _p = _side_palette(side_key)
         st.markdown(f'<p style="font-family:var(--data); font-size:var(--fs-2xs); font-weight:600; '

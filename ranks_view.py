@@ -371,8 +371,7 @@ def _record_tab(L: dict) -> None:
             "<b>Costs are stated.</b> 0.80% a round trip on about 3.5 replacements of the book a year; paying less keeps more "
             "(gross +9.8% a year in 2017–26).<br><br>"
             "<b>It is momentum,</b> the most documented effect in equities, measured here on every NSE stock since 2006 "
-            "(delistings included), with its rules fixed before the test. studies/v15_ranks holds the protocol, the data "
-            "and every number.", color="neutral")
+            "(delistings included), with its rules fixed before the test.", color="neutral")
 
 
 # ── the R3 shadow (studies/v29_rank_trend) ─────────────────────────────────────
@@ -430,11 +429,11 @@ def _shadow() -> None:
         ui.render_interpretation_card(
             "Why it is recorded",
             "<b>R3 was better, not proven.</b> On 2007–26 it beat the shipped ranking in every period and both books, but "
-            "on 2017–26 by +1.3% a year in the top 100 (t 1.92), short of the bar (t 2). studies/v29_rank_trend.<br><br>"
+            "on 2017–26 by +1.3% a year in the top 100 (t 1.92), short of the bar (t 2).<br><br>"
             "<b>Its rule is fixed, and so is the decision.</b> Every month from here is one it has never seen. At each "
             "February review, 2028 to 2032, R3 is promoted only if the 2017–26 months and the shadow's together give "
             "R3 − R0 a t of 2.5 (2.0 in 2032), and the shadow's own months are ahead in the top 100 and not behind in "
-            "the 20-name book; if not by 2032, it is retired. Nothing switches between reviews. studies/v31_forward.<br><br>"
+            "the 20-name book; if not by 2032, it is retired. Nothing switches between reviews.<br><br>"
             "<b>Nothing to trade.</b> The book's buys and sells stay on the shipped ranking. R3's 20-name book starts from "
             "the same holdings and follows its own ranks from Dec 2026.", color="neutral")
 
@@ -509,7 +508,7 @@ def _book20_tab(L: dict, E, last: dict, names: pd.Series) -> None:
 
     # your own book: the same rule on what you actually hold
     ui.render_section_header("Your own holdings", "Hold different names, or started later? Paste your symbols: the same rule "
-                             "says what to sell and buy this month", icon="briefcase", accent="cyan")
+                             "says what to sell and buy this month.", icon="briefcase", accent="cyan")
     qp = st.query_params.get("hold", "")
     txt = st.text_area("Symbols", value=qp, key="ranks_my_hold", placeholder="e.g. SSWL, CUPID, WELCORP …",
                        label_visibility="collapsed", height=80, on_change=_stay(0))
@@ -577,7 +576,7 @@ def _record20(rec: pd.DataFrame) -> None:
     ui.render_chart_panel(fig, key="b20-record", context="growth of 1 · log scale · net of costs",
                           meta="grey: design · green: second look · blue: live")
     yr = rec.groupby(rec["sig"].dt.year).agg(book=("ret", lambda s: np.prod(1 + s) - 1), u=("bench", lambda s: np.prod(1 + s) - 1),
-                                             ex=("ex", lambda s: np.prod(1 + s) - 1), period=("period", "last")).reset_index()
+                                             ex=("ex", lambda s: np.prod(1 + s) - 1), period=("period", lambda s: s.mode().iloc[0])).reset_index()      # the period of most of its months: 2016 took its one test month's
     view = pd.DataFrame({"Year": yr["sig"].astype(str), "Period": yr["period"].map(PERIOD_LABEL).str.split(" · ").str[0],
                          "The book": yr["book"].map(_pct), "Top 500": yr["u"].map(_pct), "Over the top 500": yr["ex"].map(_pct)})
     ui.render_table_panel(view.iloc[::-1], key="b20-years", title="By year", context="ranked in that year · price returns, before tax",

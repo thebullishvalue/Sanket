@@ -18,7 +18,7 @@ THE TWO SETS (ledger.py has the exact rules)
 ────────────
     P · PULL-BACK  ▲ the trend tape at 1 or more while the surprise column crosses below zero:
                    a strong stock on a short dip. NSE top 500, daily, over the equal-weight
-                   market, 2007-16 / 2017-26: +0.77% / +0.40% over the 10-session hold (t 4.4 / 3.1),
+                   market, 2007–16 / 2017–26: +0.77% / +0.40% over the 10-session hold (t 4.4 / 3.1),
                    +1.49% / +0.88% over 21 (t 5.0 / 3.7). About half its signals beat the market,
                    and at 0.80% a round trip the 10-session edge does not cover the cost
                    (studies/v20_bottoms, v23_signals, v26_pick; records from v27_set_records, on v35's corrected data).
@@ -30,7 +30,7 @@ THE TWO SETS (ledger.py has the exact rules)
 
 THE ORDER of a screen: a ▲ / ▼ on this bar first on its side, then every name by its trend
 tape — highest first on the long side, lowest first on the short. The trend tape alone, as a
-ranking, earned +15.1% a year over the NSE top 500 on 2017-26 (studies/v21_system).
+ranking, earned +15.1% a year over the NSE top 500 on 2017–26 (studies/v21_system).
 
 Bar convention: an event is committed on the close of the bar that produced it; entry is the
 next session's open. A signal on a session that has not closed yet is provisional until it does.
@@ -106,9 +106,9 @@ SET_CONDITIONS = {
 # beside it. Quoted at the screen's own 10-session hold first, then 21 sessions.
 SET_RECORD = {
     "P": "NSE top 500, daily, over the market: +0.77% / +0.40% in the 10-session hold, +1.49% / +0.88% in 21 "
-         "(2007-16 / 2017-26) · about half its signals beat the market",
+         "(2007–16 / 2017–26) · about half its signals beat the market",
     "L": "NSE top 500, daily, against the market: −0.42% / −0.25% in 10 sessions, −0.99% / −0.65% in 21 "
-         "(2007-16 / 2017-26) · lagging, not falling",
+         "(2007–16 / 2017–26) · lagging, not falling",
 }
 
 
@@ -365,9 +365,9 @@ def compute_ranking(df: pd.DataFrame, settings: EngineSettings | None = None, st
             reasons.append(f"▼ L · lagging: the column flipped down below the midline, risk calm and not rising, "
                            f"the ladder and {t}")
         elif rdy[i] > 0:
-            reasons.append(f"READY ▲ P · {t}, the column at or above zero - its next crossing below zero fires P")
+            reasons.append(f"READY ▲ P · {t}, the column at or above zero — its next crossing below zero fires P")
         elif rdy[i] < 0:
-            reasons.append(f"READY ▼ L · calm, the ladder and {t} - the next flip down below the midline fires L")
+            reasons.append(f"READY ▼ L · calm, the ladder and {t} — the next flip down below the midline fires L")
         else:
             reasons.append(t)
     df["Signal_Reason"] = reasons
