@@ -24,23 +24,23 @@ months. To start, buy the 20 holdings shown in equal amounts.
 | Tab | What it shows |
 |---|---|
 | **Book · 20** | This month's sells and buys, the 20 holdings with their weights and returns since bought, and *your own holdings*: paste what you hold and the same rule says what to sell and buy. The box is kept in the page's address, so a bookmark remembers it |
-| **Top 100** | The rule behind the book, for reference: the whole top fifth, equal weight, re-formed monthly, confirmed on a sealed 2017–26 test. What came in and went out at the month-end, and what would change if the month ended today. Not a second book to trade |
+| **Top 100** | The rule behind the book, for reference: the whole top fifth, equal weight, re-formed monthly, confirmed on a sealed 2017–26 test. What came in and went out at the month-end, and what would change if the month ended now. Not a second book to trade |
 | **Universe · 500** | Every name in the NSE top 500 with its rank, whether it is in the top 100, and whether it is in the book; searchable |
-| **Record** | Either book, every month since 2007: design (2007–16), second look (2017–26), live; and the R3 shadow |
+| **Record** | Either book, every month since 2007: chosen on (2007–16), tested on (2017–26), live; and the trial ranking (R3). A month counts in the year it was held |
 
 **The record.** Chosen on 2007–16, then +16.3% a year over the equal-weight 500 on 2017–26 after
-0.80% round-trip costs (t = 3.2), 10 of 11 years ahead. The lead is uneven: 2024 and 2025 were level with the market,
+0.80% round-trip costs (t = 3.2), ahead in 8 of the 10 years it was held. The lead is uneven: 2023 −2.1%, 2024 +18.1%, 2025 −2.6%,
 and 2007–16 led by +5.6% a year, too little to tell from chance (t 0.8). The book's worst fall was 36% in 2017–26 and
-79% in 2008. Size it as a part of your equity,
+79% in 2008–09. Size it as a part of your equity,
 for years. No stops: v18 tested 76 exit rules and none improved it.
 
-**The R3 shadow.** v29 tested ranking on momentum and Sanket's trend tape together (R3): better in every
+**The trial ranking (R3).** v29 tested ranking on momentum and Sanket's trend tape together (R3): better in every
 period, but not by enough to pass (+1.3% a year in the top 100 on 2017–26, t 1.92). Its rule is fixed, so
 from the Dec 2026 month-end the nightly refresh records R3's books beside the shipped ones (Record ·
-Shadow · R3). The book you trade does not change. Whether it should is decided by a rule written down in
+Trial). The book you trade does not change. Whether it should is decided by a rule written down in
 advance (studies/v31_forward): at the first NSE session of each February from 2028 to 2032, R3 switches in
 only if v29's 2017–26 months and the shadow's together give it a t of 2.5 (2.0 in 2032) and the shadow's own
-months are ahead; if not by 2032, it is retired. The Shadow card shows the running numbers and the next
+months are ahead; if not by 2032, it is retired. The Trial tab shows the running numbers and the next
 review.
 
 **Loading.** The book is built once an hour and shared by every reader: the record, then any NSE
@@ -92,8 +92,8 @@ long side, lowest first on the short.
 
 Every run re-tests both sets on the universe on screen: about 15 years, each event against the
 same-day average of the other names, scaled by the name's own volatility, intervals from a block
-bootstrap over dates, judged on the final 40% held out. Verdicts: `CONFIRMED` · `GROSS ONLY` ·
-`DISCOVERY ONLY` · `NO EDGE` · `ANTI-PREDICTS` · `UNDERPOWERED`. Expect **UNDERPOWERED** on a small
+bootstrap over dates, judged on the final 40% held out. Verdicts: `CONFIRMED` · `LESS THAN IT COSTS` ·
+`EARLIER YEARS ONLY` · `NO EDGE` · `WRONG WAY ROUND` · `TOO LITTLE DATA`. Expect **TOO LITTLE DATA** on a small
 universe — the status pill then reads *too few names to confirm here*. It is measured once per
 universe per day. Method: [Architecture](ARCHITECTURE.md#the-edge-study-edgepy).
 

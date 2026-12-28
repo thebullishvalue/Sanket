@@ -48,6 +48,7 @@ for attempt in boot.attempts():
         import forward as FW
         import ledger as lg
         import ranks_view as RV
+        import say
         import warnings
         import logging
         from dataclasses import dataclass
@@ -80,7 +81,7 @@ st.set_page_config(
     initial_sidebar_state="auto",
 )
 
-VERSION = "v12.8.2"
+VERSION = "v12.9.0"
 
 
 # Bumped whenever the engine's OUTPUT changes for inputs that are otherwise identical.
@@ -376,6 +377,7 @@ def _edge_cache_put(key: str, study) -> None:
 #: How much each rung says FOR a set — the strongest rung leads wherever sets are summarised.
 _VERDICT_RANK = {"CONFIRMED": 5, "GROSS ONLY": 4, "DISCOVERY ONLY": 3, "UNDERPOWERED": 2,
                  "NO EDGE": 1, "ANTI-PREDICTS": 0, "NOT MEASURED": -1}
+ERA_NAME = {"discovery": "Earlier 60%", "holdout": "Later 40%", "full": "All"}
 _SIDE_GLYPH = {"buy": "▲", "sell": "▼"}
 KIND_GLYPH_OF = eng.KIND_GLYPH          # P ▲, L ▼ - each set fires one side
 
@@ -383,7 +385,7 @@ KIND_GLYPH_OF = eng.KIND_GLYPH          # P ▲, L ▼ - each set fires one side
 def _set_verdict(study, sset: str, side: str) -> tuple:
     """(label, css_kind, detail, result) for one set's side: the verdict and the number behind it."""
     if study is None:
-        return ("NOT MEASURED", "neutral", "expectancy not measured on this universe yet", None)
+        return ("NOT MEASURED", "neutral", "Not tested on this universe yet", None)
     lbl, kind, detail = study.verdict(side, sset)
     r = study.get(side, "holdout", sset) or study.get(side, "full", sset)
     return lbl, kind, detail, r
@@ -402,7 +404,7 @@ def _board_state(study) -> tuple:
     that no set has earned a claim here, instead of quoting one set's verdict for both.
     """
     if study is None:
-        return ("EDGE NOT TESTED YET", "neutral")
+        return ("NOT TESTED YET", "neutral")
     best, where = "NOT MEASURED", []
     for k in lg.SETS:
         for sd in lg.SIDES[k]:
@@ -414,7 +416,7 @@ def _board_state(study) -> tuple:
     if best == "CONFIRMED":
         return (f"CONFIRMED · {' '.join(where)}", "success")
     if best in ("GROSS ONLY", "DISCOVERY ONLY"):
-        return (f"{best} · {' '.join(where)}", "warning")
+        return (f"{edge.WORDS[best]} · {' '.join(where)}", "warning")
     if best == "UNDERPOWERED":
         return ("TOO LITTLE DATA HERE", "neutral")
     return ("NOT CONFIRMED HERE", "neutral")
@@ -446,11 +448,11 @@ def _rate_text(rate: float) -> str:
     """How often a set fires, in words a trader reads at a glance."""
     per_k = rate * 1000
     if per_k >= 1:
-        return f"~{per_k:.0f} per 1k bars"
+        return f"about {per_k:.0f} in 1,000 sessions"
     if rate <= 0:
         return "none yet"
-    n = 1 / rate                                   # two significant figures: ~1 per 170k bars
-    return f"~1 per {n / 1000:.0f}k bars" if n >= 10_000 else f"~1 per {round(n, -2):,.0f} bars"
+    n = 1 / rate                                   # one or two significant figures: about 1 in 200,000
+    return f"about 1 in {n if n < 1000 else round(n, 1 - len(str(int(n)))) if n >= 10_000 else round(n, -2):,.0f} sessions"
 
 
 def _set_board_cards(results_df, study, *, when: str = "today", events: bool = True) -> list:
@@ -466,7 +468,7 @@ def _set_board_cards(results_df, study, *, when: str = "today", events: bool = T
             sides = []
             for sd in lg.SIDES[k]:
                 n5, n0 = _set_counts(results_df, k, sd)
-                sides.append((_SIDE_GLYPH[sd], n5, f"{n0} {when}" if n0 else "last 5 bars",
+                sides.append((_SIDE_GLYPH[sd], n5, f"in the last 5 sessions, {n0} {when}" if n0 else "in the last 5 sessions",
                               ("long" if sd == "buy" else "short") if n5 else "dim"))
             v = pd.to_numeric(results_df.get("PRG_Ready", pd.Series(dtype=float)), errors="coerce").fillna(0) \
                 if results_df is not None else pd.Series(dtype=float)
@@ -474,19 +476,19 @@ def _set_board_cards(results_df, study, *, when: str = "today", events: bool = T
             watch = ("Ready to fire", f"{ready} {KIND_GLYPH_OF[k]}")
         else:
             n = study.counts() if study is not None else {}
-            sides = [(_SIDE_GLYPH[sd], n.get(f"{k}_{sd}", 0), "events measured", "long" if sd == "buy" else "short")
+            sides = [(_SIDE_GLYPH[sd], n.get(f"{k}_{sd}", 0), "events studied", "long" if sd == "buy" else "short")
                      for sd in lg.SIDES[k]]
             watch = ("", "")
         edges = []
         for sd in lg.SIDES[k]:
             lbl, kind, detail, r = _set_verdict(study, k, sd)
-            num = (f"{r.edge:+.3f}σ · {r.hit:.0f}% hit".replace("-", "−") if r is not None else "—")
+            num = (f"{say.near(r.edge, (0,), 3)}σ · {say.near(r.hit, (50,), 0, False)}% right" if r is not None else "—")
             if r is not None and r.n_events < edge.MIN_EVENTS:
                 num = f"{r.n_events} event{'s' if r.n_events != 1 else ''} · too few"
-            edges.append((_SIDE_GLYPH[sd], lbl, kind, num, detail))
+            edges.append((_SIDE_GLYPH[sd], edge.WORDS.get(lbl, lbl), kind, num, detail))
         cards.append({
             "key": k, "title": eng.SET_TITLE[k],
-            "line": eng.SET_LINE[k] + " · " + eng.SET_RECORD[k] + (f" · live: {live[k]}" if k in live else ""),
+            "line": eng.SET_LINE[k][0].upper() + eng.SET_LINE[k][1:] + ". " + eng.SET_RECORD[k] + "." + (f" Since Dec 2026: {live[k]}." if k in live else ""),
             "tone": _set_tone(study, k),
             "rate": (_rate_text(study.rate(k)) if study is not None else ""),
             "sides": sides, "watch": watch, "edges": edges,
@@ -498,15 +500,14 @@ def _render_edge_study_panel(sid: eng.EngineSettings, study) -> None:
     """Full Edge Study readout — the numbers behind the verdict, per slice and per era."""
     ui.render_section_header(
         "Edge Study",
-        "Each set's record on the symbols on screen · out of sample · re-measured daily",
+        "Each signal tested on the universe on screen, once a day",
         icon="activity", accent="violet",
     )
     if study is None:
         ui.render_interpretation_card(
-            "Not measured on this universe",
-            "The study runs with every screen — about 15 years of history through the same engine. "
-            "This one did not complete: too few symbols, or the data provider cut the history "
-            "request short. It retries next session.",
+            "Not tested on this universe",
+            "The study runs with the first screen of the day and reads about 15 years of prices. This time too few names "
+            "came back with enough history. It is tried again tomorrow.",
             "neutral",
         )
         return
@@ -517,69 +518,48 @@ def _render_edge_study_panel(sid: eng.EngineSettings, study) -> None:
             r = study.get(key, era)
             if r is None:
                 continue
+            past = study.get_drift(key, era)
             rows.append({
-                "Slice": edge.SLICE_LABEL[key], "Era": era.title(),
-                "Edge (vol)": r.edge, "CI low": r.ci_lo, "CI high": r.ci_hi,
-                "Drift-free": (lambda d: d.edge if d is not None else np.nan)(study.get_drift(key, era)),
-                "Net": r.net, "Hit %": r.hit,
-                "Events": r.n_events, "Dates": r.n_dates,
-                "N eff": r.n_eff, "Resolves ≥": r.mde,
-                "Significant": "yes" if r.significant else ("ANTI" if r.anti else "no"),
+                "Set": edge.SLICE_LABEL[key].split(" · ")[0], "Dates": ERA_NAME[era], "Lead": say.near(r.edge, (0,), 3),
+                "Low": say.near(r.ci_lo, (0,), 3), "High": say.near(r.ci_hi, (0,), 3),
+                "Clear of zero": "Yes" if r.significant else "Wrong way" if r.anti else "No",
+                "After costs": say.near(r.net, (0,), 3), "Right %": say.near(r.hit, (50,), 1, False),
+                "Own past": say.near(past.edge if past is not None else None, (0,), 3),
+                "Events": r.n_events, "Separate": round(r.n_eff), "Would show": say.near(r.mde, (), 3, False),
             })
     if not rows:
-        ui_info("The study ran but no event of either set fired in the measured history — a thin or "
-                "short universe can go years without one.")
+        ui.render_empty_state("No event to study", "Neither signal fired in the history that came back. A small or a young "
+                              "universe can go years without one.")
         return
 
-    # The two sets, one card each: events measured, and the set's verdict with the
-    # holdout number behind it. Hover a verdict for its interval.
+    # The two sets, one card each: events studied, and the set's verdict with the
+    # number behind it. Hover a verdict for its range.
     ui.render_set_board(_set_board_cards(None, study, events=False))
-    _basis = ("scored against the same-day average of the other names" if study.score_basis == "peer"
-              else "scored against each name's own past (too few names for peers)")
     _span = f"{pd.Timestamp(study.start):%d %b %Y} to {pd.Timestamp(study.end):%d %b %Y}"
-    ui.render_note(f"**{study.n_symbols_studied}** names, {_span} · {_basis} · "
-                   f"**{study.part_ratio:.1f}** independent names per date · held out from {pd.Timestamp(study.split_date):%d %b %Y}.")
-
+    peers = study.score_basis == "peer"
+    against = "the same-day average of the other names" if peers else "the name's own past average (there are too few names to compare with)"
     ui.render_table_panel(
         pd.DataFrame(rows), key="edge-results",
-        context=f"{study.n_symbols_studied} symbols · {_span}",
-        show_index=False, label_col="Slice", max_height=560,
-        col_precision={"Edge (vol)": 4, "CI low": 4, "CI high": 4, "Drift-free": 4, "Net": 4,
-                       "Hit %": 1, "N eff": 0, "Resolves \u2265": 4},
+        context=f"{study.n_symbols_studied} of {study.n_symbols_universe} names · {_span}",
+        show_index=False, label_col="Set", max_height=560, sign_color_cols={"Lead", "After costs", "Own past"},
         footer=_glossary({
-            "Slice": "Each set on the one side it fires, measured on the same symbols and dates. P ▲: the "
-                     "trend tape at 1 or more, the column crossing below zero: a pull-back in a strong trend. "
-                     "L ▼: the column flips down below the midline, risk calm and not rising, the ladder and "
-                     "the trend down: a name lagging its peers. Each set is judged on its own rows.",
-            "Edge (vol)": "Average 10-bar return after an event minus the same-day average of the other names on "
-                          "screen, in units of the instrument's volatility, before costs. This is the score every "
-                          "verdict reads.",
-            "Drift-free": "The same events scored against each name's own trailing average return instead — the "
-                          "score before v10.4. It flatters any rule that fires in a downtrend (a falling name's "
-                          "trailing average is negative), so it is shown for comparison, not judged.",
-            "CI low / high": "Block-bootstrap 95% bounds. An edge is claimed only when the low is > 0.",
-            "Net": f"Edge minus the cost charge at {sid.cost_bps:.1f} bp, in the same vol units "
-                   f"via each instrument's own h-bar sigma.",
-            "Hit %": "Share of events where the name beat its peers in the signal's direction. 50% is the no-edge line.",
-            "N eff": "Independent observations = (dates / horizon) × participation ratio. Not the "
-                     "event count — overlapping returns and a correlated cross-section both reduce it.",
-            "Resolves \u2265": "Minimum detectable effect at this power (1.96·\u03c3/\u221aN eff). A "
-                          "'no edge' verdict only means anything when this is smaller than the "
-                          "effect you would care about.",
+            "How": f"Each event is bought at the next session's close and held {study.horizon} sessions. Its return is set against "
+                   f"{against}, so a rising or falling market cannot pass for an edge.",
+            "Dates": f"The verdict is judged on the later 40%, from {pd.Timestamp(study.split_date):%d %b %Y}. The earlier 60% shows "
+                     "whether it was there before. Nothing is fitted to either.",
+            "Lead": f"The average lead of an event over that comparison, before costs, in σ: units of the name's own usual "
+                    f"{study.horizon}-session move. For L ▼ a lead means the name did worse than the others.",
+            "Low, High": "The range the true lead lies in with 95% confidence. It is worked out by drawing whole stretches of dates "
+                         "again and again. A lead counts only when Low is above zero.",
+            "After costs": f"The lead less {sid.cost_bps / 100:.2f}% for a round trip, in the same units.",
+            "Right %": "The share of events that went the signal's way against the comparison. A coin gives 50.",
+            **({"Own past": "The lead against the name's own past average instead. It flatters a signal that fires in a falling "
+                            "stock, so it is shown to compare and never judged."} if peers else {}),
+            "Separate": f"How many truly separate observations there are. The {study.n_symbols_studied} names move together, as "
+                        f"{study.part_ratio:.1f} independent ones would, and the {study.horizon}-session returns overlap.",
+            "Would show": "The smallest lead this much data could tell from zero. A verdict of no edge means something only when "
+                          "this is smaller than the lead you would care about.",
         }),
-    )
-
-    st.markdown(
-        f'<div style="font-family:var(--data); font-size:var(--fs-xs); color:var(--ink-tertiary); '
-        f'padding:0.7rem 0 0.1rem 0; line-height:1.6;">'
-        f'<b style="color:var(--ink-secondary);">Method.</b> Entry the bar after each event, held '
-        f'{study.horizon} bars. Each event\'s return is measured against the same-day average of the other '
-        f'names on screen, so a rising or falling market cannot read as an edge, and scaled by the '
-        f'instrument\'s own volatility. Intervals are a block bootstrap over dates; the verdict is judged on '
-        f'the final 40% of dates, held out. Parameters are fixed — the study measures the rule, it does '
-        f'not search for a better one.'
-        f'</div>',
-        unsafe_allow_html=True,
     )
 
 
@@ -1702,12 +1682,12 @@ def build_download_filename(context: str, *,
 def to_excel(df):
     """Convert DataFrame to Excel bytes for download with a Legend sheet.
 
-    Per-bar history columns (Trace_Hist / Close_Hist / Units_Hist) hold Python lists — they
-    exist so the UI can report the bar a signal fired on, and would serialise as list-reprs.
+    Per-bar history columns (*_Hist) hold Python lists — they exist so the page can report the bar
+    a signal fired on, and would serialise as list-reprs.
     Dropped from the export; the per-age BUY_*/SELL_* columns carry the events legibly.
     """
     output = io.BytesIO()
-    _drop = [c for c in ('Trace_Hist', 'Units_Hist', 'Close_Hist') if c in df.columns]
+    _drop = [c for c in df.columns if str(c).endswith('_Hist')]
     if _drop:
         df = df.drop(columns=_drop)
     with pd.ExcelWriter(output, engine='openpyxl') as writer:
@@ -1716,25 +1696,25 @@ def to_excel(df):
         # Add Legend for user clarity. THE SIGNAL block comes first, then everything
         # that is descriptive context — the distinction matters more than the ordering.
         legend = [
-            ("— THE SIGNALS (P · pull-back ▲, L · lagging ▼) —", ""),
-            ("turn_buy / turn_sell", "Set P's ▲ / set L's ▼ on this bar. P · PULL-BACK — the trend tape at 1 or more while the surprise column crosses below zero: a strong stock on a short dip. NSE top 500, daily: +0.77% (2007–16) and +0.40% (2017–26) over the equal-weight market in the 10-session hold, +1.49% and +0.88% in 21; about half its signals beat the market. L · LAGGING — the column flips down below the midline, risk calm and not rising, the ladder and the trend down: −0.42% / −0.25% in 10 sessions and −0.99% / −0.65% in 21 against the market, the names roughly holding their price - lagging, not falling."),
-            ("P_Buy / L_Sell", "Set P's ▲ and set L's ▼ on this bar (P never fires ▼, L never ▲)."),
+            ("THE SIGNALS (P · pull-back ▲, L · lagging ▼)", ""),
+            ("turn_buy / turn_sell", "Set P's ▲ / set L's ▼ on this session. P · PULL-BACK: the trend tape at 1 or more while the surprise column crosses below zero: a strong stock on a short dip. NSE top 500, daily: +0.77% (2007–16) and +0.40% (2017–26) over the equal-weight market in the 10-session hold, +1.49% and +0.88% in 21; about half its signals beat the market. L · LAGGING: the column flips down below the midline, risk calm and not rising, the ladder and the trend down: −0.42% / −0.25% in 10 sessions and −0.99% / −0.65% in 21 against the market, the names roughly holding their price."),
+            ("P_Buy / L_Sell", "Set P's ▲ and set L's ▼ on this session (P never fires ▼, L never ▲)."),
             ("PRG_Buy_Sets / PRG_Sell_Sets / Signal_Kind", "The set that fired: P or L."),
             ("PRG_Ready", "+1 when set P is armed (trend tape ≥ 1, the column at or above zero); −1 when set L is armed."),
-            ("PRG_Event / PRG_State", "The event label on this bar (▲ P / ▼ L); each name's standing: an event, READY ▲ P, READY ▼ L, WARMING UP or WAITING."),
-            ("BUY_* / SELL_*", "The long / short event by age (Today … Within 5): ▲ / ▼, — none."),
-            ("PRG_Decl / PRG_Decl_Age", "The last event (+1 after a ▲, −1 after a ▼) and bars since."),
-            ("PRG_Hold_Dir / PRG_Hold_Age / PRG_Hold_Kind", "The latest event while inside the 10-bar hold window."),
-            ("— THE READINGS (Pragyam's engine, ledger.py) —", ""),
+            ("PRG_Event / PRG_State", "The event on this session (▲ P / ▼ L); each name's standing: an event, READY ▲ P, READY ▼ L, WARMING UP or WAITING."),
+            ("BUY_* / SELL_*", "P's ▲ and L's ▼ by age: on this session, 1, 2 and 3 sessions before it, and anywhere in the last five. — for none."),
+            ("PRG_Decl / PRG_Decl_Age", "The last event (+1 after a ▲, −1 after a ▼) and the sessions since."),
+            ("PRG_Hold_Dir / PRG_Hold_Age / PRG_Hold_Kind", "The latest event, while inside its hold of 10 sessions."),
+            ("THE READINGS", ""),
             ("LG_Trend", "The trend tape: the 3-, 6- and 12-month move in units of the name's own risk, averaged."),
-            ("LG_U / LG_Flip", "The surprise column (the 10-bar move over its forecast, σ) and +1 / −1 when it crossed zero on this bar."),
+            ("LG_U / LG_Flip", "The surprise column (the 10-session move over its forecast, in σ) and +1 / −1 when it crossed zero on this session."),
             ("LG_Mid / LG_Above_Mid", "The midline (the middle of the landing band) and whether the close is above it."),
-            ("LG_Risk_Rank / LG_Calm / LG_Risk_Mom / LG_Rising", "Risk's rank in its last 500 bars, calm (bottom third), its change over 10 bars, and rising (past +10%)."),
+            ("LG_Risk_Rank / LG_Calm / LG_Risk_Mom / LG_Rising", "Risk's rank in its last 500 sessions, calm (bottom third), its change over 10 sessions, and rising (past +10%)."),
             ("LG_Ladder / LG_Lad_Up / LG_Lad_Dn", "The stretch ladder's lean (+ up / − down) and how many of its four horizons closed outside their cones."),
-            ("LG_Sigma", "The risk forecast per bar."),
-            ("— THE ORDER —", ""),
-            ("Side / Priority_Long / Priority_Short", "An event on this bar first on its side, then by the trend tape: highest first long, lowest first short."),
-            ("Cost_OK / Signal_Reason", "Whether the round-trip cost is survivable here, and the row's reading in words."),
+            ("LG_Sigma", "The risk forecast for one session."),
+            ("THE ORDER", ""),
+            ("Side / Priority_Long / Priority_Short", "An event on this session first on its side, then by the trend tape: highest first long, lowest first short."),
+            ("Cost_OK / Signal_Reason", "Whether the edge measured on this universe covers a round trip's cost, and the row's reading in words."),
         ]
         legend_data = {"Column Identifier": [k for k, _ in legend],
                        "Metric Description": [v for _, v in legend]}
@@ -1760,12 +1740,7 @@ def to_excel(df):
 
 def _glossary(defs: "dict[str, str]") -> str:
     """Render ``{column: explanation}`` as the panel-footer definition list."""
-    if not defs:
-        return ""
-    return ('<div class="panel-specs glossary">' + "".join(
-        f'<div class="lookback-row"><span class="lbl">{html.escape(str(k))}</span>'
-        f'<span class="val">{ui._glue(html.escape(str(v)))}</span></div>'
-        for k, v in defs.items()) + "</div>")
+    return say.glossary(defs)
 
 
 # ── The context line every chart panel carries ────────────────────────────
@@ -1775,39 +1750,6 @@ def _glossary(defs: "dict[str, str]") -> str:
 # panel carries. Built from the same session keys the command bar reads, which
 # is both less plumbing than threading it through every call site and strictly
 # more correct: a context built from those keys cannot disagree with the bar.
-
-
-# ── Notices, in the app's own vocabulary ──────────────────────────────────
-# Streamlit's st.error / st.warning / st.info each bring their own typeface,
-# icon, radius and ink, none of which the stylesheet reaches — three of them on
-# a page read as three different products' alert systems. These are drop-in
-# replacements taking the same single string, so a call site does not have to
-# know which component it lands in.
-#
-# The split is by SEVERITY, not by colour: an error is something that failed, a
-# warning is something the reader must not miss, an info is context. Amber
-# appears only in the warning tier, because amber is caution in this system and
-# nothing else.
-
-def ui_error(msg, *_a, **_kw) -> None:
-    """Something failed. Rendered as the app's warning box, titled."""
-    ui.render_warning_box("Error", str(msg))
-
-
-def ui_warning(msg, *_a, **_kw) -> None:
-    """Something the reader must not miss, but the page still works."""
-    ui.render_warning_box("Warning", str(msg))
-
-
-def ui_info(msg, *_a, **_kw) -> None:
-    """Context — the empty/degraded state, not an alert.
-
-    ``render_empty_state`` rather than an info box because almost every
-    ``st.info`` in this app was a "nothing to show, and here is why" message,
-    which is what an empty state IS. An info box around that copy reads as an
-    interruption of content that is not there.
-    """
-    ui.render_empty_state("Nothing to show", str(msg))
 
 
 def render_footer():
@@ -1826,23 +1768,24 @@ def render_footer():
 #: each rests on), Inputs & Scope, Run Outputs. Plain words first; a method's name only where it helps.
 _ENGINES = (
     ("P ▲ · Pull-back", "a strong stock on a short dip",
-     "The trend tape — the 3-, 6- and 12-month move in units of the name's own risk — is at 1 or more, "
-     "and the surprise column crosses below zero: a strong stock on a short dip.",
-     (("10-session hold", "+0.77% / +0.40% vs market"),
-      ("21 sessions", "+1.49% / +0.88% · 2007–16 / 2017–26"),
-      ("Read as", "context · about half beat the market"))),
+     "The trend tape (the 3-, 6- and 12-month move in units of the name's own risk) is at 1 or more, and the surprise "
+     "column (the 10-session move against its forecast) crosses below zero. Context, not a trade: about half beat the market.",
+     (("Against the market", "2007–16 / 2017–26"),
+      ("Over 10 sessions", "+0.77% / +0.40%"),
+      ("Over 21 sessions", "+1.49% / +0.88%"))),
     ("L ▼ · Lagging", "behind its peers",
      "The surprise column flips down below the midline while risk is calm and not rising and the "
-     "stretch ladder and the trend both point down.",
-     (("10-session hold", "−0.42% / −0.25% vs market"),
-      ("21 sessions", "−0.99% / −0.65% · 2007–16 / 2017–26"),
-      ("Read as", "lagging peers, not falling"))),
+     "stretch ladder and the trend both point down. It marks a name behind its peers, not one about to fall.",
+     (("Against the market", "2007–16 / 2017–26"),
+      ("Over 10 sessions", "−0.42% / −0.25%"),
+      ("Over 21 sessions", "−0.99% / −0.65%"))),
     ("Edge Study", "tested on your universe",
-     "Every run re-tests both sets on the universe on screen over about fifteen years, against the "
-     "same-day average of the other names, and shows the verdict beside the signal.",
-     (("Measured on", "NSE top 500, daily"),
-      ("Elsewhere", "unmeasured until tested"),
-      ("Verdict", "per set, held out"))),
+     "Both sets are re-tested once a day on the universe on screen, over about fifteen years, against the "
+     "same-day average of the other names, and shows the verdict beside the signal. A large universe is studied on a "
+     f"fixed sample of {_STUDY_SYMBOL_CAP} names.",
+     (("Records above", "NSE top 500"),
+      ("Other universes", "tested when you run them"),
+      ("Judged on", "the later 40% of dates"))),
 )
 
 _OUTPUTS = (
@@ -1872,10 +1815,10 @@ def render_landing_page():
         {"label": "Universes", "value": str(len(UNIVERSE_OPTIONS)),
          "subtext": f"{len(INDEX_LIST)} NSE index lists, US and global indexes, NSE ETFs, commodities, "
                     "currencies, crypto and global macro"},
-        {"label": "History Per Run", "value": "~4.5y",
-         "subtext": "About 1,150 daily bars; P needs 300 before it can fire and L about 750, and every "
-                    "reading uses only the bars before it"},
-        {"label": "Edge Study", "value": f"~{_STUDY_YEARS}y",
+        {"label": "History Per Run", "value": "~4.5 years",
+         "subtext": "About 1,150 sessions. P needs 300 before it can fire and L about 750, and every "
+                    "reading uses only the sessions up to its own"},
+        {"label": "Edge Study", "value": f"~{_STUDY_YEARS} years",
          "subtext": "Both sets re-tested on the universe on screen, against the same day's other names"},
     ], max_cols=3, key="landing-coverage")
     ui.render_section_header("Run Outputs", "Three views land on screen when a run finishes, one per tab.",
@@ -1907,17 +1850,23 @@ def render_sidebar() -> SidebarState:
         ui.render_nav_brand("SANKET", "संकेत · ranked book · signals")
         st.markdown('<div class="sidebar-title">Mode</div>', unsafe_allow_html=True)
         mode = st.selectbox("Mode", MODES, key="sb_mode", label_visibility="collapsed",
-                            format_func=lambda m: MODE_LABEL.get(m, m))
+                            format_func=lambda m: MODE_LABEL.get(m, m),
+                            help="Signal Screen reads one universe on one date for the two signals. Ranked Book ranks the NSE "
+                                 "top 500 each month and holds the 20 names that rule picks.")
         universe, selected_index, analysis_date = None, None, _today_ist()
         if mode == RV.MODE:
-            run_clicked = st.button("REFRESH BOOK", type="primary", width='stretch')
+            run_clicked = st.button("Refresh book", type="primary", width='stretch')
         else:
             st.markdown('<div class="sidebar-title">Universe</div>', unsafe_allow_html=True)
-            universe = st.selectbox("Universe", UNIVERSE_OPTIONS, key="sb_universe", label_visibility="collapsed")
+            universe = st.selectbox("Universe", UNIVERSE_OPTIONS, key="sb_universe", label_visibility="collapsed",
+                                    help="The market to read. The signals' records come from the NSE top 500; anywhere else the "
+                                         "Edge Study tests them first.")
             if universe == "India Indexes":
-                selected_index = st.selectbox("Index", INDEX_LIST, key="sb_india_index", label_visibility="collapsed")
+                selected_index = st.selectbox("Index", INDEX_LIST, key="sb_india_index", label_visibility="collapsed",
+                                              help="Whose members to read. Each name in the index is screened.")
             elif universe == "US Indexes":
-                selected_index = st.selectbox("Index", US_INDEX_LIST, key="sb_us_index", label_visibility="collapsed")
+                selected_index = st.selectbox("Index", US_INDEX_LIST, key="sb_us_index", label_visibility="collapsed",
+                                              help="Whose members to read. Each name in the index is screened.")
             else:
                 selected_index = {"Global Indexes": "Global Benchmark Indexes", "ETF Index": "NSE ETF Universe",
                                   "Commodities": "Global Commodities", "Currency": "Major FX Pairs",
@@ -1925,8 +1874,10 @@ def render_sidebar() -> SidebarState:
             st.markdown('<div class="sidebar-title">Date</div>', unsafe_allow_html=True)
             analysis_date = st.date_input("Date", format="DD/MM/YYYY", min_value=_today_ist() - datetime.timedelta(days=3652),
                                           max_value=_today_ist(), key="sb_analysis_date",
-                                          label_visibility="collapsed")
-            run_clicked = st.button("RUN SCREEN", type="primary", width='stretch')
+                                          label_visibility="collapsed",
+                                          help="The session to read. A holiday or a weekend reads the last session before it, "
+                                               "and a past date also shows how far each price has moved since.")
+            run_clicked = st.button("Run screen", type="primary", width='stretch')
         sid = _engine_settings(universe, selected_index)
         st.session_state["engine_settings"] = sid
         _render_appearance_control()
@@ -1989,7 +1940,8 @@ def run_screener_analysis(universe, selected_index, analysis_date, show_progress
     stock_list, msg = resolve_universe(universe, selected_index)
     if not stock_list:
         console.error(msg)
-        ui_error(msg)
+        st.session_state["run_error"] = (f"No list of names came back for {selected_index or universe}. The exchange's site, or the "
+                                         "page the list is read from, did not answer. Try again in a few minutes.")
         return None
     console.success(f"Fetched {len(stock_list)} symbols for {selected_index}")
     _p(15, "Fetching Market Data", f"{len(stock_list)} symbols")
@@ -1999,13 +1951,14 @@ def run_screener_analysis(universe, selected_index, analysis_date, show_progress
     data_dict, fetch_msg = get_universe_data(stock_list, end_date=end_date, timeframe="Daily")
     if not data_dict:
         console.error(fetch_msg)
-        ui_error(fetch_msg)
+        st.session_state["run_error"] = (f"No prices came back for any of the {len(stock_list)} names in {selected_index or universe}. "
+                                         "Yahoo Finance often limits a busy hour. Try again in a few minutes.")
         return None
     console.success(f"Downloaded {len(data_dict)} symbols")
     console.end_phase("Data acquisition")
 
     console.start_phase("SIGNAL SCREEN", 2, 2)
-    console.item("Signals", f"{sid.trigger_label} · hold {sid.horizon} bars · entry next open")
+    console.item("Signals", f"{sid.trigger_label} · hold {sid.horizon} bars · measured from the next close")
     console.item("Measured", _board_state(study)[0])
     for _k in lg.SETS:
         console.item(f"  set {_k}", " · ".join(f"{_SIDE_GLYPH[_sd]} {_set_verdict(study, _k, _sd)[0]}"
@@ -2079,19 +2032,12 @@ def run_screener_analysis(universe, selected_index, analysis_date, show_progress
     if show_progress and external_progress_slot is None:
         progress_slot.empty()
     if not results:
-        if not data_dict:
-            ui_warning(f"**No market data retrieved** for {selected_index} as of {analysis_date}.")
-        elif warming >= len(data_dict):
-            ui_warning(f"**Every symbol is still warming up.** The ledger needs {sid.min_bars} daily bars "
-                       f"before a name can signal, and none of the {len(data_dict)} symbols has that much "
-                       f"history as of {analysis_date}.")
-        else:
-            ui_info(f"**Nothing to show** — {len(data_dict)} of {len(stock_list)} symbols had data for "
-                    f"{analysis_date}, but none could be read. Try an adjacent trading date.")
-        return pd.DataFrame(columns=list(dict.fromkeys(
-            ["Symbol", "DisplayName", "SimpleName", "Price", "PctChange", "BUY_Today", "BUY_1d", "BUY_2d",
-             "BUY_3d", "BUY_5d", "SELL_Today", "SELL_1d", "SELL_2d", "SELL_3d", "SELL_5d"]
-            + list(eng.SNAPSHOT_COLUMNS) + list(eng.RANK_CONTRACT))))
+        st.session_state["run_error"] = (
+            f"None of the {len(data_dict)} names has the {sid.min_bars} sessions of history a signal needs by "
+            f"{pd.Timestamp(analysis_date):%d %b %Y}. Pick a later date." if warming >= len(data_dict) else
+            f"Prices came back for {len(data_dict)} of {len(stock_list)} names, and none could be read on "
+            f"{pd.Timestamp(analysis_date):%d %b %Y}. Try another date.")
+        return None
     return eng.compute_ranking(pd.DataFrame(results), sid, study=study)
 
 
@@ -2182,15 +2128,15 @@ def _dash_cell() -> str:
 
 #: What each set's triangle means — the tooltip an event cell carries for the set that fired it.
 _SET_TIPS = {
-    ("P", 1): "P ▲ - a pull-back in a strong trend: the trend tape at 1 or more while the surprise column "
-              "crossed below zero. NSE top 500, daily, over the equal-weight market: +0.77% (2007–16) and "
-              "+0.40% (2017–26) in the 10-session hold, +1.49% and +0.88% in 21. About half its signals beat "
-              "the market, and at 0.80% a round trip the 10-session edge does not cover the cost: "
+    ("P", 1): "P ▲, a pull-back in a strong trend: the trend tape at 1 or more while the surprise column "
+              "crossed below zero. On the NSE top 500 it led the market by +0.77% (2007–16) and "
+              "+0.40% (2017–26) over 10 sessions, +1.49% and +0.88% over 21. About half its signals beat "
+              "the market, and at 0.80% a round trip the 10-session lead does not cover the cost: "
               "context, not a trade.",
-    ("L", -1): "L ▼ - lagging: the surprise column flipped negative below the midline, risk calm and not rising, "
-               "the ladder and the trend down. NSE top 500, against the market: −0.42% / −0.25% in 10 sessions, "
-               "−0.99% / −0.65% in 21 (2007–16 / 2017–26), but the names roughly held their price: lagging, "
-               "not falling.",
+    ("L", -1): "L ▼, lagging: the surprise column flipped negative below the midline, risk calm and not rising, "
+               "the ladder and the trend down. On the NSE top 500 it trailed the market by 0.42% (2007–16) and "
+               "0.25% (2017–26) over 10 sessions, 0.99% and 0.65% over 21, but the names roughly held their "
+               "price: lagging, not falling.",
 }
 
 
@@ -2209,7 +2155,7 @@ def _event_tip(side: int, tag: str, study=None) -> str:
         tip = _SET_TIPS.get((k, side), k)
         if study is not None:
             v = study.verdict("buy" if side > 0 else "sell", k)[0]
-            tip += f" Measured here: {v}."
+            tip += f" Tested on this universe: {edge.WORDS.get(v, v).lower()}."
         out.append(tip)
     return "\n".join(out)
 
@@ -2241,25 +2187,26 @@ def _state_cell(row, study=None) -> str:
         up = "▲" in s
         tag = s.split()[-1]
         title = ("Set P is armed: the trend tape is at 1 or more and the surprise column is still at or above zero. "
-                 "Its next crossing below zero fires P - a pull-back in a strong trend." if up else
+                 "Its next crossing below zero fires P, a pull-back in a strong trend." if up else
                  "Set L is armed: risk calm and not rising, the ladder and the trend down, the column still at or above "
                  "zero. Its next flip down with the close below the midline fires L.")
         return (f'<td class="numeric" style="color:{_long_c() if up else _short_c()}; font-size:{ui.FS["2xs"]}; '
                 f'white-space:nowrap;" title="{html.escape(title)}">ready {"▲" if up else "▼"} {html.escape(tag)}</td>')
     if s == "WARMING UP":
-        title = "No risk forecast yet - the engine needs about a year of bars."
+        title = "No risk forecast yet: that takes about a year of sessions."
         return (f'<td class="numeric" style="color:{_gold_c()}; font-size:{ui.FS["2xs"]};" '
                 f'title="{html.escape(title)}">{s.lower()}</td>')
     tt = row.get('LG_Trend')
     tt = float(tt) if tt is not None and pd.notna(tt) else float("nan")
-    title = (f"Trend tape {tt:+.1f}" if np.isfinite(tt) else "Trend tape not read") + \
-            (" - below 1, so P is not armed." if np.isfinite(tt) and tt < lg.STRONG else
-             " - strong, P fires when the column next crosses below zero." if np.isfinite(tt) else ".")
+    title = (f"Trend tape {say.near(tt, (0, lg.STRONG), 1)}" if np.isfinite(tt) else "Trend tape not read") + \
+            (", below 1, so P is not armed." if np.isfinite(tt) and tt < lg.STRONG else
+             ", strong: P fires when the column next crosses back above zero and then below it." if np.isfinite(tt) else ".")
     d = int(row.get('PRG_Decl', 0) or 0)
     if d:
         age = row.get('PRG_Decl_Age')
-        age_t = f" {int(age)}b" if age is not None and pd.notna(age) else ""
-        title = f"The last event was {'▲ P' if d > 0 else '▼ L'}{age_t} ago. " + title
+        n = int(age) if age is not None and pd.notna(age) else None
+        age_t = "" if n is None else f" {n} ago"
+        title = f"The last event was {'▲ P' if d > 0 else '▼ L'}" + ("" if n is None else f", {n} session{'s' if n != 1 else ''} ago") + ". " + title
         return (f'<td class="numeric" style="color:{_long_c() if d > 0 else _short_c()}; '
                 f'font-size:{ui.FS["2xs"]};" title="{html.escape(title)}">'
                 f'last {"▲" if d > 0 else "▼"} ·{age_t}</td>')
@@ -2281,10 +2228,8 @@ def _hold_cell(age, horizon, direction) -> str:
     col = _long_c() if d > 0 else _short_c() if d < 0 else _neut_c()
     if n > h:
         return (f'<td class="numeric" style="color:{_neut_c()}; font-size:{ui.FS["2xs"]};" '
-                f'title="window expired — the declared horizon is {h} bars">expired</td>')
-    frac = 1.0 - (n / max(h, 1))
-    title = (f'day {n} of {h} in the hold window · {frac*100:.0f}% of the declared horizon left. '
-             f'Entry was the open after the signal bar.')
+                f'title="Its {h} sessions are over">over</td>')
+    title = f'Sessions since the event: {n}. The record runs {h} sessions, from the close of the session after it.'
     return (f'<td class="numeric" style="color:{col}; font-weight:600; font-size:{ui.FS["2xs"]};" '
             f'title="{html.escape(title)}">{n}/{h}</td>')
 
@@ -2297,7 +2242,7 @@ def _entry_status(row, offset: int, side: str = 'buy'):
     (sigma units). Returns (label, color, title).
     """
     if offset == 0:
-        return ('Now', _neut_c(), 'fresh — fired on the snapshot bar')
+        return ('Now', _neut_c(), 'It fired on this session')
     closes = row.get('Close_Hist')
     if not isinstance(closes, (list, tuple)) or offset >= len(closes):
         return ('—', _dim(), '')
@@ -2311,12 +2256,13 @@ def _entry_status(row, offset: int, side: str = 'buy'):
     scale = (float(rv) * (offset ** 0.5)) if (rv is not None and pd.notna(rv) and float(rv) > 0) else None
     if scale and scale > 0:
         sig = dm / scale
-        title = f'{dm*100:+.1f}% since the fire bar, in the signal\'s direction ({sig:+.1f} sigma)'
+        title = (f'{dm*100:+.1f}% since the event, in the signal\'s direction: '
+                 f'{say.near(sig, (-1.0, 0.5, 1.5), 1)} of its usual moves over that time')
         if sig <= -1.0: return ('Adverse', _neut_c(), title)
         if sig >= 1.5:  return ('Extended', _gold_c(), title)
         if sig >= 0.5:  return ('Running', good, title)
         return ('Open', good, title)
-    title = f'{dm*100:+.1f}% since the fire bar, in the signal\'s direction'
+    title = f'{dm*100:+.1f}% since the event, in the signal\'s direction'
     if dm <= -0.03: return ('Adverse', _neut_c(), title)
     if dm >= 0.06:  return ('Extended', _gold_c(), title)
     if dm >= 0.02:  return ('Running', good, title)
@@ -2428,10 +2374,10 @@ def _is_latest(analysis_date) -> bool:
 def _age_labels(timeframe: str, latest: bool = True) -> list:
     """Age buckets, worded for the date on screen: 'Today' only when it is today."""
     if timeframe == 'Weekly':
-        return (["This Week", "1 Week Ago", "2 Weeks Ago", "3 Weeks Ago", "Within 5 Weeks"] if latest else
-                ["That Week", "1 Week Before", "2 Weeks Before", "3 Weeks Before", "Within 5 Weeks"])
-    return (["Today", "1 Day Ago", "2 Days Ago", "3 Days Ago", "Within 5 Days"] if latest else
-            ["On the Date", "1 Session Before", "2 Sessions Before", "3 Sessions Before", "Within 5 Sessions"])
+        return (["This Week", "1 Week Ago", "2 Weeks Ago", "3 Weeks Ago", "4 Weeks Ago"] if latest else
+                ["That Week", "1 Week Before", "2 Weeks Before", "3 Weeks Before", "4 Weeks Before"])
+    return (["Today", "1 Session Ago", "2 Sessions Ago", "3 Sessions Ago", "4 Sessions Ago"] if latest else
+            ["On the Date", "1 Session Before", "2 Sessions Before", "3 Sessions Before", "4 Sessions Before"])
 
 
 def _bucket_signals_by_age(results_df: pd.DataFrame, side: str = 'buy', timeframe: str = 'Daily',
@@ -2489,7 +2435,7 @@ def _bucket_signals_by_age(results_df: pd.DataFrame, side: str = 'buy', timefram
             'rows': rows,
         }
     n_all = sum(s['count'] for s in stats.values())
-    trend = f"{n_all} {'▲' if _is_buy_side(side) else '▼'} in the last 5 bars"
+    trend = f"{n_all} {'▲' if _is_buy_side(side) else '▼'} in the last 5 sessions"
     trend_color = _side_palette(side)["accent_light"] if n_all else _neut_c()
     return buckets, stats, trend, trend_color
 
@@ -2504,7 +2450,7 @@ def _build_signal_table_html(stats: dict, side: str = 'buy', timeframe: str = 'D
         if stats[age]['count'] == 0:
             continue
         s = stats[age]
-        _since = "" if not np.isfinite(s['avg_since']) else f" · avg since fired {s['avg_since']:+.1f}%"
+        _since = "" if not np.isfinite(s['avg_since']) else f" · on average {s['avg_since']:+.1f}% since"
         rows.append(_sect_row(_NCOLS, _pal["accent_light"],
                               f"{_pal['mark']} {age} · {s['count']} name{'s' if s['count'] != 1 else ''}", _since.lstrip(" ·")))
         for row in s['rows']:
@@ -2514,7 +2460,7 @@ def _build_signal_table_html(stats: dict, side: str = 'buy', timeframe: str = 'D
             fc = row.get('_fire_close')
             since = (price / float(fc) - 1) * 100 if fc is not None and pd.notna(fc) and float(fc) > 0 else float('nan')
             since_td = (f'<td class="numeric" style="color:{_signed_color(since)}; font-weight:600;" '
-                        f'title="close at the event bar {float(fc):,.2f}">{since:+.2f}%</td>'
+                        f'title="It closed at {float(fc):,.2f} on the event">{since:+.2f}%</td>'
                         if np.isfinite(since) else _dash_cell())
             rows.append(f"""
             <tr>
@@ -2529,17 +2475,18 @@ def _build_signal_table_html(stats: dict, side: str = 'buy', timeframe: str = 'D
                 {_status_cell(row.get('_entry', ('—', _dim(), '')))}
             </tr>""")
     if not rows:
-        rows.append(f'<tr><td class="empty" colspan="{_NCOLS}">— no {_pal["label"]} events in the last 5 bars —</td></tr>')
+        rows.append(f'<tr><td class="empty" colspan="{_NCOLS}">No {_pal["mark"]} in the last 5 sessions</td></tr>')
     head = (_th("Symbol", numeric=False) + _th("Price") + _th("% Change")
-            + _th("Set", "The set that fired this event — P a pull-back in a strong trend (▲) · L a name lagging its "
-                         "peers (▼). Hover for what it means and its measured verdict on this universe.", numeric=False)
+            + _th("Set", "The signal that fired: P, a pull-back in a strong trend (▲), or L, a name lagging its peers (▼). "
+                         "Hover for its record and how it tested on this universe.", numeric=False)
             + _th("Trend", "The trend tape: the 3-, 6- and 12-month move in units of the name's own risk. P needs "
                            "it at 1 or more; L below 0.")
-            + _th("Column", "The surprise column now: the 10-bar move over its forecast, in σ. Both sets fire on "
+            + _th("Column", "The surprise column now: the 10-session move over its forecast, in σ. Both sets fire on "
                             "its crossing below zero.")
-            + _th("Since fired", "The price now against the close of the bar that fired the event.")
-            + _th("Hold", "Bars into the 10-bar hold window (entry was the open after the event bar)")
-            + _th("Entry", "Has price already run in the event's direction since it fired (σ units)?"))
+            + _th("Since fired", "The price now against the close on the event.")
+            + _th("Hold", "Sessions since the event, against the 10 its record is held for. The record buys at the next session's close.")
+            + _th("Entry", "How far the price has already moved the signal's way, against its usual moves. Open: little. Running: half a "
+                            "usual move or more. Extended: 1.5 or more. Adverse: one or more the other way."))
     return _html_doc(head, rows, 760, cols=("symbol", "price", "chg", "sets", "trend", "column", "chg", "hold", "entry"))
 
 
@@ -2552,7 +2499,7 @@ def _trend_cell(v) -> str:
     if not np.isfinite(t):
         return _dash_cell()
     col = _long_c() if t >= lg.STRONG else _short_c() if t < 0 else _neut_c()
-    return f'<td class="numeric" style="color:{col}; font-weight:600;">{t:+.2f}</td>'
+    return f'<td class="numeric" style="color:{col}; font-weight:600;">{say.near(t, (0, lg.STRONG))}</td>'
 
 
 def _column_cell(v) -> str:
@@ -2563,7 +2510,7 @@ def _column_cell(v) -> str:
         return _dash_cell()
     if not np.isfinite(u):
         return _dash_cell()
-    return f'<td class="numeric" style="color:{_signed_color(u)};">{u:+.2f}σ</td>'
+    return f'<td class="numeric" style="color:{_long_c() if u > 0 else _short_c() if u < 0 else _neut_c()};">{say.near(u)}σ</td>'
 
 
 def _build_watch_table_html(df: pd.DataFrame, side: str = 'buy', study=None) -> str:
@@ -2578,7 +2525,7 @@ def _build_watch_table_html(df: pd.DataFrame, side: str = 'buy', study=None) -> 
     buy = _is_buy_side(side)
     rows = []
     if df.empty:
-        rows.append(f'<tr><td class="empty" colspan="{_NCOLS}">Nothing on this side\'s watch</td></tr>')
+        rows.append(f'<tr><td class="empty" colspan="{_NCOLS}">No name is ready on this side</td></tr>')
     for _, row in df.iterrows():
         symbol = html.escape(str(row.get('DisplayName', row.get('Symbol', ''))))
         price = float(row.get('Price', 0) or 0)
@@ -2591,32 +2538,32 @@ def _build_watch_table_html(df: pd.DataFrame, side: str = 'buy', study=None) -> 
         if pd.notna(u):
             armed = u >= 0                                 # both sets fire on the crossing below zero
             u_col = _neut_c() if armed else _dim()
-            u_tip = (f"the surprise is {u:+.2f}σ; the trigger is its crossing below zero"
-                     + ("" if armed else " — it is already below, so it must cross back up and down again"))
+            u_tip = (f"The surprise is {say.near(u)}σ, and its next crossing below zero is the trigger"
+                     + ("" if armed else ". It is already below, so it must cross up and then down again"))
             u_td = (f'<td class="numeric" style="color:{u_col}; font-weight:600;" title="{html.escape(u_tip)}">'
-                    f'{u:+.2f}σ</td>')
+                    f'{say.near(u)}σ</td>')
         else:
             u_td = _dash_cell()
         if pd.notna(mid) and mid > 0 and price > 0 and not buy:        # only L needs the midline
             dm = (price / mid - 1) * 100
             ok = dm < 0
             m_td = (f'<td class="numeric" style="color:{(_long_c() if buy else _short_c()) if ok else _neut_c()}; '
-                    f'font-weight:600;" title="close {"above" if dm > 0 else "below"} the midline by {abs(dm):.2f}% — '
-                    f'{"on" if ok else "not yet on"} the side the event needs">{dm:+.2f}%</td>')
+                    f'font-weight:600;" title="The close is {say.near(abs(dm), sign=False)}% {"below" if ok else "above"} the midline: '
+                    f'{"on" if ok else "not yet on"} the side the event needs">{say.near(dm)}%</td>')
         else:
             m_td = _dash_cell()
         r_td = (f'<td class="numeric" style="color:{_long_c() if prk < 100 / 3 else _gold_c()};" '
-                f'title="risk\'s rank in its last 500 bars — calm is below 33 (set L needs it)">{prk:.0f}</td>'
+                f'title="Risk\'s rank in its last 500 sessions. Set L needs calm: the lowest third">{say.near(prk, (33, 34), 0, False)}</td>'
                 if pd.notna(prk) and not buy else _dash_cell())
         lad_wrong = pd.notna(lad) and lad >= 0
         l_td = (f'<td class="numeric" style="color:{_gold_c() if lad_wrong else _signed_color(lad)};" '
-                f'title="the stretch ladder\'s lean — the mean surprise across four horizons as a share of its band'
-                f'{" · not yet leaning down, as set L needs" if lad_wrong else ""}">{lad:+.2f}</td>'
+                f'title="The stretch ladder\'s lean: the average surprise over four spans, as a share of each band'
+                f'{". Not yet leaning down, as set L needs" if lad_wrong else ""}">{say.near(lad)}</td>'
                 if pd.notna(lad) and not buy else _dash_cell())
         t_ok = pd.notna(trd) and ((trd >= lg.STRONG) if buy else (trd < 0))
         t_td = (f'<td class="numeric" style="color:{_signed_color(trd) if t_ok else _gold_c()}; font-weight:600;" '
-                f'title="the trend tape in σ over 63 / 126 / 252 bars — set ' + ('P needs it at 1 or more' if buy else 'L needs it below 0')
-                + f'">{trd:+.2f}</td>' if pd.notna(trd) else _dash_cell())
+                f'title="The trend tape over 63, 126 and 252 sessions. Set ' + ('P needs it at 1 or more' if buy else 'L needs it below 0')
+                + f'">{say.near(trd, (0, lg.STRONG))}</td>' if pd.notna(trd) else _dash_cell())
         rows.append(f"""
         <tr>
             <td class="symbol">{symbol}</td>
@@ -2627,18 +2574,18 @@ def _build_watch_table_html(df: pd.DataFrame, side: str = 'buy', study=None) -> 
             {_hold_cell(row.get('PRG_Hold_Age'), row.get('PRG_Horizon', eng.HORIZON), row.get('PRG_Hold_Dir'))}
         </tr>""")
     head = (_th("Symbol", numeric=False) + _th("Price") + _th("% Change")
-            + _th("Watch", "ready ▲ P: the trend tape at 1 or more, the column at or above zero — its next crossing "
-                           "below zero fires P. ready ▼ L: risk calm and not rising, the ladder and the trend down, "
-                           "the column at or above zero — its next flip down below the midline fires L.")
+            + _th("Watch", "Ready ▲ P: the trend tape at 1 or more and the column at or above zero, so its next crossing "
+                           "below zero fires P. Ready ▼ L: risk calm and not rising, the ladder and the trend down, "
+                           "the column at or above zero, so its next flip down below the midline fires L.")
             + _th("Column", "The surprise column, in σ. Both sets fire on its crossing below zero. Bright: at or "
-                            "above zero, the trigger is the next thing that can happen. Dim: already below — it "
+                            "above zero, so the trigger can come next. Dim: already below, so it "
                             "must cross back up first.")
             + _th("vs Mid", "Close against the midline (the middle of the landing band). Set L needs it below on "
-                            "the trigger bar; set P does not read it.")
-            + _th("Risk", "Risk's rank in its last 500 bars, 0-100. Calm (green) is the bottom third. Set L only.")
-            + _th("Ladder", "The stretch ladder's lean — the outer trend tape. Set L needs it below zero. Set L only.")
+                            "the session it fires; set P does not read it.")
+            + _th("Risk", "Risk's rank in its last 500 sessions, 0 to 100. Calm (green) is the lowest third. Set L only.")
+            + _th("Ladder", "The stretch ladder's lean: the average surprise over four spans. Set L needs it below zero. Set L only.")
             + _th("Trend", "The trend tape in σ. Set P needs it at 1 or more; set L below 0. Gold: not there.")
-            + _th("Hold", "Bars into the hold window of the latest event, of either set"))
+            + _th("Hold", "Sessions since the latest event of either set, against the 10 its record is held for"))
     return _html_doc(head, rows, _MAXH, cols=("symbol", "price", "chg", "state", "column", "vsmid", "risk",
                                               "ladder", "trend", "hold"))
 
@@ -2647,9 +2594,9 @@ def _build_watch_table_html(df: pd.DataFrame, side: str = 'buy', study=None) -> 
 #: (v11; studies/v23_signals): the share firing its set on the next bar and within 10 bars. Names
 #: not ready: ~0.0–0.3% on the next bar, ~4–5% within 10.
 _WATCH_GROUPS = (
-    ("Ready · P ▲ pull-back", "the trend tape at 1 or more, the column at or above zero", "~10% next bar · ~57% in 10"),
+    ("Ready · P ▲ pull-back", "the trend tape at 1 or more, the column at or above zero", "about 10% fire at the next session, 57% within 10"),
     ("Ready · L ▼ lagging", "risk calm and not rising, the ladder and the trend down, the column at or above zero",
-     "~24% next bar · ~62% in 10"),
+     "about 24% fire at the next session, 62% within 10"),
 )
 
 
@@ -2675,30 +2622,29 @@ def _watch_frame(results_df: pd.DataFrame, side: str) -> pd.DataFrame:
 
 _SIGNAL_TYPE_REFERENCE = [
     ("P ▲ · Pull-back", "emerald",
-     "Fires when the trend tape — the 3-, 6- and 12-month move in units of the name's own risk — is at 1 or "
-     "more and the surprise column (the 10-bar move against its forecast) crosses below zero: a strong "
-     "stock on a short dip. On the NSE top 500, daily, it beat the equal-weight market by +0.77% (2007–16) "
-     "and +0.40% (2017–26) over the 10-session hold, t 4.4 and 3.1, and by +1.49% and +0.88% over 21 "
+     "Fires when the trend tape (the 3-, 6- and 12-month move in units of the name's own risk) is at 1 or "
+     "more and the surprise column (the 10-session move against its forecast) crosses below zero: a strong "
+     "stock on a short dip. On the NSE top 500 it beat the same amount in every name by +0.77% (2007–16) "
+     "and +0.40% (2017–26) over 10 sessions, t 4.4 and 3.1, and by +1.49% and +0.88% over 21 "
      "sessions, t 5.0 and 3.7. One signal is close to a coin flip: about half beat the market, the median "
      "by −0.12%. At 0.80% a round trip (the Ranked Book's cost) the 10-session edge does not "
-     "cover the cost, and the 21-session one about covers it: context, not a trade. Strong-trend names with "
-     "top-fifth momentum did better, but as well on days with no P — that edge is the "
-     "Ranked Book's. The same mark Anumaan draws from v2.8."),
+     "cover the cost, and the 21-session one about covers it: context, not a trade. Strong names in the top "
+     "fifth by momentum did better, but no better on a P than on other days: that edge is the "
+     "Ranked Book's. Anumaan draws the same mark."),
     ("L ▼ · Lagging", "rose",
      "Fires when the surprise column flips negative with the close below the midline, risk calm (the "
-     "bottom third of its 500-bar range) and not rising, and the stretch ladder and the trend tape both "
+     "lowest third of its last 500 sessions) and not rising, and the stretch ladder and the trend tape both "
      "down. Same stocks: −0.42% (2007–16) and −0.25% (2017–26) against the market over 10 sessions, "
-     "t −2.9 and −1.9 (the later one is weak), and −0.99% and −0.65% over 21, t −4.0 and −3.3 — but the names roughly held their "
-     "price: a name lagging its peers, not one about to fall."),
+     "t −2.9 and −1.9 (the later one is weak), and −0.99% and −0.65% over 21, t −4.0 and −3.3. The names roughly held their "
+     "price: lagging their peers, not about to fall."),
     ("Edge Study · tested on your universe", "amber",
-     "Every run tests both sets on the universe on screen: about 15 years of events, each measured "
-     "against the same-day average of the other names, scaled by its volatility, intervals from a block "
-     "bootstrap over dates, judged on the final 40% held out. Nothing is tuned to your data, and a weak "
-     "verdict is reported, never applied: the sets still fire."),
-    ("Retired in v11 · no edge", "violet",
-     "v10's set A (entering a state the name's own record had proven: too rare to judge — on the NSE top "
-     "500 it never fired before 2017), set B on both sides (a column flip in calm risk: no edge in either "
-     "decade) and set C ▲ (B with the trend up: weaker than P in both decades)."),
+     "Both sets are tested on the universe on screen, once a day: about 15 years of events, each against the "
+     "same-day average of the other names. The verdict is judged on the later 40% of the dates. Nothing is "
+     "tuned to your data, and a weak verdict is shown, never applied: the sets still fire."),
+    ("Timing · what the records assume", "violet",
+     "A signal is known at the close of its session. The records buy at the next session's close and sell 10 "
+     "sessions later, before costs. The Hold column counts sessions from the signal itself. Buying at the next open instead is "
+     "not what was measured."),
 ]
 
 
@@ -2734,7 +2680,8 @@ def _render_live_record() -> None:
         lr = _live_record_cached(_live_stamp())
     except Exception as exc:
         usage.event("source", "failed", "live record", once=True, why=f"{type(exc).__name__}: {exc}", instead="a line saying so")
-        st.caption(f"Live record unavailable: {type(exc).__name__}")
+        ui.render_empty_state("Live record not read", "Its files could not be opened just now. The signals and the study above do "
+                              "not depend on it. Try again in a few minutes.")
         return
     nxt = lr["next_review"]
     ui.render_section_header(
@@ -2747,23 +2694,24 @@ def _render_live_record() -> None:
     for s in ("P", "L"):
         for h in FW.HS:
             x = run.loc[(s, h)]
-            tested = f"tested 2017–26: {_signed_pct(x['tested'])}"
+            tested = f"tested in 2017–26 {_signed_pct(x['tested'])}"
             if not x["events"]:
                 items.append(dict(label=f"{FW.SET_NAMES[s]} · {h} sessions", value="—",
-                                  subtext=f"no {h}-session window has ended yet · {tested}"))
+                                  subtext=f"no signal is {h} sessions old yet · {tested}"))
                 continue
             good = (x["mean"] > 0) if s == "P" else (x["mean"] < 0)
-            t = "t —" if not np.isfinite(x["t"]) else f"t {x['t']:.2f}".replace("-", "−")
+            t = f"t {say.near(x['t'], (2, -2), sign=False)}"
             items.append(dict(label=f"{FW.SET_NAMES[s]} · {h} sessions", value=_signed_pct(x["mean"]),
-                              color_class="success" if good else "danger",
+                              color_class="neutral" if say.tone(x["mean"], 2) == "neutral" else "success" if good else "danger",
                               subtext=f"{t} · {int(x['events'])} events on {int(x['dates'])} dates · "
-                                      f"{x['beat']:.0%} beat the market · {tested}"))
+                                      f"{say.near(100 * x['beat'], (50,), 0, False)}% beat the market · {tested}"))
     ui.render_kpi_strip(items, max_cols=4, key="kpi-live-record")
     sig = FW.load_signals()
     a, b = st.columns([1.1, 1])
     with a:
         if not len(sig):
-            st.caption("Nothing logged yet. The nightly job computes each session's P ▲ and L ▼ after NSE's files are out.")
+            ui.render_empty_state("No event logged yet", "Each night's P ▲ and L ▼ on the NSE top 500 are written down once NSE's "
+                                  "files for the session are out.")
         else:
             out = FW.load_outcomes()
             ex = {h: out[out["h"] == h].set_index(["date", "id"])["ex"] for h in FW.HS}
@@ -2772,12 +2720,13 @@ def _render_live_record() -> None:
             view = pd.DataFrame({"Date": v["date"].dt.strftime("%d %b %Y"), "Symbol": v["symbol"],
                                  "Set": v["set"].map(FW.SET_NAMES), "Close": v["close"].round(2)})
             for h in FW.HS:
-                view[f"{h} sessions"] = [_signed_pct(ex[h].get(k_, np.nan)) for k_ in key]
+                view[f"After {h}"] = [_signed_pct(ex[h].get(k_, np.nan)) for k_ in key]
             ui.render_table_panel(view, key="live-record", title="Events",
-                                  context=f"{lr['events']} on {lr['sessions']} sessions · excess over the equal-weight "
-                                          "top 500 from the next close, filled in as each window ends",
+                                  context=f"{lr['events']} on {lr['sessions']} session{'s' if lr['sessions'] != 1 else ''}",
                                   label_col="Symbol", show_index=False, max_height=480,
-                                  sign_color_cols={f"{h} sessions" for h in FW.HS})
+                                  sign_color_cols={f"After {h}" for h in FW.HS},
+                                  footer="After 10 and After 21: the lead over the NSE top 500 that many sessions on, bought at the next "
+                                         "close. Each is filled in when its sessions are over.")
     with b:
         last = lr["last_review"]
         said = ""
@@ -2787,14 +2736,14 @@ def _render_live_record() -> None:
         ui.render_interpretation_card(
             "How it is read",
             said +
-            "<b>Logged, not tuned.</b> Each session's signals are computed on the 1,665 calendar days of NSE closes "
-            "up to it, the depth the screen fetches, and stored once; each outcome is written when its window ends."
+            "<b>Written once, never changed.</b> Each session's signals are worked out on the four and a half years of NSE "
+            "prices up to it, as the screen does, and stored; each outcome is added when its sessions are over."
             "<br><br><b>Read at fixed reviews:</b> the first NSE session of February, 2028 to 2032. A set whose "
-            "10-session mean sits on the wrong side of zero with a t beyond 2 is marked <i>not holding live</i>; "
-            "from 2030, one that falls short of its tested mean with a t of 2 is marked <i>weaker live than tested</i>. "
-            "No rule changes because of it; a study is opened.<br><br>"
-            "<b>L depends on its history:</b> its bands are learned over every bar it sees, so at this depth it agrees "
-            "with the tested full-history L on about 88–90% of events (P on all).",
+            "10-session average is on the wrong side of zero with a t beyond 2 is marked <i>not holding live</i>; "
+            "from 2030, one that falls short of its tested average with a t of 2 is marked <i>weaker live than tested</i>. "
+            "That changes no rule by itself; it opens a new study.<br><br>"
+            "<b>L depends on how far back it reads.</b> With four and a half years it fires on 88 to 90% of the events that the "
+            "full history gives. P fires on all of them.",
             color="neutral")
 
 
@@ -2805,7 +2754,7 @@ def _render_system_data_tab(results_df, analysis_date, universe=None, selected_i
         sid = _active_engine_settings()
     ui.render_section_header(
         "System Data",
-        "Exports, every name, the definitions and the Edge Study",
+        "Exports, every name, the definitions, the live record and the Edge Study",
         icon="database", accent="cyan",
     )
 
@@ -2822,7 +2771,7 @@ def _render_system_data_tab(results_df, analysis_date, universe=None, selected_i
         return to_excel(frame)
 
     with ui.panel("sysdata-exports", context=f"Exports · {len(results_df)} symbols · Excel"):
-        foot = ui.panel_foot("sysdata-exports", "Every computed column, and a Legend sheet defining each one.")
+        foot = ui.panel_foot("sysdata-exports", "Every column behind the page, and a Legend sheet for the signals and their readings.")
     with foot:
         st.download_button(
             "Full report (Excel)",
@@ -2832,8 +2781,8 @@ def _render_system_data_tab(results_df, analysis_date, universe=None, selected_i
                                               dates=analysis_date, ext="xlsx"),
             mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             key="sysdata_dl_full", on_click="ignore",
-            help=(f"All {len(results_df)} symbols with every computed column, and a Legend "
-                  "sheet defining each one."),
+            help=(f"All {len(results_df)} names with every column behind the page, and a Legend "
+                  "sheet for the signals and their readings."),
         )
         st.download_button(
             "Pull-backs (Excel)",
@@ -2843,7 +2792,7 @@ def _render_system_data_tab(results_df, analysis_date, universe=None, selected_i
                                               dates=analysis_date, ext="xlsx"),
             mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             key="sysdata_dl_buy", on_click="ignore", disabled=len(buy_df) == 0,
-            help=f"{len(buy_df)} symbols firing P ▲ on this bar.",
+            help=f"The names firing P ▲ on this session: {len(buy_df)}.",
         )
         st.download_button(
             "Laggards (Excel)",
@@ -2853,7 +2802,7 @@ def _render_system_data_tab(results_df, analysis_date, universe=None, selected_i
                                               dates=analysis_date, ext="xlsx"),
             mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             key="sysdata_dl_sell", on_click="ignore", disabled=len(sell_df) == 0,
-            help=f"{len(sell_df)} symbols firing L ▼ on this bar.",
+            help=f"The names firing L ▼ on this session: {len(sell_df)}.",
         )
 
     # ── The full frame ────────────────────────────────────────────────────
@@ -2868,41 +2817,44 @@ def _render_system_data_tab(results_df, analysis_date, universe=None, selected_i
         "DisplayName": "Symbol", "PctChange": "% Change", "Signal_Kind": "Set", "PRG_State": "State",
         "LG_Trend": "Trend", "LG_U": "Column", "LG_Ladder": "Ladder", "LG_Risk_Rank": "Risk rank",
         "PRG_Hold_Age": "Hold age", "Signal_Reason": "Read"})
+    for c, at in (("Trend", (0, lg.STRONG)), ("Column", (0,)), ("Ladder", (0,))):     # each on its own side of the set's line
+        if c in display_frame:
+            display_frame[c] = [say.near(v, at) for v in pd.to_numeric(display_frame[c], errors="coerce")]
     ui.render_table_panel(
         display_frame, key="sysdata-frame", context=f"{len(display_frame)} symbols",
         show_index=False, label_col="Symbol", max_height=560,
-        col_precision={"% Change": 2, "Trend": 2, "Column": 2, "Ladder": 2, "Risk rank": 0, "Hold age": 0},
+        col_precision={"% Change": 2, "Risk rank": 0, "Hold age": 0},
         sign_color_cols={"% Change", "Trend", "Column", "Ladder"},
         footer=_glossary({
-            "Set / State": "The set that fired on this bar (P or L), and each name's standing: an event, "
+            "Set / State": "The set that fired on this session (P or L), and each name's standing: an event, "
                            "READY ▲ P, READY ▼ L, WARMING UP or WAITING.",
             "Trend": "The trend tape: the 3-, 6- and 12-month move in units of the name's own risk. P needs "
                      "it at 1 or more, L below 0.",
-            "Column": "The surprise column: the 10-bar move over the forecast made 10 bars ago, in σ. Both "
+            "Column": "The surprise column: the 10-session move over the forecast made 10 sessions ago, in σ. Both "
                       "sets fire on its crossing below zero.",
-            "Ladder": "The stretch ladder's lean: the surprise at four horizons as a share of each band. L "
+            "Ladder": "The stretch ladder's lean: the average surprise over four spans, as a share of each band. L "
                       "needs it below zero.",
-            "Risk rank": "Risk's rank in its last 500 bars, 0-100. L needs it below 33 (calm).",
+            "Risk rank": "Risk's rank in its last 500 sessions, 0 to 100. L needs calm: the lowest third.",
         }),
     )
 
     # ── Run configuration ─────────────────────────────────────────────────
-    ui.render_section_header("Run Configuration", "The settings this frame was computed under",
+    ui.render_section_header("This Run", "What was read, and the settings behind it",
                              icon="cpu", accent="violet")
     ui.render_kv_table({
         "Universe": f"{universe or '—'}" + (f" · {selected_index}" if selected_index else ""),
         "Analysis date": f"{pd.Timestamp(analysis_date):%d %b %Y}" if analysis_date else "—",
-        "Bars": "daily",
-        "Signal sets": "P ▲ · L ▼ — both fire, each measured apart",
-        "Hold horizon": f"{sid.horizon} bars",
-        "Round-trip cost": f"{sid.cost_bps:g} bps",
-        "Instrument class": sid.iclass,
+        "Prices": "daily, adjusted for splits and dividends",
+        "Signals": "P ▲ and L ▼, each tested on its own",
+        "Hold": f"{sid.horizon} sessions",
+        "Cost of a round trip": f"{sid.cost_bps / 100:.2f}%",
+        "Kind of market": sid.iclass,
     }, header_left="Setting", header_right="Value")
 
     # ── Signal Reference ──────────────────────────────────────────────────
     ui.render_section_header(
         "Signal Reference",
-        "The two sets, how they are tested, and what was retired",
+        "The two sets, how they are tested, and what their records assume",
         icon="info", accent="amber",
     )
     ref_cols = st.columns(2)
@@ -2945,7 +2897,8 @@ def _render_signals_tab(results_df, study, timeframe, n_analyzed, n_universe, da
         when = 'that week' if weekly else 'on the date'
     span = "weeks" if weekly else "sessions"
     ui.render_section_header(
-        title, f"{n_analyzed} / {n_universe} symbols · events from the last 5 {span}",
+        title, f"Events from the last 5 {span} in {n_analyzed} of {n_universe} names. Each name once, at its newest event; hover "
+               "the set for its record",
         icon="zap", accent="amber",
     )
     ui.render_set_board(_set_board_cards(results_df, study, when=when))
@@ -2968,13 +2921,8 @@ def _render_signals_tab(results_df, study, timeframe, n_analyzed, n_universe, da
             st.components.v1.html(_html, height=ui.table_iframe_height(_r, extra_rows=_g * 2, max_height=760),
                                   scrolling=True)
 
-        _how = (f"Each name once, at its newest event; hover the set for its tested record. Entry is the next open; "
-                f"the hold is {sid.horizon} bars.")
         for tab, df_, key_ in ((buy_tab, buys_df, 'buy'), (sell_tab, sells_df, 'sell')):
             with tab:
-                st.markdown(f'<div style="font-family:var(--data); font-size:var(--fs-xs); '
-                            f'color:var(--ink-tertiary); padding:0.2rem 0 0.5rem 0;">{html.escape(_how)}</div>',
-                            unsafe_allow_html=True)
                 if df_.empty:
                     ui.render_empty_state("No events", f"No {'pull-backs' if key_ == 'buy' else 'laggards'} "
                                                        f"in the last 5 {span}.")
@@ -2987,16 +2935,16 @@ def _render_watch_tab(results_df, study, timeframe, key: str = "watch") -> None:
     wl, ws = _watch_frame(results_df, 'buy'), _watch_frame(results_df, 'sell')
     ui.render_section_header(
         "Watchlist",
-        "Names armed for set P or set L — one crossing below zero from firing",
+        "Names one crossing below zero from firing P or L, nearest first. A heads-up, not an entry",
         icon="eye", accent="violet",
     )
     kpis = []
     for w, (name, what, measured), tone in ((wl, _WATCH_GROUPS[0], "success"), (ws, _WATCH_GROUPS[1], "danger")):
         kpis.append({"label": name, "value": str(len(w)), "subtext": measured,
-                     "color_class": tone if len(w) else "neutral", "tooltip": what})
+                     "color_class": tone if len(w) else "neutral",
+                     "tooltip": f"{what[0].upper()}{what[1:]}. How often such a name went on to fire on the NSE top 500, 2007–26; a "
+                                "name not ready did so at most 0.3% and 5% of the time."})
     ui.render_kpi_strip(kpis, max_cols=2, key=f"{key}-strip")
-    ui.render_note("Each card shows how often names in that group fired their set on the NSE top 500 — on the "
-                   "next bar, and within 10 (names not ready: ~0.0–0.3% and ~4–5%). A watch is a heads-up, not an entry.")
     for w, side_key, label in ((wl, 'buy', "▲ Ready for P"), (ws, 'sell', "▼ Ready for L")):
         _p = _side_palette(side_key)
         st.markdown(f'<p style="font-family:var(--data); font-size:var(--fs-2xs); font-weight:600; '
@@ -3082,16 +3030,14 @@ def _draw(sbs: SidebarState) -> None:
         study = ensure_edge_study(universe, selected_index, "Daily", sid, progress_slot=_slot,
                                   progress_offset=0, progress_scale=_STUDY_PROGRESS_SHARE)
         if study is None and not _had:
-            ui_warning("**Edge study could not complete.** Not enough history came back to test this universe "
-                       "(often yfinance rate-limiting a deep request). The screen still runs; the verdicts read "
-                       "as not measured, and the study retries next session.")
+            console.warning("Edge study: not enough history came back to test this universe")
         results_df = run_screener_analysis(
             universe, selected_index, analysis_date, external_progress_slot=_slot,
             progress_offset=_STUDY_PROGRESS_SHARE if _measures else 0,
             progress_scale=(100 - _STUDY_PROGRESS_SHARE) if _measures else 100, sid=sid, study=study)
         _slot.empty()
         if results_df is None:
-            st.session_state["run_error"] = f"Failed to fetch constituents for '{selected_index}'."
+            st.session_state["run_error"] = st.session_state.get("run_error") or "The screen could not be read. Try again in a few minutes."
         st.session_state["results_df"] = results_df
         st.session_state["screener_meta"] = {"universe": universe, "selected_index": selected_index,
                                              "analysis_date": analysis_date, "timeframe": "Daily"}
@@ -3140,13 +3086,13 @@ def _draw(sbs: SidebarState) -> None:
         _now = " · ".join([str(_rail[1] or _rail[0]), f"{_rail[2]:%d %b %Y}" if hasattr(_rail[2], "strftime") else str(_rail[2])])
         _notices.append({"kind": "info", "title": "Not run yet",
                          "body": f"The rail now reads {html.escape(_now)}. The page still shows "
-                                 f"{html.escape(str(_cb_universe))}: press RUN SCREEN to read the new selection."})
+                                 f"{html.escape(str(_cb_universe))}: press Run screen to read the new selection."})
     if st.session_state.get("run_error"):
         _notices.append({"kind": "warning", "title": "Run failed", "body": html.escape(str(st.session_state["run_error"]))})
     if _run_stats.get("warming_up"):
         _notices.append({"kind": "info", "title": "Warming up",
                          "body": f"{_run_stats['warming_up']} {'symbol' if _run_stats['warming_up'] == 1 else 'symbols'} "
-                                 f"skipped: fewer than {sid.min_bars} daily bars up to the date."})
+                                 f"skipped: fewer than {sid.min_bars} sessions up to the date."})
     _missing = max(int(_run_stats.get("total_in_universe") or 0) - int(_run_stats.get("data_fetched") or 0), 0)
     if _missing or _run_stats.get("failed"):
         _parts = ([f"no prices came back for {_missing} {'symbol' if _missing == 1 else 'symbols'}"] if _missing else []) + (
@@ -3156,17 +3102,18 @@ def _draw(sbs: SidebarState) -> None:
                          "body": f"{_body[0].upper()}{_body[1:]}; the screen shows the rest."})
     if _run_stats.get("forming"):
         _notices.append({"kind": "info", "title": "Session still open",
-                         "body": "The latest bar is not closed yet, so a signal on it can still appear or go before the close."})
+                         "body": "The latest session has not closed, so a signal on it can still appear or go before the close."})
     if _run_stats.get("stale"):
         _st = _run_stats["stale"]
         _notices.append({"kind": "warning", "title": "No recent prices",
-                         "body": html.escape(f"{', '.join(_st[:6])}{' and others' if len(_st) > 6 else ''}: the last bar is over a "
+                         "body": html.escape(f"{', '.join(_st[:6])}{' and others' if len(_st) > 6 else ''}: the last price is over a "
                                              "week older than the rest, so left out.")})
     if _run_stats.get("fixes"):
         _notices.append({"kind": "info", "title": "Prices put right", "body": html.escape(_fix_text(_run_stats["fixes"]))})
     if study is None:
         _notices.append({"kind": "info", "title": "Not yet tested",
-                         "body": "The Edge Study has not measured this universe yet. Signals fire as usual."})
+                         "body": "Too little history came back to test the two signals on this universe. They fire as usual, and the "
+                                 "test is tried again tomorrow."})
     ui.render_notice_rail(_notices)
 
     for _col in ['BUY_Today', 'BUY_1d', 'BUY_2d', 'BUY_3d', 'BUY_5d', 'SELL_Today', 'SELL_1d', 'SELL_2d', 'SELL_3d', 'SELL_5d']:

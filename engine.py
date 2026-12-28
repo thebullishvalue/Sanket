@@ -43,6 +43,7 @@ import numpy as np
 import pandas as pd
 
 import ledger as lg
+import say
 
 # Hold horizon in bars — how long an event stays "open" in the tables, and the forward window the
 # Edge Study measures. Declared in v7 and never re-chosen after the fact.
@@ -94,7 +95,7 @@ def event_label(side: int, tag: str) -> str:
 TRIGGER_PROSE = "P ▲ a pull-back in a strong trend · L ▼ a name lagging its peers"
 SET_TITLE = {"P": "Pull-back", "L": "Lagging"}
 SET_LINE = {
-    "P": "a strong stock on a short dip: trend tape ≥ 1, the column crosses below zero",
+    "P": "a strong stock on a short dip: the trend tape at 1 or more, the column crossing below zero",
     "L": "behind its peers: the column flips down below the midline, risk calm, the ladder and trend down",
 }
 SET_CONDITIONS = {
@@ -105,10 +106,10 @@ SET_CONDITIONS = {
 # What each set has measured, and where (studies/v27_set_records, v26_pick): the line a reader needs
 # beside it. Quoted at the screen's own 10-session hold first, then 21 sessions.
 SET_RECORD = {
-    "P": "NSE top 500, daily, over the market: +0.77% / +0.40% in the 10-session hold, +1.49% / +0.88% in 21 "
-         "(2007–16 / 2017–26) · about half its signals beat the market",
-    "L": "NSE top 500, daily, against the market: −0.42% / −0.25% in 10 sessions, −0.99% / −0.65% in 21 "
-         "(2007–16 / 2017–26) · lagging, not falling",
+    "P": "On the NSE top 500 it led the market by +0.77% in 2007–16 and +0.40% in 2017–26 over 10 sessions, "
+         "+1.49% and +0.88% over 21; about half its signals beat the market",
+    "L": "On the NSE top 500 it trailed the market by 0.42% in 2007–16 and 0.25% in 2017–26 over 10 sessions, "
+         "0.99% and 0.65% over 21; the price itself roughly held",
 }
 
 
@@ -358,16 +359,16 @@ def compute_ranking(df: pd.DataFrame, settings: EngineSettings | None = None, st
     rdy = _f("PRG_Ready", 0.0)
     reasons = []
     for i in range(len(df)):
-        t = f"trend tape {tr[i] if abs(tr[i]) >= 0.05 else 0:{'+' if abs(tr[i]) >= 0.05 else ''}.1f}" if np.isfinite(tr[i]) else "trend tape not read yet"
+        t = f"trend tape {say.near(tr[i], (0, lg.STRONG), 1)}" if np.isfinite(tr[i]) else "trend tape not read yet"
         if tb[i]:
-            reasons.append(f"▲ P · a pull-back in a strong trend: {t}, the column just crossed below zero")
+            reasons.append(f"▲ P · a pull-back in a strong trend: {t}, and the column has just crossed below zero")
         elif ts[i]:
             reasons.append(f"▼ L · lagging: the column flipped down below the midline, risk calm and not rising, "
-                           f"the ladder and {t}")
+                           f"the ladder and the trend down, {t}")
         elif rdy[i] > 0:
-            reasons.append(f"READY ▲ P · {t}, the column at or above zero — its next crossing below zero fires P")
+            reasons.append(f"READY ▲ P · {t}, the column at or above zero. Its next crossing below zero fires P")
         elif rdy[i] < 0:
-            reasons.append(f"READY ▼ L · calm, the ladder and {t} — the next flip down below the midline fires L")
+            reasons.append(f"READY ▼ L · risk calm, the ladder and the trend down, {t}. The next flip down below the midline fires L")
         else:
             reasons.append(t)
     df["Signal_Reason"] = reasons

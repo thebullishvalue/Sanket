@@ -6,7 +6,7 @@
 
 The ranked book · the two signals that held up
 
-[![Version](https://img.shields.io/badge/version-12.8.2-2B5FD9)](CHANGELOG.md) [![Python](https://img.shields.io/badge/python-3.10%2B-3776AB)](requirements.txt) [![Streamlit](https://img.shields.io/badge/streamlit-1.52.2-FF4B4B)](requirements.txt) [![License](https://img.shields.io/badge/license-proprietary-6B7280)](LICENSE) [![Pragyam Family](https://img.shields.io/badge/pragyam-family-0F1217)](#the-pragyam-family)
+[![Version](https://img.shields.io/badge/version-12.9.0-2B5FD9)](CHANGELOG.md) [![Python](https://img.shields.io/badge/python-3.10%2B-3776AB)](requirements.txt) [![Streamlit](https://img.shields.io/badge/streamlit-1.52.2-FF4B4B)](requirements.txt) [![License](https://img.shields.io/badge/license-proprietary-6B7280)](LICENSE) [![Pragyam Family](https://img.shields.io/badge/pragyam-family-0F1217)](#the-pragyam-family)
 
 </div>
 
@@ -21,8 +21,8 @@ Sanket keeps only what was measured to work (v12). Two modes:
 **momentum 6-1 and residual momentum**. **The book you run holds 20**: it sells only the names ranked
 worse than 100 and buys the best-ranked names not held, about four of each a month, and leaves winners
 alone. Chosen on 2007–16, then **+16.3% a year over the equal-weight 500 on 2017–26 after 0.80%
-round-trip costs (t = 3.2)**. It is uneven: 2024 and 2025 were level with the market, 2007–16 led by +5.6% a year (t 0.8, not
-tellable from chance), and the book's worst fall was 36% in 2017–26 and 79% in 2008
+round-trip costs (t = 3.2)**. It is uneven: by the year held it was ahead in 8 of 10, with 2023 at −2.1% and 2025 at −2.6%; 2007–16 led by +5.6% a year (t 0.8, not
+tellable from chance), and the book's worst fall was 36% in 2017–26 and 79% in 2008–09
 ([`studies/v16_practical`](studies/v16_practical/README.md); on corrected data since v12.4.0,
 [`studies/v35_splits`](studies/v35_splits/README.md): first published as +12.3%, t 2.20). Tabs: **Book · 20** (this month's sells and
 buys, the holdings, and *your own holdings*: paste what you hold and the same rule says what to trade) ·
@@ -72,6 +72,7 @@ until the date rolls.
 ```
 sanket.py           Streamlit entry point: the rail, the two modes, the signal screen's pages
 ranks.py            the Ranked Book's rule, live: universe, ranks, books, record, the bundle
+say.py              how the pages say a figure: on its own side of a line, in the colour of a gain or a loss only when it is one
 ranks_store.py      the bundle on disk: an append-only store, one file per session, so git history grows with the data
 ranks_view.py       the Ranked Book mode: Book · 20 · Top 100 · Universe · 500 · Record
 forward.py          the forward record: the live log of P and L, and the R3 review (studies/v31_forward)

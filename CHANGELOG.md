@@ -20,6 +20,27 @@ Entries read `[version] · date — release title`.
   −6.9% and −4.9%. Behind the plain U500 at every hold. Its Pragyam edge comes from buying only on breadth washouts,
   which Sanket's monthly book does not do. Nothing changes. `studies/v32_trend_reversal/`.
 
+## [v12.9.0] · 2026-12-28
+### Fixed
+- **Years are counted by when the book was held.** A month was filed under the year it was ranked in, so December 2016's
+  ranking, held in January 2017, gave the ten years from 2017 an eleventh. The 20-name book was ahead in 8 of 10 years, not
+  10 of 11, and the top 100 in 9 of 10, not 9 of 11. The page also said that 2024 and 2025 were level with the market: held, the
+  book led by 18.1% in 2024 and trailed by 2.6% in 2025. The cards, the year tables and the text now read the record itself.
+  The monthly returns, the averages and the ranking are unchanged.
+- **A symbol pasted twice in Your own holdings counts once.** It took two of the 20 places, and the rule bought one name fewer.
+- **The signals say when their records buy: at the next session's close.** The page said the next open, which was not measured.
+- An event four sessions old was listed as "Within 5 days". Ages count sessions, so a Monday no longer calls Friday "1 day ago".
+- A figure is never rounded onto the line it stands beside: a trend of 0.998 shows as 0.998, not 1.00, and is not P's.
+- A lead of 0.0% takes neither green nor red.
+- The Excel report no longer carries two columns of code lists.
+### Changed
+- **Every line stands in a box.** Loose notes moved into the panel they explain, or the heading above it.
+- **Plain words.** Verdicts read "less than it costs", "too little data", "wrong way round"; the Edge Study's table and the
+  Ranked Book's columns are explained at their foot; σ, bars and round trips are said once and the same way. The shadow
+  ranking is called the trial. Notes on versions long gone are off the page.
+- **A failed run says what did not answer and what to do.** The technical reason stays in the log.
+- Each input in the rail explains itself.
+
 ## [v12.8.2] · 2026-12-28
 ### Fixed
 - **The note behind the small ? on a card is whole.** On a phone the left card's note could run off the page. A note

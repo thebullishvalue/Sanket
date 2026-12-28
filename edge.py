@@ -76,6 +76,7 @@ import pandas as pd
 
 import engine as eng
 import ledger as lg
+import say
 
 # ── Bootstrap / power configuration ──────────────────────────────────────────────────────
 MIN_BLOCKS = 20        # blocks of whole dates behind an interval before it may decide anything: with fewer, the
@@ -272,8 +273,14 @@ def block_bootstrap_ci(scores: np.ndarray, date_codes: np.ndarray, n_dates: int,
 def _ci(r) -> str:
     """A result's bootstrap interval, or a plain note when it could not be resampled."""
     if not (np.isfinite(r.ci_lo) and np.isfinite(r.ci_hi)):
-        return "[CI n/a]"
-    return f"[{r.ci_lo:+.3f},{r.ci_hi:+.3f}]"
+        return "(too few dates for a range)"
+    return f"(95% range {_z(r.ci_lo)} to {_z(r.ci_hi)})"
+
+
+def _z(x: float) -> str:
+    """A score to three places, never rounded onto the zero every verdict here turns on."""
+    return say.near(x, (0,), 3) + "σ"
+
 
 @dataclass
 class SideResult:
@@ -311,6 +318,13 @@ class SideResult:
     def underpowered(self) -> bool:
         """An interval that straddles zero here says nothing: an effect worth having could hide in it."""
         return bool(self.thin or self.mde > LARGEST_KNOWN_EFFECT)
+
+
+#: What the page calls each verdict. The keys are the study's own names, kept in its saved results and its tests.
+WORDS = {"CONFIRMED": "CONFIRMED", "GROSS ONLY": "LESS THAN IT COSTS", "DISCOVERY ONLY": "EARLIER YEARS ONLY",
+         "NO EDGE": "NO EDGE", "ANTI-PREDICTS": "WRONG WAY ROUND", "UNDERPOWERED": "TOO LITTLE DATA",
+         "NOT MEASURED": "NOT TESTED YET"}
+ERA_WORDS = {"discovery": "the earlier 60%", "holdout": "the later 40%", "full": "all the dates"}
 
 
 # Verdict ladder. Order matters: the first matching rung wins.
@@ -379,40 +393,38 @@ class EdgeStudy:
 
         present = [r for r in (hold, disc, full) if r is not None]
         if not present:
-            return ("UNDERPOWERED", "neutral", "no events measured for this side")
+            return ("UNDERPOWERED", "neutral", "no event of this set in the history studied")
         # What the interval found comes first. Low power is a reason not to read a straddle of zero as "no edge"; it is
         # no reason to withhold an interval that excludes zero, unless there is too little behind it to trust one.
         if hold is not None and hold.significant and not hold.thin:
             if hold.net > 0:
                 return ("CONFIRMED", "success",
-                        f"holdout {hold.edge:+.3f} {_ci(hold)} "
-                        f"· net {hold.net:+.3f} after {self.cost_bps:.1f}bp")
+                        f"{_z(hold.edge)} an event on the later 40% of dates {_ci(hold)}, "
+                        f"and {_z(hold.net)} after a cost of {self.cost_bps / 100:.2f}% a round trip")
             return ("GROSS ONLY", "warning",
-                    f"holdout {hold.edge:+.3f} gross but {hold.net:+.3f} net after "
-                    f"{self.cost_bps:.1f}bp")
+                    f"{_z(hold.edge)} an event on the later 40% of dates {_ci(hold)}, but {_z(hold.net)} after a cost of "
+                    f"{self.cost_bps / 100:.2f}% a round trip")
         if hold is not None and hold.anti and not hold.thin:
             return ("ANTI-PREDICTS", "danger",
-                    f"holdout {hold.edge:+.3f} {_ci(hold)} — the interval excludes zero on the wrong side")
+                    f"{_z(hold.edge)} an event on the later 40% of dates {_ci(hold)}: reliably the opposite of what the set says")
         if disc is not None and disc.significant and not disc.thin:
             return ("DISCOVERY ONLY", "warning",
-                    f"discovery {disc.edge:+.3f} {_ci(disc)} "
-                    f"· holdout " + (f"{hold.edge:+.3f} {_ci(hold)}"
-                                     if hold is not None else "n/a") + " did not confirm")
+                    f"{_z(disc.edge)} an event on the earlier 60% of dates {_ci(disc)}, not repeated on the later 40%"
+                    + (f": {_z(hold.edge)} {_ci(hold)}" if hold is not None else ", which had no event"))
         # Report against the holdout when we have one — it is the era that counts — else
         # whichever era we did manage to measure. `present` is non-empty by the guard above,
         # so this cannot be None.
         ref = hold or full or present[0]
         if ref.thin:
             return ("UNDERPOWERED", "neutral",
-                    f"{ref.era}: {ref.n_events} events on {ref.n_dates} dates, too few for an interval to decide "
-                    f"({MIN_BLOCKS} separate {self.horizon}-bar blocks needed, {ref.blocks:.0f} here)")
+                    f"{ref.n_events} event{'s' if ref.n_events != 1 else ''} on {ref.n_dates} date{'s' if ref.n_dates != 1 else ''} in "
+                    f"{ERA_WORDS[ref.era]}: at least {MIN_EVENTS} events on {MIN_BLOCKS * self.horizon} dates are needed to decide")
         if ref.underpowered:
             return ("UNDERPOWERED", "neutral",
-                    f"{ref.era} {ref.edge:+.3f} {_ci(ref)}: this universe can only resolve {ref.mde:.3f} or more, and "
-                    f"the largest effect this family of signals has shown is {LARGEST_KNOWN_EFFECT:.3f}")
+                    f"{_z(ref.edge)} an event on {ERA_WORDS[ref.era]} {_ci(ref)}. This universe can only show an effect of "
+                    f"{ref.mde:.3f}σ or more, and the largest these signals have shown anywhere is {LARGEST_KNOWN_EFFECT:.3f}σ")
         return ("NO EDGE", "danger",
-                f"{ref.era} {ref.edge:+.3f} {_ci(ref)} · "
-                f"resolvable down to {ref.mde:.3f}")
+                f"{_z(ref.edge)} an event on {ERA_WORDS[ref.era]} {_ci(ref)}, where an effect of {ref.mde:.3f}σ would have shown")
 
     def to_dict(self) -> dict:
         d = asdict(self)
