@@ -20,6 +20,11 @@ Entries read `[version] · date — release title`.
   −6.9% and −4.9%. Behind the plain U500 at every hold. Its Pragyam edge comes from buying only on breadth washouts,
   which Sanket's monthly book does not do. Nothing changes. `studies/v32_trend_reversal/`.
 
+## [v12.8.2] · 2026-12-28
+### Fixed
+- **The note behind the small ? on a card is whole.** On a phone the left card's note could run off the page. A note
+  is now a little wider than its card, wherever the card stands.
+
 ## [v12.8.1] · 2026-12-28
 ### Fixed
 - **The log keeps to those who use the app.** Streamlit runs the app by itself every few minutes to see that it works, and
