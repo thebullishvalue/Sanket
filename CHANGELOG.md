@@ -20,6 +20,12 @@ Entries read `[version] · date — release title`.
   −6.9% and −4.9%. Behind the plain U500 at every hold. Its Pragyam edge comes from buying only on breadth washouts,
   which Sanket's monthly book does not do. Nothing changes. `studies/v32_trend_reversal/`.
 
+## [v12.8.1] · 2026-12-28
+### Fixed
+- **The log keeps to those who use the app.** Streamlit runs the app by itself every few minutes to see that it works, and
+  each time read as a new visitor. The check is now said once, under the session `self`, and again only when its answer
+  changes.
+
 ## [v12.8.0] · 2026-12-28
 ### Added
 - **The terminal says what was done with the app**, one line for each thing, always in the same columns: time, session, page,
