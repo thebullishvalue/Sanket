@@ -81,7 +81,7 @@ st.set_page_config(
     initial_sidebar_state="auto",
 )
 
-VERSION = "v12.9.0"
+VERSION = "v12.9.1"
 
 
 # Bumped whenever the engine's OUTPUT changes for inputs that are otherwise identical.
@@ -1847,7 +1847,7 @@ def render_sidebar() -> SidebarState:
     keep_pick("sanket_india", "sb_india_index", INDEX_LIST, "NIFTY 50")
     keep_pick("sanket_us", "sb_us_index", US_INDEX_LIST, "DOW JONES")
     with st.sidebar:
-        ui.render_nav_brand("SANKET", "संकेत · ranked book · signals")
+        ui.render_nav_brand("SANKET", "संकेत · Ranked Book · Signals")
         st.markdown('<div class="sidebar-title">Mode</div>', unsafe_allow_html=True)
         mode = st.selectbox("Mode", MODES, key="sb_mode", label_visibility="collapsed",
                             format_func=lambda m: MODE_LABEL.get(m, m),

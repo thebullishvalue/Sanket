@@ -20,6 +20,13 @@ Entries read `[version] · date — release title`.
   −6.9% and −4.9%. Behind the plain U500 at every hold. Its Pragyam edge comes from buying only on breadth washouts,
   which Sanket's monthly book does not do. Nothing changes. `studies/v32_trend_reversal/`.
 
+## [v12.9.1] · 2026-12-29
+### Fixed
+- **The name at the top of the sidebar has one shape in every app of the family:** the name, then one line under it. That
+  line was in wide capitals, broke in two on most sidebars, and came within 5px of the « button. It now gives the
+  name in its own script and what the app is; on a tablet's narrow sidebar, the script alone.
+- **The « is in the middle of its button.**
+
 ## [v12.9.0] · 2026-12-28
 ### Fixed
 - **Years are counted by when the book was held.** A month was filed under the year it was ranked in, so December 2016's
