@@ -183,7 +183,7 @@ def command_bar(L: dict) -> None:
             ("Trades at", f"{bk[-1]['entry']:%d %b %Y} close" if bk and bk[-1]["entry"] is not None else "next session's close"),
             ("NSE data to", f"{L['last_session']:%d %b %Y}")]
     ui.render_top_bar(target="NSE top 500", status_label=f"Tested · lead {_pct(lead)} / yr",
-                      status_tone=say.tone(lead), meta_items=meta)
+                      status_tone=say.tone(lead), meta_items=meta, band={"Ranked": "", "NSE data to": "Data to"}, band_keep=True)
 
 
 def notices(L: dict) -> list:

@@ -81,7 +81,7 @@ st.set_page_config(
     initial_sidebar_state="auto",
 )
 
-VERSION = "v12.10.0"
+VERSION = "v12.10.1"
 
 
 # Bumped whenever the engine's OUTPUT changes for inputs that are otherwise identical.
@@ -3080,7 +3080,9 @@ def _draw(sbs: SidebarState) -> None:
     _cb_meta = [("As of", _date_str)]
     if _run_stats.get("analyzed"):
         _cb_meta.insert(0, ("Symbols", f"{_run_stats['analyzed']} / {_run_stats.get('total_in_universe', '—')}"))
-    ui.render_top_bar(target=_cb_universe, status_label=_mv_label, status_tone=_mv_kind, meta_items=_cb_meta)
+    _cb_meta.insert(0, ("Signals", str(sum(len(f) for f in _event_frames(results_df)))))
+    ui.render_top_bar(target=_cb_universe, status_label=_mv_label, status_tone=_mv_kind, meta_items=_cb_meta,
+                      band={"Signals": "", "Symbols": ""}, band_keep=True)
     _notices = []
     if _stale:
         _now = " · ".join([str(_rail[1] or _rail[0]), f"{_rail[2]:%d %b %Y}" if hasattr(_rail[2], "strftime") else str(_rail[2])])

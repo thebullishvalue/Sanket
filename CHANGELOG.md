@@ -20,6 +20,15 @@ Entries read `[version] · date — release title`.
   −6.9% and −4.9%. Behind the plain U500 at every hold. Its Pragyam edge comes from buying only on breadth washouts,
   which Sanket's monthly book does not do. Nothing changes. `studies/v32_trend_reversal/`.
 
+## [v12.10.1] · 2026-12-29
+### Changed
+- **The band at the top shows more than one thing.** Beside the date it now gives how many signals and how many symbols were read; on the Ranked Book, when it was ranked and how far the data runs.
+  On a phone they stand on two short lines.
+- **The Signal Screen's summary bar counts the signals.**
+### Fixed
+- **The footer stays in one place.** It stood wherever the page ended, so on a short page it was part way up the screen. It now
+  rests at the bottom of the screen there, and at the end of a longer page.
+
 ## [v12.10.0] · 2026-12-29
 ### Added
 - **The band at the top says where you are.** With the sidebar folded it was empty. It gives the name of the app, and once the
