@@ -20,6 +20,12 @@ Entries read `[version] · date — release title`.
   −6.9% and −4.9%. Behind the plain U500 at every hold. Its Pragyam edge comes from buying only on breadth washouts,
   which Sanket's monthly book does not do. Nothing changes. `studies/v32_trend_reversal/`.
 
+## [v12.10.0] · 2026-12-29
+### Added
+- **The band at the top says where you are.** With the sidebar folded it was empty. It gives the name of the app, and once the
+  summary bar has scrolled away it shows what is being read and its date,
+  with a button back to the top. On a phone it keeps to what fits; a warning goes first.
+
 ## [v12.9.1] · 2026-12-29
 ### Fixed
 - **The name at the top of the sidebar has one shape in every app of the family:** the name, then one line under it. That

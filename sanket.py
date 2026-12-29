@@ -81,7 +81,7 @@ st.set_page_config(
     initial_sidebar_state="auto",
 )
 
-VERSION = "v12.9.1"
+VERSION = "v12.10.0"
 
 
 # Bumped whenever the engine's OUTPUT changes for inputs that are otherwise identical.
