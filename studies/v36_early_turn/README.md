@@ -25,6 +25,20 @@ Excess over the equal-weight 500, per signal date, before costs:
 It fits what v21, v22 and v33 found: over a month or so the edge on these tapes is in the strong trend. P asks for a trend of 1 or more;
 this rule asks for its absence.
 
+## Entry at the same close or the next open (added after the results, at the owner's request)
+
+The protocol buys at the next session's close, as every study here. `entry.py` buys the same signals at the signal day's
+close, or at the next open, and sells at the close of the 21st session after the signal; the market is measured from the
+same moment. Excess over 21 sessions:
+
+| | Same close, 2007-16 | 2017-26 | Next open, 2007-16 | 2017-26 |
+|---|---|---|---|---|
+| P | +1.50% (t 4.9) | +0.88% (t 3.6) | +1.54% (t 5.1) | +0.89% (t 3.6) |
+| E | +0.42% (t 1.1) | −0.64% (t −2.3) | +0.42% (t 1.1) | −0.61% (t −2.2) |
+
+The verdict does not depend on the entry. All horizons: `out/entry.csv`. Where the archive has no usable open (35 of E's
+signals, 164 of P's, or an open equal to the close) that day's close stands in for it.
+
 P came out as v35 published it, and the ledger ran on all 1,707 stocks ever in the 500. Nothing in the app changes.
 
     SANKET_STORE=<v35's store>/splits V26_NOJOIN=1 python3 studies/v36_early_turn/run.py    # -> out/
