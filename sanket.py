@@ -81,7 +81,7 @@ st.set_page_config(
     initial_sidebar_state="auto",
 )
 
-VERSION = "v12.11.0"
+VERSION = "v12.12.0"
 
 
 # Bumped whenever the engine's OUTPUT changes for inputs that are otherwise identical.
@@ -797,16 +797,15 @@ _THEME_CHOICE = "theme_choice"
 #: The two appearances. Both are reading surfaces — Slate is the dark one you
 #: work on, Paper the light one you read a result on and print from.
 #:
-#: PAPER LEADS, and the order is the default: `theme_choice()` falls back to
+#: SLATE LEADS, and the order is the default: `theme_choice()` falls back to
 #: APPEARANCES[0] for any unset or unrecognised value, so first-in-tuple IS
 #: first-run. Kept as one fact rather than a separate DEFAULT_ constant, so the
 #: toggle's left-to-right order and the default can never disagree.
 #:
-#: Paper leads as in every member of the family (Sanket led with Slate until
-#: v10.4.4). .streamlit/config.toml keeps the dark base, as in Tattva: theme.css
-#: is built Slate-first and ui.theme.LIGHT_TOKENS reclaims Streamlit's natives
-#: for Paper, so the first load renders them on Paper's ground.
-APPEARANCES = ("Paper", "Slate")
+#: Slate leads as in every member of the family, and .streamlit/config.toml has
+#: the dark base with it: theme.css is built Slate-first and
+#: ui.theme.LIGHT_TOKENS reclaims Streamlit's natives for Paper.
+APPEARANCES = ("Slate", "Paper")
 
 
 def theme_choice() -> str:
