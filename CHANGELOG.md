@@ -20,6 +20,11 @@ Entries read `[version] · date — release title`.
   −6.9% and −4.9%. Behind the plain U500 at every hold. Its Pragyam edge comes from buying only on breadth washouts,
   which Sanket's monthly book does not do. Nothing changes. `studies/v32_trend_reversal/`.
 
+## [v12.12.1] · 2026-12-31
+### Fixed
+- **The calendar's empty squares are empty again.** The days before the 1st and after the month's last were each drawn in a
+  blue box, from 29 December. Only the highlighted day has a ring now.
+
 ## [v12.12.0] · 2026-12-30
 ### Changed
 - **The app opens in Slate.** It is the default in every app of the family, first on the switch, and what the browser draws before the page.
